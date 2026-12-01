@@ -15,12 +15,14 @@ import {
   TitlePicker,
   ToggleField,
 } from "@/blocks/fields";
+import { VideoLinkField } from "@/blocks/media-editors";
 import type { MediaRef } from "@/blocks/schemas";
 import { FormMessage } from "@/components/auth/AuthShell";
 import { siteErrorText } from "@/components/sites/errors";
 import { Button } from "@/components/ui/Button";
 import { useConfirm } from "@/components/ui/Dialog";
 import { Field, Input } from "@/components/ui/Field";
+import { Segmented } from "@/components/ui/Segmented";
 import { api, type Schemas } from "@/lib/api/client";
 import {
   STATUSES,
@@ -30,11 +32,28 @@ import {
   type ShelfStatus,
   type Title,
   type TitleKind,
+  type Trailer,
 } from "@/lib/catalog/catalog";
 import { ru } from "@/i18n/ru";
 
+import {
+  MediaListEditor,
+  cleanMediaDrafts,
+  toMediaDrafts,
+  type MediaDraft,
+} from "./MediaListEditor";
+
 const c = ru.catalog;
 const f = c.fields;
+
+type TrailerDraft = {
+  enabled: boolean;
+  source: "embed" | "file";
+  embed: Trailer["embed"];
+  file: MediaRef | null;
+  poster: MediaRef | null;
+  title: string;
+};
 
 type TitleIn = Schemas["TitleIn"];
 type DetailsForm = {
@@ -47,10 +66,18 @@ type DetailsForm = {
     favorite: boolean;
     avatar: MediaRef | null;
   }[];
-  bosses: { name: string; note: string; defeated: boolean }[];
-  tracks: { title: string; artist: string; part: string; url: string | null }[];
+  bosses: { name: string; note: string; defeated: boolean; avatar: MediaRef | null }[];
+  tracks: {
+    title: string;
+    artist: string;
+    part: string;
+    url: string | null;
+    audio: MediaRef | null;
+  }[];
   extras: { name: string; done: boolean }[];
-  screenshots: (MediaRef | null)[];
+  media: MediaDraft[];
+  hero_video: MediaRef | null;
+  trailer: TrailerDraft;
   related: { title_id: string | null; name: string; note: string }[];
   place: string;
   favorite_part: string;
@@ -116,15 +143,51 @@ function toForm(title: Title | null, kind: TitleKind): Form {
         name: b.name,
         note: b.note ?? "",
         defeated: b.defeated ?? false,
+        avatar: (b.avatar as MediaRef | null) ?? null,
       })),
       tracks: (d?.tracks ?? []).map((t) => ({
         title: t.title,
         artist: t.artist ?? "",
         part: t.part ?? "",
         url: t.url ?? null,
+        audio: (t.audio as MediaRef | null) ?? null,
       })),
       extras: (d?.extras ?? []).map((x) => ({ name: x.name, done: x.done ?? false })),
-      screenshots: (d?.screenshots ?? []) as MediaRef[],
+      media: (() => {
+        const list = toMediaDrafts(d?.media);
+        const existing = new Set(list.map((item) => item.media?.id).filter(Boolean));
+        for (const shot of (d?.screenshots ?? []) as MediaRef[]) {
+          if (!existing.has(shot.id)) {
+            list.push({
+              kind: "image",
+              media: shot,
+              embed: null,
+              poster: null,
+              mode: "player",
+              caption: "",
+            });
+          }
+        }
+        return list;
+      })(),
+      hero_video: (d?.hero_video as MediaRef | null) ?? null,
+      trailer: d?.trailer
+        ? {
+            enabled: true,
+            source: d.trailer.source ?? "embed",
+            embed: d.trailer.embed ?? null,
+            file: (d.trailer.file as MediaRef | null) ?? null,
+            poster: (d.trailer.poster as MediaRef | null) ?? null,
+            title: d.trailer.title ?? "",
+          }
+        : {
+            enabled: false,
+            source: "embed",
+            embed: null,
+            file: null,
+            poster: null,
+            title: "",
+          },
       related: (d?.related ?? []).map((r) => ({
         title_id: r.title_id ?? null,
         name: r.name ?? "",
@@ -139,6 +202,17 @@ function toForm(title: Title | null, kind: TitleKind): Form {
 function toBody(form: Form): TitleIn {
   const { onShelf, status, rating, hours, progress, progress_total, favorite, notes, details } =
     form;
+  const t = details.trailer;
+  const trailer =
+    t.enabled && ((t.source === "embed" && t.embed) || (t.source === "file" && t.file))
+      ? {
+          source: t.source,
+          embed: t.source === "embed" ? t.embed : null,
+          file: t.source === "file" ? t.file : null,
+          poster: t.source === "file" ? t.poster : null,
+          title: t.title.trim(),
+        }
+      : null;
   return {
     kind: form.kind,
     name: form.name,
@@ -165,8 +239,19 @@ function toBody(form: Form): TitleIn {
           started_on: form.started_on || null,
           finished_on: form.finished_on || null,
           details: {
-            ...details,
-            screenshots: details.screenshots.filter((s): s is MediaRef => !!s),
+            criteria: details.criteria,
+            plot: details.plot,
+            characters: details.characters,
+            bosses: details.bosses,
+            tracks: details.tracks,
+            extras: details.extras,
+            screenshots: [],
+            media: cleanMediaDrafts(details.media),
+            hero_video: details.hero_video,
+            trailer,
+            related: details.related,
+            place: details.place,
+            favorite_part: details.favorite_part,
           },
         }
       : null,
@@ -348,6 +433,7 @@ export function TitleForm({
           />
           <MediaField
             label={f.cover}
+            hint={f.coverHint}
             purpose="image"
             value={form.cover}
             onChange={(cover) => set({ cover })}
@@ -516,6 +602,62 @@ export function TitleForm({
 
         {form.onShelf && (
           <>
+            <Section title={c.sections.trailer}>
+              <MediaField
+                label={f.heroVideo}
+                hint={f.heroVideoHint}
+                purpose="video"
+                value={d.hero_video}
+                onChange={(hero_video) => setDetails({ hero_video })}
+              />
+              <ToggleField
+                label={f.trailerToggle}
+                checked={d.trailer.enabled}
+                onChange={(enabled) => setDetails({ trailer: { ...d.trailer, enabled } })}
+              />
+              {d.trailer.enabled && (
+                <div className="flex flex-col gap-4 rounded-md border border-line bg-bg p-4">
+                  <TextField
+                    label={f.trailerTitle}
+                    value={d.trailer.title}
+                    max={80}
+                    onChange={(title) => setDetails({ trailer: { ...d.trailer, title } })}
+                  />
+                  <Segmented
+                    label={ru.builder.media.source}
+                    value={d.trailer.source}
+                    onChange={(source) => setDetails({ trailer: { ...d.trailer, source } })}
+                    options={(["embed", "file"] as const).map((s) => ({
+                      value: s,
+                      label: ru.builder.media.sources[s],
+                    }))}
+                  />
+                  {d.trailer.source === "embed" ? (
+                    <VideoLinkField
+                      value={d.trailer.embed ?? null}
+                      onChange={(embed) => setDetails({ trailer: { ...d.trailer, embed } })}
+                    />
+                  ) : (
+                    <>
+                      <MediaField
+                        label={ru.builder.media.video}
+                        hint={ru.builder.media.videoHint}
+                        purpose="video"
+                        value={d.trailer.file}
+                        onChange={(file) => setDetails({ trailer: { ...d.trailer, file } })}
+                      />
+                      <MediaField
+                        label={ru.builder.media.poster}
+                        purpose="image"
+                        value={d.trailer.poster}
+                        onChange={(poster) => setDetails({ trailer: { ...d.trailer, poster } })}
+                      />
+                    </>
+                  )}
+                </div>
+              )}
+            </Section>
+
             <Section title={c.sections.criteria}>
               <ListField
                 label={c.sections.criteria}
@@ -637,7 +779,7 @@ export function TitleForm({
                   items={d.bosses}
                   min={0}
                   max={40}
-                  make={() => ({ name: "", note: "", defeated: false })}
+                  make={() => ({ name: "", note: "", defeated: false, avatar: null })}
                   title={(x) => x.name || "—"}
                   onChange={(bosses) => setDetails({ bosses })}
                 >
@@ -654,6 +796,12 @@ export function TitleForm({
                         value={x.note}
                         max={80}
                         onChange={(note) => update({ ...x, note })}
+                      />
+                      <MediaField
+                        label={f.bossAvatar}
+                        purpose="image"
+                        value={x.avatar}
+                        onChange={(avatar) => update({ ...x, avatar })}
                       />
                       <ToggleField
                         label={f.defeated}
@@ -672,7 +820,7 @@ export function TitleForm({
                 items={d.tracks}
                 min={0}
                 max={30}
-                make={() => ({ title: "", artist: "", part: "", url: null })}
+                make={() => ({ title: "", artist: "", part: "", url: null, audio: null })}
                 title={(x) => x.title || "—"}
                 onChange={(tracks) => setDetails({ tracks })}
               >
@@ -698,6 +846,13 @@ export function TitleForm({
                         onChange={(part) => update({ ...x, part })}
                       />
                     )}
+                    <MediaField
+                      label={f.trackAudio}
+                      hint={f.trackAudioHint}
+                      purpose="audio"
+                      value={x.audio}
+                      onChange={(audio) => update({ ...x, audio })}
+                    />
                     <TextField
                       label={f.listen}
                       value={x.url ?? ""}
@@ -741,24 +896,11 @@ export function TitleForm({
             )}
 
             <Section title={c.sections.screenshots}>
-              <ListField
-                label={c.sections.screenshots}
-                items={d.screenshots}
-                min={0}
-                max={24}
-                make={() => null}
-                title={(x, i) => (x ? `#${i + 1}` : "—")}
-                onChange={(screenshots) => setDetails({ screenshots })}
-              >
-                {(x, update) => (
-                  <MediaField
-                    label={c.sections.screenshots}
-                    purpose="image"
-                    value={x}
-                    onChange={update}
-                  />
-                )}
-              </ListField>
+              <MediaListEditor
+                items={d.media}
+                max={30}
+                onChange={(media) => setDetails({ media })}
+              />
             </Section>
 
             <Section title={c.sections.related}>

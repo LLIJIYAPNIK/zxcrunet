@@ -5,7 +5,7 @@ from datetime import date
 from typing import Any, Protocol
 from uuid import UUID
 
-from zxcrunet.catalog.application.details import validate_details
+from zxcrunet.catalog.application.details import validate_details, validate_post_media
 from zxcrunet.catalog.domain.catalog import (
     MAX_POSTS,
     MAX_TITLES,
@@ -202,20 +202,29 @@ class DeleteTitle(_Base):
 
 
 class _PostWriter(_Base):
-    async def _check_link(self, owner_id: UUID, data: PostData) -> None:
-        if data.title_id is None:
-            return
-        title = await self.titles.get(data.title_id)
-        if title is None or title.owner_id != owner_id:
-            raise InvalidPostError("Linked title not found", {"field": "title_id"})
+    async def _prepare(self, owner_id: UUID, data: PostData) -> PostData:
+        if data.title_id is not None:
+            title = await self.titles.get(data.title_id)
+            if title is None or title.owner_id != owner_id:
+                raise InvalidPostError("Linked title not found", {"field": "title_id"})
+        media = validate_post_media(data.media)
+        await self.media.ensure_owned(owner_id, media_ids(media))
+        return PostData(
+            kind=data.kind,
+            heading=data.heading,
+            body=data.body,
+            title_id=data.title_id,
+            published_on=data.published_on,
+            media=media,
+        )
 
 
 class CreatePost(_PostWriter):
     async def __call__(self, owner_id: UUID, data: PostData) -> Post:
         if await self.posts.count_by_owner(owner_id) >= MAX_POSTS:
             raise CatalogLimitError("Too many posts", {"max": MAX_POSTS})
-        await self._check_link(owner_id, data)
-        post = Post.create(owner_id, data, self.clock.now())
+        prepared = await self._prepare(owner_id, data)
+        post = Post.create(owner_id, prepared, self.clock.now())
         await self.posts.add(post)
         await self._commit(owner_id)
         return post
@@ -224,8 +233,8 @@ class CreatePost(_PostWriter):
 class UpdatePost(_PostWriter):
     async def __call__(self, owner_id: UUID, post_id: UUID, data: PostData) -> Post:
         post = await self._own_post(owner_id, post_id)
-        await self._check_link(owner_id, data)
-        post.apply(data, self.clock.now())
+        prepared = await self._prepare(owner_id, data)
+        post.apply(prepared, self.clock.now())
         await self.posts.save(post)
         await self._commit(owner_id)
         return post
@@ -289,6 +298,7 @@ def post_payload(post: Post) -> dict[str, Any]:
         "body": post.body,
         "title_id": str(post.title_id) if post.title_id else None,
         "published_on": post.published_on.isoformat(),
+        "media": post.media,
     }
 
 

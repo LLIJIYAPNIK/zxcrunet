@@ -11,6 +11,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -83,6 +84,9 @@ class PostModel(Base):
     body: Mapped[str] = mapped_column(Text)
     title_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("catalog_titles.id", ondelete="SET NULL"), index=True
+    )
+    media: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb")
     )
     published_on: Mapped[date] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

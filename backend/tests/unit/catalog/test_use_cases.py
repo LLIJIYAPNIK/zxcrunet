@@ -84,6 +84,7 @@ class TestTitles:
             "name": "Безымянный король",
             "note": "",
             "defeated": True,
+            "avatar": None,
         }
         assert fakes.uow.commits == 1
         assert fakes.catalog_cache.invalidated == [OWNER]
@@ -136,6 +137,98 @@ class TestTitles:
         with pytest.raises(MediaNotFoundError):
             await add(fakes, "B", cover={"id": str(theirs), "url": "/media/b.webp"})
 
+    async def test_rich_media_details_and_ownership(self, fakes: Fakes) -> None:
+        img, vid, aud, theirs = uuid4(), uuid4(), uuid4(), uuid4()
+        now = datetime(2026, 11, 12, tzinfo=UTC)
+        for mid, owner, kind, mime, ext in (
+            (img, OWNER, MediaKind.IMAGE, "image/webp", "webp"),
+            (vid, OWNER, MediaKind.VIDEO, "video/mp4", "mp4"),
+            (aud, OWNER, MediaKind.DOCUMENT, "audio/mpeg", "mp3"),
+            (theirs, uuid4(), MediaKind.IMAGE, "image/webp", "webp"),
+        ):
+            await fakes.media.add(
+                MediaFile(
+                    id=mid,
+                    owner_id=owner,
+                    kind=kind,
+                    mime=mime,
+                    size=10,
+                    key=f"{mid}.{ext}",
+                    created_at=now,
+                )
+            )
+
+        entry = EntryInput(
+            status=ShelfStatus.DONE,
+            details={
+                "hero_video": {"id": str(vid), "url": f"/media/{vid}.mp4"},
+                "trailer": {
+                    "source": "embed",
+                    "embed": {"provider": "youtube", "id": "dQw4w9WgXcQ"},
+                    "title": "Трейлер",
+                },
+                "bosses": [
+                    {
+                        "name": "Маления",
+                        "defeated": True,
+                        "avatar": {"id": str(img), "url": f"/media/{img}.webp"},
+                    }
+                ],
+                "tracks": [
+                    {
+                        "title": "Main Theme",
+                        "audio": {"id": str(aud), "url": f"/media/{aud}.mp3"},
+                    }
+                ],
+                "media": [
+                    {
+                        "kind": "image",
+                        "media": {"id": str(img), "url": f"/media/{img}.webp"},
+                        "caption": "Скриншот",
+                    },
+                    {
+                        "kind": "video",
+                        "media": {"id": str(vid), "url": f"/media/{vid}.mp4"},
+                        "mode": "loop",
+                    },
+                    {
+                        "kind": "embed",
+                        "embed": {"provider": "youtube", "id": "dQw4w9WgXcQ"},
+                        "caption": "Обзор",
+                    },
+                ],
+            },
+        )
+        title = await add(fakes, "Elden Ring", entry=entry)
+        assert title.entry is not None
+        assert len(title.entry.details["media"]) == 3
+        assert title.entry.details["hero_video"]["url"] == f"/media/{vid}.mp4"
+        assert title.entry.details["trailer"]["title"] == "Трейлер"
+        assert title.entry.details["bosses"][0]["avatar"]["id"] == str(img)
+        assert title.entry.details["tracks"][0]["audio"]["id"] == str(aud)
+
+        # Video item with a non-video URL is rejected.
+        bad = EntryInput(
+            status=ShelfStatus.DONE,
+            details={
+                "media": [{"kind": "video", "media": {"id": str(img), "url": "/media/a.webp"}}]
+            },
+        )
+        with pytest.raises(InvalidShelfEntryError):
+            await add(fakes, "Bad", entry=bad)
+
+        # Foreign media inside details is rejected.
+        foreign = EntryInput(
+            status=ShelfStatus.DONE,
+            details={
+                "media": [
+                    {"kind": "image", "media": {"id": str(theirs), "url": f"/media/{theirs}.webp"}}
+                ]
+            },
+        )
+        with pytest.raises(MediaNotFoundError):
+            await add(fakes, "Foreign", entry=foreign)
+
     async def test_series_and_parts(self, fakes: Fakes) -> None:
         series = await add(fakes, "Dark Souls", is_series=True)
         part = await add(fakes, series_id=series.id, part_label="III")
@@ -180,6 +273,59 @@ class TestPosts:
 
         edited = await build(UpdatePost, fakes)(OWNER, post.id, PostData(PostKind.NOTE, "Заметка"))
         assert (edited.kind, edited.title_id) == (PostKind.NOTE, None)
+
+    async def test_post_media_and_ownership(self, fakes: Fakes) -> None:
+        mine, theirs = uuid4(), uuid4()
+        now = datetime(2026, 11, 12, tzinfo=UTC)
+        for mid, owner in ((mine, OWNER), (theirs, uuid4())):
+            await fakes.media.add(
+                MediaFile(
+                    id=mid,
+                    owner_id=owner,
+                    kind=MediaKind.IMAGE,
+                    mime="image/webp",
+                    size=10,
+                    key=f"{mid}.webp",
+                    created_at=now,
+                )
+            )
+        create = build(CreatePost, fakes)
+
+        post = await create(
+            OWNER,
+            PostData(
+                PostKind.REVIEW,
+                "С кадрами",
+                media=[
+                    {
+                        "kind": "image",
+                        "media": {"id": str(mine), "url": f"/media/{mine}.webp"},
+                        "caption": "Момент",
+                    },
+                    {
+                        "kind": "embed",
+                        "embed": {"provider": "youtube", "id": "dQw4w9WgXcQ"},
+                    },
+                ],
+            ),
+        )
+        assert len(post.media) == 2
+        assert post.media[0]["caption"] == "Момент"
+
+        with pytest.raises(MediaNotFoundError):
+            await create(
+                OWNER,
+                PostData(
+                    PostKind.NOTE,
+                    "Чужое",
+                    media=[
+                        {
+                            "kind": "image",
+                            "media": {"id": str(theirs), "url": f"/media/{theirs}.webp"},
+                        }
+                    ],
+                ),
+            )
 
 
 class FakeSites:

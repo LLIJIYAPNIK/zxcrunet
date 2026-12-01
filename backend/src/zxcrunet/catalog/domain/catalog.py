@@ -253,6 +253,7 @@ class PostData:
     body: str = ""
     title_id: UUID | None = None
     published_on: date | None = None
+    media: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -267,6 +268,7 @@ class Post:
     created_at: datetime
     id: UUID = field(default_factory=uuid7)
     title_id: UUID | None = None
+    media: list[dict[str, Any]] = field(default_factory=list)
     updated_at: datetime | None = None
 
     @classmethod
@@ -300,4 +302,5 @@ class Post:
         self.body = body
         self.title_id = data.title_id
         self.published_on = data.published_on or self.published_on
+        self.media = [dict(item) for item in data.media]
         self.updated_at = now

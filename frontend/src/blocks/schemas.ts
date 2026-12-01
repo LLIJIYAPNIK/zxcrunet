@@ -222,6 +222,11 @@ export const quotesSchema = z.object({
     .max(20),
 });
 
+export const audioRefSchema = mediaRefSchema.extend({
+  url: z.string().regex(/^\/media\/[A-Za-z0-9/_.-]+\.(mp3|wav|ogg|flac|m4a)$/, "Нужен аудиофайл"),
+});
+export type AudioRef = z.infer<typeof audioRefSchema>;
+
 export const playlistSchema = z.object({
   label: short.default(""),
   title: line.default(""),
@@ -233,6 +238,7 @@ export const playlistSchema = z.object({
         artist: short.default(""),
         title_id: uuid.nullable().default(null),
         url: linkSchema.shape.url.nullable().default(null),
+        audio: audioRefSchema.nullable().default(null),
       }),
     )
     .min(1)
@@ -773,7 +779,7 @@ export function defaultSettings<T extends BlockType>(type: T, siteTitle: string)
       label: "Саундтреки со всех полок",
       title: "Плейлист",
       lead: "Каждый трек ведёт на свой тайтл.",
-      items: [{ track: "", artist: "", title_id: null, url: null }],
+      items: [{ track: "", artist: "", title_id: null, url: null, audio: null }],
     },
     posts: postsSchema.parse({ label: "Лента", title: "Посты" }),
     video: videoSchema.parse({}),

@@ -5,8 +5,10 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 
+import { MediaGallery } from "@/components/catalog/MediaGallery";
 import { CoverArt, Segments, Thumb, TitleCard } from "@/components/catalog/pieces";
 import { ShelfBrowser } from "@/components/catalog/ShelfBrowser";
+import { TrackPlayButton } from "@/components/catalog/TrackPlayer";
 import { Pattern } from "@/components/public/Pattern";
 import { Chip } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
@@ -28,6 +30,7 @@ import {
   works,
   yearsText,
   type CatalogIndex,
+  type MediaItem,
   type Title,
 } from "@/lib/catalog/catalog";
 import { ru } from "@/i18n/ru";
@@ -143,19 +146,22 @@ function Now({ id, settings: s, ctx }: Props<"now">) {
             <TitleAnchor
               key={t.id}
               title={t}
-              className={cn(CARD, LIFT, "flex flex-col gap-2.5 p-6")}
+              className={cn(CARD, LIFT, "flex items-center gap-4 p-5 @lg:p-6")}
             >
-              <span className={cn("label", i === 0 && "text-accent")}>
-                {statusText(t.kind, "active")}
+              {t.cover && <Thumb title={t} className="h-[76px] w-[56px]" />}
+              <span className="flex min-w-0 flex-1 flex-col gap-2">
+                <span className={cn("label", i === 0 && "text-accent")}>
+                  {statusText(t.kind, "active")}
+                </span>
+                <b className="truncate font-display text-lg leading-snug font-medium">{t.name}</b>
+                <ProgressBar
+                  value={value ?? (t.kind === "game" ? 0.5 : 0)}
+                  tone={TONES[i % TONES.length]}
+                  label={progressText(t) || t.name}
+                  className="mt-1"
+                />
+                {progressText(t) && <span className="label">{progressText(t)}</span>}
               </span>
-              <b className="font-display text-lg leading-snug font-medium">{t.name}</b>
-              <ProgressBar
-                value={value ?? (t.kind === "game" ? 0.5 : 0)}
-                tone={TONES[i % TONES.length]}
-                label={progressText(t) || t.name}
-                className="mt-1.5"
-              />
-              {progressText(t) && <span className="label">{progressText(t)}</span>}
             </TitleAnchor>
           );
         })}
@@ -216,21 +222,59 @@ function Bento({ items, index }: { items: Title[]; index: CatalogIndex }) {
         </TitleAnchor>
       )}
       {active && (
-        <TitleAnchor title={active} className={cn(cell, LIFT, "col-span-2")}>
-          <span className="label text-accent">{statusText(active.kind, "active")}</span>
-          <b className="font-display text-xl leading-tight font-medium">{active.name}</b>
-          {progressText(active) && <span className="text-muted">{progressText(active)}</span>}
+        <TitleAnchor title={active} className={cn(cell, LIFT, "group/b col-span-2")}>
+          {active.cover && (
+            <>
+              <CoverArt
+                title={active}
+                bare
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className="transition-transform duration-500 ease-neon group-hover/b:scale-[1.03]"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-bg/95 via-bg/75 to-bg/25"
+              />
+            </>
+          )}
+          <span className="label relative z-[1] text-accent">
+            {statusText(active.kind, "active")}
+          </span>
+          <b className="relative z-[1] font-display text-xl leading-tight font-medium">
+            {active.name}
+          </b>
+          {progressText(active) && (
+            <span className={cn("relative z-[1]", active.cover ? "text-ink-2" : "text-muted")}>
+              {progressText(active)}
+            </span>
+          )}
           <ProgressBar
             value={progressValue(active) ?? 0.5}
             label={progressText(active) || active.name}
-            className="mt-auto"
+            className="relative z-[1] mt-auto"
           />
         </TitleAnchor>
       )}
       {rest.slice(0, 4).map((t) => (
-        <TitleAnchor key={t.id} title={t} className={cn(cell, LIFT)}>
-          <b className="font-display text-xl leading-tight font-medium">{t.name}</b>
-          <span className="mt-auto text-muted">{t.genres[0] ?? yearsText(t)}</span>
+        <TitleAnchor key={t.id} title={t} className={cn(cell, LIFT, "group/b")}>
+          {t.cover && (
+            <>
+              <CoverArt
+                title={t}
+                bare
+                sizes="(min-width: 1024px) 25vw, 50vw"
+                className="transition-transform duration-500 ease-neon group-hover/b:scale-[1.03]"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-bg/95 via-bg/70 to-bg/20"
+              />
+            </>
+          )}
+          <b className="relative z-[1] font-display text-xl leading-tight font-medium">{t.name}</b>
+          <span className={cn("relative z-[1] mt-auto", t.cover ? "text-ink-2" : "text-muted")}>
+            {t.genres[0] ?? yearsText(t)}
+          </span>
         </TitleAnchor>
       ))}
       {hours > 0 && (
@@ -321,20 +365,32 @@ function Tickets({ items }: { items: Title[] }) {
           <TitleAnchor
             key={t.id}
             title={t}
-            className="grid min-h-[168px] grid-cols-[minmax(0,1fr)_96px] overflow-hidden rounded-lg border border-line bg-surface transition-[transform,border-color] duration-200 ease-neon hover:-translate-y-0.5 hover:border-line-2 @lg:grid-cols-[minmax(0,1fr)_120px]"
+            className="group/tk grid min-h-[168px] grid-cols-[minmax(0,1fr)_96px] overflow-hidden rounded-lg border border-line bg-surface transition-[transform,border-color] duration-200 ease-neon hover:-translate-y-0.5 hover:border-line-2 @lg:grid-cols-[minmax(0,1fr)_120px]"
           >
             <span
               className={cn(
-                "flex flex-col gap-1.5 border-l-4 p-6",
+                "flex min-w-0 items-stretch border-l-4",
                 t.entry?.favorite ? "border-l-accent" : "border-l-line-2",
               )}
             >
-              <span className="label">
-                {place || statusText(t.kind, t.entry?.status ?? "done")}
-              </span>
-              <b className="font-display text-[22px] leading-tight font-medium">{t.name}</b>
-              <span className="text-muted">
-                {[t.creator, yearsText(t)].filter(Boolean).join(" · ")}
+              {t.cover && (
+                <span className="relative w-20 shrink-0 overflow-hidden bg-raised @lg:w-28">
+                  <CoverArt
+                    title={t}
+                    bare
+                    sizes="112px"
+                    className="transition-transform duration-500 ease-neon group-hover/tk:scale-[1.04]"
+                  />
+                </span>
+              )}
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5 p-5 @lg:p-6">
+                <span className="label">
+                  {place || statusText(t.kind, t.entry?.status ?? "done")}
+                </span>
+                <b className="font-display text-[22px] leading-tight font-medium">{t.name}</b>
+                <span className="text-muted">
+                  {[t.creator, yearsText(t)].filter(Boolean).join(" · ")}
+                </span>
               </span>
             </span>
             <span className="relative flex flex-col items-center justify-center gap-1 border-l border-dashed border-line-2 before:absolute before:-top-[9px] before:-left-[9px] before:size-4 before:rounded-full before:bg-bg after:absolute after:-bottom-[9px] after:-left-[9px] after:size-4 after:rounded-full after:bg-bg">
@@ -357,16 +413,23 @@ function Tracker({ items }: { items: Title[] }) {
         const total = t.entry?.progress_total ?? 0;
         const done = t.entry?.progress ?? (t.entry?.status === "done" ? total : 0);
         return (
-          <TitleAnchor key={t.id} title={t} className={cn(CARD, LIFT, "flex flex-col gap-3 p-6")}>
-            <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <b className="font-display text-xl leading-snug font-medium">{t.name}</b>
-              <span className="label">
-                {[yearsText(t), progressText(t)].filter(Boolean).join(" · ")}
+          <TitleAnchor
+            key={t.id}
+            title={t}
+            className={cn(CARD, LIFT, "flex items-center gap-4 p-5 @lg:p-6")}
+          >
+            {t.cover && <Thumb title={t} className="h-[76px] w-[54px]" />}
+            <span className="flex min-w-0 flex-1 flex-col gap-3">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <b className="font-display text-xl leading-snug font-medium">{t.name}</b>
+                <span className="label">
+                  {[yearsText(t), progressText(t)].filter(Boolean).join(" · ")}
+                </span>
               </span>
+              {total > 0 && (
+                <Segments total={total} done={done} current={t.entry?.status === "active"} />
+              )}
             </span>
-            {total > 0 && (
-              <Segments total={total} done={done} current={t.entry?.status === "active"} />
-            )}
           </TitleAnchor>
         );
       })}
@@ -487,12 +550,15 @@ function Top({ id, settings: s, ctx }: Props<"top">) {
               <span className="font-display text-[40px] leading-none font-medium tracking-[-0.04em] text-accent @3xl:text-[64px]">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <span className="flex min-w-0 flex-col gap-1">
-                <b className="font-display text-xl leading-tight font-medium @3xl:text-2xl">
-                  {t.name}
-                </b>
-                <span className="text-muted">
-                  {[t.creator, yearsText(t)].filter(Boolean).join(" · ")}
+              <span className="flex min-w-0 items-center gap-4">
+                {t.cover && <Thumb title={t} className="h-16 w-12 @3xl:h-20 @3xl:w-14" />}
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <b className="font-display text-xl leading-tight font-medium @3xl:text-2xl">
+                    {t.name}
+                  </b>
+                  <span className="text-muted">
+                    {[t.creator, yearsText(t)].filter(Boolean).join(" · ")}
+                  </span>
                 </span>
               </span>
               {t.entry && (
@@ -609,7 +675,9 @@ function Playlist({ id, settings: s, ctx }: Props<"playlist">) {
                 key={i}
                 className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-x-4 gap-y-2 border-b border-line py-3 @lg:grid-cols-[44px_minmax(0,1fr)_auto]"
               >
-                {t.url ? (
+                {t.audio ? (
+                  <TrackPlayButton src={t.audio.url} title={t.track} />
+                ) : t.url ? (
                   <a
                     href={t.url}
                     {...externalProps(t.url)}
@@ -627,13 +695,27 @@ function Playlist({ id, settings: s, ctx }: Props<"playlist">) {
                   <b className="block truncate font-medium">{t.track}</b>
                   {t.artist && <span className="text-muted">{t.artist}</span>}
                 </span>
-                {title && (
-                  <TitleAnchor
-                    title={title}
-                    className="col-start-2 flex h-8 w-max items-center rounded-full border border-line-2 px-3.5 text-sm text-ink-2 transition-colors hover:border-accent @lg:col-start-auto"
-                  >
-                    {title.name}
-                  </TitleAnchor>
+                {(title || (t.audio && t.url)) && (
+                  <span className="col-start-2 flex flex-wrap items-center gap-2 @lg:col-start-auto">
+                    {title && (
+                      <TitleAnchor
+                        title={title}
+                        className="flex h-8 w-max items-center rounded-full border border-line-2 px-3.5 text-sm text-ink-2 transition-colors hover:border-accent"
+                      >
+                        {title.name}
+                      </TitleAnchor>
+                    )}
+                    {t.audio && t.url && (
+                      <a
+                        href={t.url}
+                        {...externalProps(t.url)}
+                        aria-label={c.blocks.listen.replace("{track}", t.track)}
+                        className="grid size-8 place-items-center rounded-full border border-line-2 text-muted transition-colors hover:border-accent hover:text-accent"
+                      >
+                        <Icon name="external" size={14} />
+                      </a>
+                    )}
+                  </span>
                 )}
               </li>
             );
@@ -668,7 +750,13 @@ export function PostCard({
   title,
   large = false,
 }: {
-  post: { kind: "review" | "note"; heading: string; body: string; published_on: string };
+  post: {
+    kind: "review" | "note";
+    heading: string;
+    body: string;
+    published_on: string;
+    media?: MediaItem[];
+  };
   title?: Title;
   large?: boolean;
 }) {
@@ -684,6 +772,11 @@ export function PostCard({
         {post.heading}
       </h3>
       {post.body && <p className="whitespace-pre-line text-ink-2">{post.body}</p>}
+      {post.media && post.media.length > 0 && (
+        <div className="mt-2">
+          <MediaGallery items={post.media} variant="post" />
+        </div>
+      )}
       {title && (
         <TitleAnchor
           title={title}

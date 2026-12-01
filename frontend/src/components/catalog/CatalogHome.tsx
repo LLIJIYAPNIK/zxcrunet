@@ -28,6 +28,12 @@ import {
 import { cn } from "@/lib/cn";
 import { ru } from "@/i18n/ru";
 
+import {
+  MediaListEditor,
+  cleanMediaDrafts,
+  toMediaDrafts,
+  type MediaDraft,
+} from "./MediaListEditor";
 import { Thumb } from "./pieces";
 
 const c = ru.catalog;
@@ -70,6 +76,7 @@ type Draft = {
   body: string;
   title_id: string | null;
   published_on: string;
+  media: MediaDraft[];
 };
 
 const emptyDraft = (): Draft => ({
@@ -79,6 +86,7 @@ const emptyDraft = (): Draft => ({
   body: "",
   title_id: null,
   published_on: "",
+  media: [],
 });
 
 function Posts({ catalog }: { catalog: Catalog }) {
@@ -96,6 +104,7 @@ function Posts({ catalog }: { catalog: Catalog }) {
       body: draft.body,
       title_id: draft.title_id,
       published_on: draft.published_on || null,
+      media: cleanMediaDrafts(draft.media),
     };
     const result = draft.id
       ? await api.put("/api/catalog/posts/{post_id}", { path: { post_id: draft.id }, body })
@@ -175,6 +184,14 @@ function Posts({ catalog }: { catalog: Catalog }) {
               />
             )}
           </Field>
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-ink-2">{c.fields.postMedia}</span>
+            <MediaListEditor
+              items={draft.media}
+              max={12}
+              onChange={(media) => setDraft({ ...draft, media })}
+            />
+          </div>
           {error && <FormMessage tone="error">{error}</FormMessage>}
           <div className="flex gap-3">
             <Button type="submit">{draft.id ? c.save : c.create}</Button>
@@ -214,6 +231,7 @@ function Posts({ catalog }: { catalog: Catalog }) {
                   body: post.body,
                   title_id: post.title_id,
                   published_on: post.published_on,
+                  media: toMediaDrafts(post.media),
                 })
               }
             >

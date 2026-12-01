@@ -174,6 +174,7 @@ def _post(row: PostModel) -> Post:
         heading=row.heading,
         body=row.body,
         title_id=row.title_id,
+        media=list(row.media),
         published_on=row.published_on,
         created_at=row.created_at,
         updated_at=row.updated_at,
@@ -186,6 +187,7 @@ def _apply_post(row: PostModel, post: Post) -> None:
     row.heading = post.heading
     row.body = post.body
     row.title_id = post.title_id
+    row.media = list(post.media)
     row.published_on = post.published_on
     row.created_at = post.created_at
     row.updated_at = post.updated_at

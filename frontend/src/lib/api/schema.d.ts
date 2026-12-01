@@ -1139,6 +1139,23 @@ export interface components {
             space: "none" | "s" | "m" | "l";
             video?: components["schemas"]["VideoRef"] | null;
         };
+        /**
+         * AudioRef
+         * @description An uploaded audio track (MP3, WAV, OGG, FLAC or M4A).
+         */
+        AudioRef: {
+            /** Height */
+            height?: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Width */
+            width?: number | null;
+        };
         /** AuditOut */
         AuditOut: {
             /** Action */
@@ -1251,10 +1268,11 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "image" | "resume" | "video";
+            purpose: "image" | "resume" | "video" | "audio";
         };
         /** Boss */
         Boss: {
+            avatar?: components["schemas"]["MediaRef"] | null;
             /**
              * Defeated
              * @default false
@@ -1431,6 +1449,9 @@ export interface components {
              * @default
              */
             favorite_part: string;
+            hero_video?: components["schemas"]["VideoRef"] | null;
+            /** Media */
+            media?: components["schemas"]["MediaItem"][];
             /**
              * Place
              * @default
@@ -1444,6 +1465,7 @@ export interface components {
             screenshots?: components["schemas"]["MediaRef"][];
             /** Tracks */
             tracks?: components["schemas"]["Track"][];
+            trailer?: components["schemas"]["Trailer"] | null;
         };
         /** DomainOut */
         DomainOut: {
@@ -1488,6 +1510,24 @@ export interface components {
         EmailIn: {
             /** Email */
             email: string;
+        };
+        /**
+         * Embed
+         * @description A video hosted elsewhere: provider and id (VK private links also carry a hash).
+         */
+        Embed: {
+            /**
+             * Hash
+             * @default
+             */
+            hash: string;
+            /** Id */
+            id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "youtube" | "vk" | "rutube";
         };
         /** EntryIn */
         EntryIn: {
@@ -1595,6 +1635,31 @@ export interface components {
         MeOut: {
             limits: components["schemas"]["LimitsOut"];
             user: components["schemas"]["UserOut"];
+        };
+        /**
+         * MediaItem
+         * @description A picture, an uploaded clip (MP4/WebM) or a hosted video embed with an optional caption.
+         */
+        MediaItem: {
+            /**
+             * Caption
+             * @default
+             */
+            caption: string;
+            embed?: components["schemas"]["Embed"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "image" | "video" | "embed";
+            media?: components["schemas"]["MediaRef"] | null;
+            /**
+             * Mode
+             * @default player
+             * @enum {string}
+             */
+            mode: "player" | "loop";
+            poster?: components["schemas"]["MediaRef"] | null;
         };
         /** MediaOut */
         MediaOut: {
@@ -1716,6 +1781,10 @@ export interface components {
              * @enum {string}
              */
             kind: "review" | "note";
+            /** Media */
+            media?: {
+                [key: string]: unknown;
+            }[];
             /** Published On */
             published_on?: string | null;
             /** Title Id */
@@ -1737,6 +1806,8 @@ export interface components {
              * @enum {string}
              */
             kind: "review" | "note";
+            /** Media */
+            media?: components["schemas"]["MediaItem"][];
             /**
              * Published On
              * Format: date
@@ -2233,6 +2304,7 @@ export interface components {
              * @default
              */
             artist: string;
+            audio?: components["schemas"]["AudioRef"] | null;
             /**
              * Part
              * @default
@@ -2242,6 +2314,26 @@ export interface components {
             title: string;
             /** Url */
             url?: string | null;
+        };
+        /**
+         * Trailer
+         * @description A featured video for the title page: hosted link or uploaded clip.
+         */
+        Trailer: {
+            embed?: components["schemas"]["Embed"] | null;
+            file?: components["schemas"]["VideoRef"] | null;
+            poster?: components["schemas"]["MediaRef"] | null;
+            /**
+             * Source
+             * @default embed
+             * @enum {string}
+             */
+            source: "embed" | "file";
+            /**
+             * Title
+             * @default
+             */
+            title: string;
         };
         /** UpdatePageIn */
         UpdatePageIn: {

@@ -592,6 +592,51 @@
         "title": "Appearance",
         "type": "object"
       },
+      "AudioRef": {
+        "additionalProperties": false,
+        "description": "An uploaded audio track (MP3, WAV, OGG, FLAC or M4A).",
+        "properties": {
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 200,
+            "pattern": "^/media/[A-Za-z0-9/_.-]+\\.(mp3|wav|ogg|flac|m4a)$",
+            "title": "Url",
+            "type": "string"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "required": [
+          "id",
+          "url"
+        ],
+        "title": "AudioRef",
+        "type": "object"
+      },
       "AuditOut": {
         "properties": {
           "action": {
@@ -833,7 +878,8 @@
             "enum": [
               "image",
               "resume",
-              "video"
+              "video",
+              "audio"
             ],
             "title": "Purpose",
             "type": "string"
@@ -849,6 +895,16 @@
       "Boss": {
         "additionalProperties": false,
         "properties": {
+          "avatar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "defeated": {
             "default": false,
             "title": "Defeated",
@@ -1294,6 +1350,24 @@
             "title": "Favorite Part",
             "type": "string"
           },
+          "hero_video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/MediaItem"
+            },
+            "maxItems": 30,
+            "title": "Media",
+            "type": "array"
+          },
           "place": {
             "default": "",
             "maxLength": 80,
@@ -1331,6 +1405,16 @@
             "maxItems": 30,
             "title": "Tracks",
             "type": "array"
+          },
+          "trailer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Trailer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "Details",
@@ -1464,6 +1548,38 @@
           "email"
         ],
         "title": "EmailIn",
+        "type": "object"
+      },
+      "Embed": {
+        "additionalProperties": false,
+        "description": "A video hosted elsewhere: provider and id (VK private links also carry a hash).",
+        "properties": {
+          "hash": {
+            "default": "",
+            "pattern": "^[0-9a-f]{0,40}$",
+            "title": "Hash",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 64,
+            "title": "Id",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "youtube",
+              "vk",
+              "rutube"
+            ],
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "id"
+        ],
+        "title": "Embed",
         "type": "object"
       },
       "EntryIn": {
@@ -1792,6 +1908,71 @@
         "title": "MeOut",
         "type": "object"
       },
+      "MediaItem": {
+        "additionalProperties": false,
+        "description": "A picture, an uploaded clip (MP4/WebM) or a hosted video embed with an optional caption.",
+        "properties": {
+          "caption": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Caption",
+            "type": "string"
+          },
+          "embed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Embed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "video",
+              "embed"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "media": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "default": "player",
+            "enum": [
+              "player",
+              "loop"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "poster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "MediaItem",
+        "type": "object"
+      },
       "MediaOut": {
         "properties": {
           "height": {
@@ -2084,6 +2265,15 @@
             "title": "Kind",
             "type": "string"
           },
+          "media": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 12,
+            "title": "Media",
+            "type": "array"
+          },
           "published_on": {
             "anyOf": [
               {
@@ -2138,6 +2328,13 @@
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/MediaItem"
+            },
+            "title": "Media",
+            "type": "array"
           },
           "published_on": {
             "format": "date",
@@ -3475,6 +3672,16 @@
             "title": "Artist",
             "type": "string"
           },
+          "audio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudioRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "part": {
             "default": "",
             "maxLength": 24,
@@ -3504,6 +3711,59 @@
           "title"
         ],
         "title": "Track",
+        "type": "object"
+      },
+      "Trailer": {
+        "additionalProperties": false,
+        "description": "A featured video for the title page: hosted link or uploaded clip.",
+        "properties": {
+          "embed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Embed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "default": "embed",
+            "enum": [
+              "embed",
+              "file"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "title": "Trailer",
         "type": "object"
       },
       "UpdatePageIn": {

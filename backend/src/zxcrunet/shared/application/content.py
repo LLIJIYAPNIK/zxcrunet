@@ -51,6 +51,17 @@ class VideoRef(MediaRef):
     ]
 
 
+class AudioRef(MediaRef):
+    """An uploaded audio track (MP3, WAV, OGG, FLAC or M4A)."""
+
+    url: Annotated[
+        str,
+        StringConstraints(
+            pattern=r"^/media/[A-Za-z0-9/_.-]+\.(mp3|wav|ogg|flac|m4a)$", max_length=200
+        ),
+    ]
+
+
 EmbedProvider = Literal["youtube", "vk", "rutube"]
 #: What a video id looks like on each site. The player URL is built from it on render,
 #: so no address the owner typed ever reaches an iframe.

@@ -6,15 +6,18 @@ import Image from "next/image";
 
 import { PostCard } from "@/blocks/personal";
 import { CARD, CWRAP, LIFT, externalProps } from "@/blocks/ui";
+import { LoopVideo } from "@/components/public/LoopVideo";
 import { Chip } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
+import { PROVIDER_NAMES, embedSrc } from "@/lib/embed";
 import {
   details,
   initials,
   progressText,
   seriesStats,
   statusText,
+  titleGallery,
   titleHref,
   yearsText,
   type CatalogIndex,
@@ -22,8 +25,10 @@ import {
 } from "@/lib/catalog/catalog";
 import { ru } from "@/i18n/ru";
 
+import { MediaGallery } from "./MediaGallery";
 import { CoverArt, RatingCells, StatusBadge, Thumb } from "./pieces";
 import { Spoilers } from "./Spoilers";
+import { TrackPlayButton } from "./TrackPlayer";
 
 const c = ru.catalog;
 const p = c.page;
@@ -57,7 +62,30 @@ function Kv({ items }: { items: [string, string][] }) {
 function PartCard({ part }: { part: Title }) {
   const extras = details(part).extras;
   return (
-    <article className={cn(CARD, "flex min-h-[260px] flex-col gap-3.5 p-6 @lg:p-8")}>
+    <article
+      className={cn(
+        CARD,
+        "group/pc flex min-h-[260px] flex-col gap-3.5 overflow-hidden p-6 @lg:p-8",
+      )}
+    >
+      {part.cover && (
+        <a
+          href={titleHref(part)}
+          aria-label={part.name}
+          className="relative -mx-6 -mt-6 mb-1 block h-44 overflow-hidden bg-raised @lg:-mx-8 @lg:-mt-8"
+        >
+          <CoverArt
+            title={part}
+            bare
+            sizes="(min-width: 1024px) 33vw, 100vw"
+            className="transition-transform duration-500 ease-neon group-hover/pc:scale-[1.03]"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-surface to-transparent"
+          />
+        </a>
+      )}
       <div className="flex items-center justify-between gap-3">
         <span className="font-mono text-muted">{part.year ?? part.part_label}</span>
         <StatusBadge title={part} />
@@ -103,7 +131,10 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
   const tracks = family.flatMap((x) =>
     details(x).tracks.map((tr) => ({ ...tr, part: tr.part || (x === title ? "" : x.part_label) })),
   );
-  const shots = family.flatMap((x) => details(x).screenshots);
+  const gallery = titleGallery(index, title);
+  const trailer = d.trailer;
+  const trailerEmbed = trailer?.source === "embed" ? trailer.embed : null;
+  const trailerFile = trailer?.source === "file" ? trailer.file : null;
 
   const label = [
     title.is_series ? c.seriesOf[title.kind] : c.kindOne[title.kind],
@@ -141,7 +172,16 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
     <article>
       <header>
         <div className="relative h-[220px] overflow-hidden bg-raised @3xl:h-[460px]">
-          <CoverArt title={title} bare sizes="100vw" className="object-[50%_35%]" />
+          {d.hero_video ? (
+            <LoopVideo
+              src={d.hero_video.url}
+              poster={title.cover?.url}
+              label={title.name}
+              className="absolute inset-0 size-full object-cover"
+            />
+          ) : (
+            <CoverArt title={title} bare sizes="100vw" className="object-[50%_35%]" />
+          )}
           <span
             aria-hidden="true"
             className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-bg to-transparent"
@@ -176,6 +216,37 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
           <Kv items={kv} />
         </div>
       </header>
+
+      {(trailerEmbed || trailerFile) && (
+        <section aria-label={trailer?.title || p.trailer} className={SECTION}>
+          <h2 className="mb-8 font-display text-ch2 font-medium @3xl:mb-10">
+            {trailer?.title || p.trailer}
+          </h2>
+          <div className="relative aspect-video overflow-hidden rounded-lg border border-line bg-black">
+            {trailerEmbed ? (
+              <iframe
+                src={embedSrc(trailerEmbed)}
+                title={trailer?.title || PROVIDER_NAMES[trailerEmbed.provider]}
+                loading="lazy"
+                allow="autoplay; encrypted-media; fullscreen; picture-in-picture; screen-wake-lock"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                className="absolute inset-0 size-full border-0"
+              />
+            ) : trailerFile ? (
+              <video
+                src={trailerFile.url}
+                poster={trailer?.poster?.url ?? title.cover?.url}
+                controls
+                playsInline
+                preload="metadata"
+                aria-label={trailer?.title || p.trailer}
+                className="absolute inset-0 size-full bg-black object-contain"
+              />
+            ) : null}
+          </div>
+        </section>
+      )}
 
       {title.is_series && stats.parts.length > 0 && (
         <section aria-label={p.parts} className={SECTION}>
@@ -311,7 +382,7 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
                         {g.bosses.map((b) => (
                           <li
                             key={b.name}
-                            className="flex min-h-14 items-center gap-3.5 border-b border-line"
+                            className="flex min-h-14 items-center gap-3.5 border-b border-line py-2"
                           >
                             <span
                               aria-hidden="true"
@@ -324,6 +395,18 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
                             >
                               {b.defeated && <Icon name="check" size={14} strokeWidth={3} />}
                             </span>
+                            {b.avatar && (
+                              <span className="relative size-10 shrink-0 overflow-hidden rounded-md border border-line-2 bg-raised">
+                                <Image
+                                  src={b.avatar.url}
+                                  alt=""
+                                  fill
+                                  sizes="40px"
+                                  unoptimized
+                                  className="object-cover"
+                                />
+                              </span>
+                            )}
                             <span
                               className={cn(
                                 "flex-1 font-medium",
@@ -351,7 +434,9 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
                       key={`${tr.title}-${i}`}
                       className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 border-t border-line py-3 first:border-t-0"
                     >
-                      {tr.url ? (
+                      {tr.audio ? (
+                        <TrackPlayButton src={tr.audio.url} title={tr.title} size="sm" />
+                      ) : tr.url ? (
                         <a
                           href={tr.url}
                           {...externalProps(tr.url)}
@@ -369,13 +454,23 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
                         <span className="block truncate">{tr.title}</span>
                         {tr.artist && <span className="text-sm text-muted">{tr.artist}</span>}
                       </span>
-                      {tr.part ? (
-                        <span className="grid h-6 min-w-8 place-items-center rounded-[6px] border border-line-2 bg-raised px-1.5 font-mono text-xs text-accent">
-                          {tr.part}
-                        </span>
-                      ) : (
-                        <span />
-                      )}
+                      <span className="flex items-center gap-2">
+                        {tr.part && (
+                          <span className="grid h-6 min-w-8 place-items-center rounded-[6px] border border-line-2 bg-raised px-1.5 font-mono text-xs text-accent">
+                            {tr.part}
+                          </span>
+                        )}
+                        {tr.audio && tr.url && (
+                          <a
+                            href={tr.url}
+                            {...externalProps(tr.url)}
+                            aria-label={c.blocks.listen.replace("{track}", tr.title)}
+                            className="grid size-8 place-items-center rounded-full border border-line-2 text-muted hover:border-accent hover:text-accent"
+                          >
+                            <Icon name="external" size={13} />
+                          </a>
+                        )}
+                      </span>
                     </li>
                   ))}
                 </ol>
@@ -385,30 +480,10 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
         </section>
       )}
 
-      {shots.length > 0 && (
+      {gallery.length > 0 && (
         <section aria-label={p.screenshots} className={SECTION}>
           <h2 className="mb-8 font-display text-ch2 font-medium @3xl:mb-12">{p.screenshots}</h2>
-          <div className="grid auto-rows-[140px] grid-cols-2 gap-0.5 overflow-hidden rounded-lg @3xl:auto-rows-[220px] @3xl:grid-cols-4">
-            {shots.slice(0, 12).map((shot, i) => (
-              <span
-                key={shot.id}
-                className={cn(
-                  "relative overflow-hidden bg-raised",
-                  i % 6 === 0 && "col-span-2 row-span-2",
-                  i % 6 === 3 && "col-span-2",
-                )}
-              >
-                <Image
-                  src={shot.url}
-                  alt=""
-                  fill
-                  sizes="(min-width: 1024px) 50vw, 100vw"
-                  unoptimized
-                  className="object-cover transition-transform duration-500 ease-neon hover:scale-[1.03]"
-                />
-              </span>
-            ))}
-          </div>
+          <MediaGallery items={gallery} variant="title" />
         </section>
       )}
 

@@ -9,6 +9,8 @@ export type Title = Schemas["TitleOut"];
 export type Post = Schemas["PostOut"];
 export type Entry = Schemas["EntryOut"];
 export type Details = Schemas["Details"];
+export type MediaItem = Schemas["MediaItem"];
+export type Trailer = Schemas["Trailer"];
 export type TitleKind = Title["kind"];
 export type ShelfStatus = Entry["status"];
 export type Catalog = { titles: Title[]; posts: Post[] };
@@ -66,10 +68,45 @@ export function details(title: Title): Required<Details> {
     tracks: d?.tracks ?? [],
     extras: d?.extras ?? [],
     screenshots: d?.screenshots ?? [],
+    media: d?.media ?? [],
+    hero_video: d?.hero_video ?? null,
+    trailer: d?.trailer ?? null,
     related: d?.related ?? [],
     place: d?.place ?? "",
     favorite_part: d?.favorite_part ?? "",
   };
+}
+
+/** Combined gallery for a title (and all parts of a series): new `media` + legacy `screenshots`. */
+export function titleGallery(index: CatalogIndex, title: Title): MediaItem[] {
+  const result: MediaItem[] = [];
+  const seen = new Set<string>();
+  const push = (item: MediaItem) => {
+    const key =
+      item.kind === "embed" && item.embed
+        ? `embed:${item.embed.provider}:${item.embed.id}`
+        : item.media
+          ? `media:${item.media.id}`
+          : "";
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    result.push(item);
+  };
+  for (const part of index.family(title)) {
+    const d = details(part);
+    for (const item of d.media) push(item);
+    for (const shot of d.screenshots) {
+      push({
+        kind: "image",
+        media: shot,
+        embed: null,
+        poster: null,
+        mode: "player",
+        caption: "",
+      });
+    }
+  }
+  return result;
 }
 
 export class CatalogIndex {

@@ -222,6 +222,11 @@ export const quotesSchema = z.object({
     .max(20),
 });
 
+export const audioRefSchema = mediaRefSchema.extend({
+  url: z.string().regex(/^\/media\/[A-Za-z0-9/_.-]+\.(mp3|wav|ogg|flac|m4a)$/, "Нужен аудиофайл"),
+});
+export type AudioRef = z.infer<typeof audioRefSchema>;
+
 export const playlistSchema = z.object({
   label: short.default(""),
   title: line.default(""),
@@ -233,6 +238,7 @@ export const playlistSchema = z.object({
         artist: short.default(""),
         title_id: uuid.nullable().default(null),
         url: linkSchema.shape.url.nullable().default(null),
+        audio: audioRefSchema.nullable().default(null),
       }),
     )
     .min(1)
@@ -314,7 +320,7 @@ const placeSchema = z.object({
 });
 export type Place = z.infer<typeof placeSchema>;
 
-export const TILE_KINDS = ["image", "video", "embed", "text", "button"] as const;
+export const TILE_KINDS = ["image", "video", "embed", "audio", "text", "button"] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
 
 export const tileSchema = z
@@ -323,6 +329,26 @@ export const tileSchema = z
     kind: z.enum(TILE_KINDS),
     media: mediaRefSchema.nullable().default(null),
     embed: embedSchema.nullable().default(null),
+    audio_url: z
+      .string()
+      .trim()
+      .max(500)
+      .regex(/^https?:\/\/[^\s<>"']+$/i)
+      .nullable()
+      .default(null),
+    audio_file: mediaRefSchema.nullable().default(null),
+    audio_title: short.default(""),
+    audio_artist: short.default(""),
+    audio_animation: z.enum(["none", "equalizer", "vinyl"]).default("equalizer"),
+    audio_progress: z.enum(["line", "wave", "segments"]).default("line"),
+    audio_color: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/)
+      .default("#b8ff3b"),
+    audio_background: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/)
+      .default("#171a20"),
     text: text.default(""),
     text_style: z.enum(["heading", "body", "quote", "label"]).default("body"),
     text_font: z.enum(FONT_IDS).nullable().default(null),
@@ -753,7 +779,7 @@ export function defaultSettings<T extends BlockType>(type: T, siteTitle: string)
       label: "Саундтреки со всех полок",
       title: "Плейлист",
       lead: "Каждый трек ведёт на свой тайтл.",
-      items: [{ track: "", artist: "", title_id: null, url: null }],
+      items: [{ track: "", artist: "", title_id: null, url: null, audio: null }],
     },
     posts: postsSchema.parse({ label: "Лента", title: "Посты" }),
     video: videoSchema.parse({}),

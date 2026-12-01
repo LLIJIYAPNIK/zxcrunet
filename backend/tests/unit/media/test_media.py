@@ -99,6 +99,25 @@ def test_pillow_reencodes_downscales_and_drops_exif() -> None:
         assert not image.getexif()
 
 
+def test_pillow_preserves_animated_gif_as_animated_webp() -> None:
+    frames = [
+        Image.new("RGB", (1600, 800), (255, 0, 0)),
+        Image.new("RGB", (1600, 800), (0, 255, 0)),
+        Image.new("RGB", (1600, 800), (0, 0, 255)),
+    ]
+    buf = io.BytesIO()
+    frames[0].save(buf, format="GIF", save_all=True, append_images=frames[1:], duration=80, loop=0)
+
+    result = PillowImageProcessor().to_webp(buf.getvalue(), max_side=2000)
+
+    with Image.open(io.BytesIO(result.data)) as image:
+        assert image.format == "WEBP"
+        assert getattr(image, "is_animated", False) is True
+        assert getattr(image, "n_frames", 1) == 3
+        assert (image.width, image.height) == (1200, 600) == (result.width, result.height)
+        assert not image.getexif()
+
+
 def test_pillow_rejects_garbage_that_looks_like_png() -> None:
     with pytest.raises(UnsupportedFileError):
         PillowImageProcessor().to_webp(b"\x89PNG\r\n\x1a\nnot really", max_side=100)

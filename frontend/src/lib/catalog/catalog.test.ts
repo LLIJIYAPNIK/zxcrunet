@@ -13,6 +13,7 @@ import {
   progressText,
   seriesStats,
   sortTitles,
+  titleGallery,
   titleHref,
   works,
   yearsText,
@@ -72,5 +73,44 @@ describe("catalog helpers", () => {
     expect(sortTitles(index.ofKind("film"), "rating")[0].name).toBe("Дюна: Часть вторая");
     expect(index.postsAbout(ds).map((p) => p.heading)).toEqual(["Dark Souls III закрывает круг"]);
     expect(initials("Гвин, Повелитель Пепла")).toBe("ГП");
+  });
+
+  it("merges gallery media and legacy screenshots without duplicates", () => {
+    const img1 = { id: "0195f3a0-0000-7000-8000-000000000001", url: "/media/1.webp" };
+    const img2 = { id: "0195f3a0-0000-7000-8000-000000000002", url: "/media/2.webp" };
+    const enriched = {
+      ...ds,
+      entry: {
+        ...ds.entry!,
+        details: {
+          ...ds.entry!.details,
+          media: [
+            {
+              kind: "image" as const,
+              media: img1,
+              embed: null,
+              poster: null,
+              mode: "player" as const,
+              caption: "Босс",
+            },
+            {
+              kind: "embed" as const,
+              media: null,
+              embed: { provider: "youtube" as const, id: "dQw4w9WgXcQ", hash: "" },
+              poster: null,
+              mode: "player" as const,
+              caption: "Клип",
+            },
+          ],
+          screenshots: [img1, img2],
+        },
+      },
+    };
+    const idx = new CatalogIndex({ titles: [enriched], posts: [] });
+    const gallery = titleGallery(idx, enriched);
+    expect(gallery).toHaveLength(3);
+    expect(gallery[0].caption).toBe("Босс");
+    expect(gallery[1].kind).toBe("embed");
+    expect(gallery[2].media?.id).toBe(img2.id);
   });
 });

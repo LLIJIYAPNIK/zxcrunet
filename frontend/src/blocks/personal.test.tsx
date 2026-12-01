@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { TitlePage } from "@/components/catalog/TitlePage";
@@ -80,6 +80,78 @@ describe("title page", () => {
     expect(screen.getByText("Firelink Shrine")).toBeInTheDocument();
     expect(screen.getByText(/предшественник · нет на полке/)).toBeInTheDocument();
     expect(screen.getByText("Dark Souls III закрывает круг")).toBeInTheDocument();
+  });
+
+  it("renders trailer, boss portrait, playable track, and opens gallery lightbox", () => {
+    const base = new CatalogIndex(SAMPLE_CATALOG).find("game", "dark-souls")!;
+    const mediaTitle = {
+      ...base,
+      cover: { id: "0195f3a0-0000-7000-8000-000000000010", url: "/media/cover.webp" },
+      entry: {
+        ...base.entry!,
+        details: {
+          ...base.entry!.details,
+          hero_video: { id: "0195f3a0-0000-7000-8000-000000000011", url: "/media/hero.mp4" },
+          trailer: {
+            source: "embed" as const,
+            embed: { provider: "youtube" as const, id: "dQw4w9WgXcQ", hash: "" },
+            file: null,
+            poster: null,
+            title: "Официальный трейлер",
+          },
+          bosses: [
+            {
+              name: "Маления",
+              note: "Клинок Микеллы",
+              defeated: true,
+              avatar: { id: "0195f3a0-0000-7000-8000-000000000012", url: "/media/boss.webp" },
+            },
+          ],
+          tracks: [
+            {
+              title: "Gwyn Theme",
+              artist: "Motoi Sakuraba",
+              part: "I",
+              url: null,
+              audio: { id: "0195f3a0-0000-7000-8000-000000000013", url: "/media/ost.mp3" },
+            },
+          ],
+          media: [
+            {
+              kind: "image" as const,
+              media: { id: "0195f3a0-0000-7000-8000-000000000014", url: "/media/shot.webp" },
+              embed: null,
+              poster: null,
+              mode: "player" as const,
+              caption: "Анор Лондо",
+            },
+            {
+              kind: "video" as const,
+              media: { id: "0195f3a0-0000-7000-8000-000000000015", url: "/media/clip.mp4" },
+              embed: null,
+              poster: null,
+              mode: "player" as const,
+              caption: "Победа над боссом",
+            },
+          ],
+        },
+      },
+    };
+    const index = new CatalogIndex({ titles: [mediaTitle], posts: [] });
+    const { container } = render(<TitlePage title={mediaTitle} index={index} />);
+
+    expect(screen.getByRole("region", { name: "Официальный трейлер" })).toBeInTheDocument();
+    expect(container.querySelector('video[src="/media/hero.mp4"]')).not.toBeNull();
+    expect(container.querySelector('img[src="/media/boss.webp"]')).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Воспроизвести «Gwyn Theme»" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Анор Лондо" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("1 / 2")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Следующее медиа" }));
+    expect(within(dialog).getByText("2 / 2")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть просмотр" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

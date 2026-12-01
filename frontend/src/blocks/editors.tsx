@@ -776,7 +776,7 @@ function PlaylistEditor({ value: v, onChange }: EditorProps<"playlist">) {
         label={pf.tracks}
         items={v.items}
         max={30}
-        make={() => ({ track: "", artist: "", title_id: null, url: null })}
+        make={() => ({ track: "", artist: "", title_id: null, url: null, audio: null })}
         title={(t) => t.track || "—"}
         onChange={(items) => onChange({ ...v, items })}
       >
@@ -798,6 +798,15 @@ function PlaylistEditor({ value: v, onChange }: EditorProps<"playlist">) {
               label={pf.title}
               value={t.title_id}
               onChange={(title_id) => update({ ...t, title_id })}
+            />
+            <MediaField
+              label={cf.trackAudio}
+              purpose="audio"
+              hint={cf.trackAudioHint}
+              value={t.audio ?? null}
+              onChange={(audio) =>
+                update({ ...t, audio: audio as SettingsOf<"playlist">["items"][number]["audio"] })
+              }
             />
             <TextField
               label={cf.listen}

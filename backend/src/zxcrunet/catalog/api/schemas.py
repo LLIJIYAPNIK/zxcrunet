@@ -4,8 +4,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from zxcrunet.catalog.application.details import Details
-from zxcrunet.catalog.application.use_cases import CatalogView, EntryInput, title_payload
+from zxcrunet.catalog.application.details import Details, MediaItem
+from zxcrunet.catalog.application.use_cases import (
+    CatalogView,
+    EntryInput,
+    post_payload,
+    title_payload,
+)
 from zxcrunet.catalog.domain.catalog import (
     Post,
     PostData,
@@ -126,6 +131,7 @@ class PostIn(BaseModel):
     body: str = Field(default="", max_length=10_000)
     title_id: UUID | None = None
     published_on: date | None = None
+    media: list[dict[str, Any]] = Field(default_factory=list, max_length=12)
 
     def to_data(self) -> PostData:
         return PostData(
@@ -134,6 +140,7 @@ class PostIn(BaseModel):
             body=self.body,
             title_id=self.title_id,
             published_on=self.published_on,
+            media=self.media,
         )
 
 
@@ -144,17 +151,11 @@ class PostOut(BaseModel):
     body: str
     title_id: UUID | None
     published_on: date
+    media: list[MediaItem] = Field(default_factory=list)
 
     @classmethod
     def of(cls, post: Post) -> "PostOut":
-        return cls(
-            id=post.id,
-            kind=post.kind.value,
-            heading=post.heading,
-            body=post.body,
-            title_id=post.title_id,
-            published_on=post.published_on,
-        )
+        return cls.model_validate(post_payload(post))
 
 
 class CatalogOut(BaseModel):

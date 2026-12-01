@@ -18,9 +18,7 @@ from pydantic import (
 )
 
 from zxcrunet.shared.application.content import (
-    ContentModel as _Model,
-)
-from zxcrunet.shared.application.content import (
+    AudioRef,
     Embed,
     Line,
     Link,
@@ -30,6 +28,9 @@ from zxcrunet.shared.application.content import (
     Url,
     VideoRef,
     safe_url,
+)
+from zxcrunet.shared.application.content import (
+    ContentModel as _Model,
 )
 from zxcrunet.shared.application.content import (
     media_ids as _media_ids,
@@ -284,6 +285,7 @@ class PlaylistTrack(_Model):
     artist: Short = ""
     title_id: UUID | None = None
     url: Url | None = None
+    audio: AudioRef | None = None
 
     @field_validator("url")
     @classmethod

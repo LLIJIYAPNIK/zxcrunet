@@ -33,6 +33,12 @@ export const PRESETS: readonly PalettePreset[] = [
   { id: "amethyst", name: "Аметист", accent: "#a257df", second: "#c9c9d1" },
   { id: "absinthe", name: "Абсент", accent: "#7fb800", second: "#a257df" },
   { id: "candle", name: "Свеча", accent: "#e8a33d", second: "#e53b40" },
+  // Editorial: midnight magazine palettes.
+  { id: "velvet-rose", name: "Бархат и мел", accent: "#ebc1c2", second: "#c81422" },
+  { id: "champagne", name: "Шампань", accent: "#e8cfa0", second: "#ebc1c2" },
+  { id: "amber-451", name: "Янтарь 451°", accent: "#ffa45c", second: "#e8cfa0" },
+  { id: "noir-silver", name: "Серебро нуар", accent: "#b8d3f8", second: "#ebc1c2" },
+  { id: "emerald-study", name: "Изумруд", accent: "#7ce0b3", second: "#e8cfa0" },
 ];
 
 export const DEFAULT_PRESET = PRESETS[0];
@@ -79,6 +85,7 @@ function pickInk(accent: string): string {
 const GROUNDS = {
   neon: { bg: [28, 4.6], surface: [24, 8.4], raised: [20, 12], glow: 0.38 },
   gothic: { bg: [14, 3.6], surface: [12, 7.4], raised: [10, 10.8], glow: 0.2 },
+  editorial: { bg: [18, 2.8], surface: [16, 6.2], raised: [14, 9.8], glow: 0.28 },
 } as const;
 
 export type PaletteStyle = keyof typeof GROUNDS;

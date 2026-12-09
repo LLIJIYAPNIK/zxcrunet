@@ -27,6 +27,11 @@ export const STYLES = {
     body: "lora",
     presets: ["blood", "bone", "amethyst", "absinthe", "candle"],
   },
+  editorial: {
+    heading: "cormorant",
+    body: "inter",
+    presets: ["velvet-rose", "champagne", "amber-451", "noir-silver", "emerald-study"],
+  },
 } as const satisfies Record<SiteStyle, StyleInfo>;
 
 export const SITE_STYLES = Object.keys(STYLES) as SiteStyle[];

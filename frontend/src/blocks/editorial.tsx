@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { AskBlock } from "@/components/public/AskBlock";
 import {
   GalleryView,
   MarqueeBackdrop,
@@ -168,6 +169,19 @@ function Panorama({ id, settings, ctx }: Props<"panorama">) {
   return <PanoramaView id={id} settings={settings} preview={ctx.preview} />;
 }
 
+function Ask({ id, settings, ctx }: Props<"ask">) {
+  return (
+    <AskBlock
+      id={id}
+      settings={settings}
+      siteTitle={ctx.siteTitle}
+      host={ctx.host}
+      live={ctx.live}
+      preview={ctx.preview}
+    />
+  );
+}
+
 export const EDITORIAL_RENDERERS = {
   spotlight: Spotlight,
   gallery: Gallery,
@@ -175,4 +189,5 @@ export const EDITORIAL_RENDERERS = {
   marquee_banner: MarqueeBanner,
   showcase: Showcase,
   panorama: Panorama,
+  ask: Ask,
 };

@@ -23,6 +23,7 @@ type PublicPage = Schemas["PublicPageOut"];
 
 type PublicSiteProps = {
   slug: string;
+  host?: string;
   content: Content;
   page: PublicPage;
   /** The owner's shelves and posts (personal sites). */
@@ -71,6 +72,7 @@ function titleNav(content: Content, title: Title): NavItem[] {
 /** A published card: address bar, navigation, blocks, «Сделано на zxcrunet». */
 export function PublicSite({
   slug,
+  host,
   content,
   page,
   catalog = EMPTY_CATALOG,
@@ -154,7 +156,7 @@ export function PublicSite({
         ) : (
           <Blocks
             blocks={visible}
-            ctx={{ address, siteTitle: content.title, catalog: index, preview }}
+            ctx={{ address, host, siteTitle: content.title, catalog: index, preview, live }}
           />
         )}
       </main>

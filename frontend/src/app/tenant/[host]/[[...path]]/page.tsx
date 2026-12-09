@@ -61,6 +61,7 @@ async function TenantContent({ params }: { params: Params }) {
   return (
     <PublicSite
       slug={found.site.slug}
+      host={host}
       content={found.content}
       page={found.page}
       catalog={found.catalog}

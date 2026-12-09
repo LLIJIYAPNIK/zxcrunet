@@ -10,6 +10,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { ru } from "@/i18n/ru";
 
 import {
+  ChipsField,
   LinkField,
   ListField,
   MediaField,
@@ -19,9 +20,17 @@ import {
   TextField,
   ToggleField,
 } from "./fields";
-import { CARD_ASPECTS, FRAME_STYLES, SHOWCASE_STYLES, type SettingsOf } from "./schemas";
+import {
+  CARD_ASPECTS,
+  FRAME_STYLES,
+  PHONE_THEMES,
+  SHOWCASE_STYLES,
+  type SettingsOf,
+} from "./schemas";
 
-type EditorProps<T extends "spotlight" | "gallery" | "split" | "marquee_banner" | "showcase" | "panorama"> = {
+type EditorProps<
+  T extends "spotlight" | "gallery" | "split" | "marquee_banner" | "showcase" | "panorama" | "ask",
+> = {
   value: SettingsOf<T>;
   onChange: (value: SettingsOf<T>) => void;
 };
@@ -443,6 +452,69 @@ export function PanoramaEditor({ value: v, onChange }: EditorProps<"panorama">) 
   );
 }
 
+export function AskEditor({ value: v, onChange }: EditorProps<"ask">) {
+  const set = (patch: Partial<SettingsOf<"ask">>) => onChange({ ...v, ...patch });
+
+  return (
+    <Stack>
+      <TextField label="Надзаголовок" value={v.kicker} max={80} onChange={(kicker) => set({ kicker })} />
+      <TextField label="Заголовок (*курсив*)" value={v.title} onChange={(title) => set({ title })} />
+      <TextField label="Подзаголовок" value={v.subtitle} max={300} multiline onChange={(subtitle) => set({ subtitle })} />
+      <SelectField
+        label="Корпус и тема телефона"
+        value={v.phone_theme}
+        options={PHONE_THEMES.map((id) => ({ value: id, label: st.phoneThemes[id] }))}
+        onChange={(phone_theme) => set({ phone_theme })}
+      />
+      <ColorPicker
+        label="Акцентный цвет (кнопка, аватар, ответы)"
+        value={v.accent_color ?? "#ebc1c2"}
+        onChange={(accent_color) => set({ accent_color })}
+      />
+      <ColorPicker
+        label="Цвет пузыря входящего вопроса"
+        value={v.bubble_in_color ?? "#25242c"}
+        onChange={(bubble_in_color) => set({ bubble_in_color })}
+      />
+      <ColorPicker
+        label="Цвет пузыря вашего ответа"
+        value={v.bubble_out_color ?? "#ebc1c2"}
+        onChange={(bubble_out_color) => set({ bubble_out_color })}
+      />
+      <div className="grid grid-cols-2 gap-3">
+        <TextField label="Имя автора в чате" value={v.owner_name} max={40} onChange={(owner_name) => set({ owner_name })} />
+        <TextField label="Заголовок инбокса" value={v.inbox_title} max={40} onChange={(inbox_title) => set({ inbox_title })} />
+      </div>
+      <TextField label="Надпись мелом над формой" value={v.chalk_lead} max={80} onChange={(chalk_lead) => set({ chalk_lead })} />
+      <TextField label="Заголовок формы" value={v.form_title} max={60} onChange={(form_title) => set({ form_title })} />
+      <TextField label="Бейдж формы" value={v.form_badge} max={40} onChange={(form_badge) => set({ form_badge })} />
+      <TextField label="Подсказка поля вопроса" value={v.question_placeholder} onChange={(question_placeholder) => set({ question_placeholder })} />
+      <TextField label="Текст кнопки отправки" value={v.submit_label} max={40} onChange={(submit_label) => set({ submit_label })} />
+      <ChipsField label="Идеи для вопросов (чипы)" value={v.prompts} max={8} onChange={(prompts) => set({ prompts })} />
+      <ToggleField label="Принимать новые анонимные вопросы" checked={v.allow_submissions} onChange={(allow_submissions) => set({ allow_submissions })} />
+      <ToggleField label="Мягкие звуки уведомлений" checked={v.sound_enabled} onChange={(sound_enabled) => set({ sound_enabled })} />
+      <ToggleField label="Показывать декор стола (полароид и VIP-билет)" checked={v.show_artifacts} onChange={(show_artifacts) => set({ show_artifacts })} />
+      {v.show_artifacts && (
+        <>
+          <MediaField label="Фото для полароида" purpose="image" value={v.polaroid_media} onChange={(polaroid_media) => set({ polaroid_media })} />
+          <TextField label="Подпись полароида" value={v.polaroid_tag} max={60} onChange={(polaroid_tag) => set({ polaroid_tag })} />
+          <SelectField
+            label="Стиль фоторамки"
+            value={v.polaroid_style}
+            options={FRAME_STYLES.map((f) => ({ value: f, label: st.frames[f] }))}
+            onChange={(polaroid_style) => set({ polaroid_style })}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <TextField label="Билет — верх" value={v.ticket_eyebrow} max={40} onChange={(ticket_eyebrow) => set({ ticket_eyebrow })} />
+            <TextField label="Билет — заголовок" value={v.ticket_title} max={60} onChange={(ticket_title) => set({ ticket_title })} />
+          </div>
+          <TextField label="Билет — низ" value={v.ticket_sub} max={60} onChange={(ticket_sub) => set({ ticket_sub })} />
+        </>
+      )}
+    </Stack>
+  );
+}
+
 export const EDITORIAL_EDITORS = {
   spotlight: SpotlightEditor,
   gallery: GalleryEditor,
@@ -450,4 +522,5 @@ export const EDITORIAL_EDITORS = {
   marquee_banner: MarqueeBannerEditor,
   showcase: ShowcaseEditor,
   panorama: PanoramaEditor,
+  ask: AskEditor,
 };

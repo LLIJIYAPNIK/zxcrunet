@@ -806,6 +806,35 @@ export const panoramaSchema = z.object({
   theme_tint: hex.default("#0b0812"),
 });
 
+export const askSchema = z.object({
+  kicker: short.default(""),
+  title: line.default("Задай вопрос"),
+  subtitle: text.default(""),
+  phone_theme: z.enum(PHONE_THEMES).default("obsidian"),
+  accent_color: optHex,
+  bubble_in_color: optHex,
+  bubble_out_color: optHex,
+  show_artifacts: z.boolean().default(true),
+  polaroid_media: mediaRefSchema.nullable().default(null),
+  polaroid_tag: short.default(""),
+  polaroid_style: z.enum(FRAME_STYLES).default("polaroid"),
+  ticket_eyebrow: short.default("ADMIT ONE"),
+  ticket_title: short.default("Secret Inbox"),
+  ticket_sub: short.default("VIP LINE"),
+  owner_name: short.default(""),
+  inbox_title: short.default("Сообщения"),
+  phone_note: short.default("или просто расскажи секрет..."),
+  chalk_lead: short.default("Напиши анонимно"),
+  form_title: short.default("Новое сообщение"),
+  form_badge: short.default("100% анонимно"),
+  alias_placeholder: short.default("Подпись (необязательно)"),
+  question_placeholder: line.default("Спроси о чём угодно — ответ появится в телефоне..."),
+  submit_label: short.default("Отправить"),
+  prompts: z.array(short).max(8).default([]),
+  allow_submissions: z.boolean().default(true),
+  sound_enabled: z.boolean().default(true),
+});
+
 export const SCHEMAS = {
   hero: heroSchema,
   facts: factsSchema,
@@ -834,6 +863,7 @@ export const SCHEMAS = {
   marquee_banner: marqueeBannerSchema,
   showcase: showcaseSchema,
   panorama: panoramaSchema,
+  ask: askSchema,
 } as const;
 
 export type BlockType = keyof typeof SCHEMAS;
@@ -1131,6 +1161,16 @@ export const META: { [T in BlockType]: BlockMeta & { type: T } } = {
     kinds: ["business", "personal"],
     summary: (s: SettingsOf<"panorama">) => s.billboard_text || "панорама",
   },
+  ask: {
+    type: "ask",
+    title: "Анонимные вопросы (iPhone)",
+    description:
+      "Интерактивный телефон с лентой диалогов, формой анонимных вопросов и кабинетом модерации.",
+    icon: "phone",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"ask">) => s.title || "анонимный инбокс",
+    navLabel: (s: SettingsOf<"ask">) => s.inbox_title || "Вопросы",
+  },
 };
 
 export const KIND_TITLES: Record<(typeof TITLE_KINDS)[number], string> = {
@@ -1298,6 +1338,17 @@ export function defaultSettings<T extends BlockType>(type: T, siteTitle: string)
       billboard_cta: "Вперёд",
       hud_start: "START",
       hud_end: "DESTINATION",
+    }),
+    ask: askSchema.parse({
+      kicker: "anonymous inbox",
+      title: "Ask *anything*",
+      subtitle: "выбери диалог в телефоне или оставь свой вопрос — ответы появляются после модерации",
+      owner_name: siteTitle,
+      prompts: [
+        "Что сейчас в твоём плейлисте?",
+        "Любимое место в ночном городе?",
+        "Какая книга тебя правда зацепила?",
+      ],
     }),
   };
   return defaults[type] as SettingsOf<T>;

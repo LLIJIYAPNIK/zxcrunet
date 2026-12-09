@@ -20,15 +20,7 @@ export const FRAME_STYLES = [
 ] as const;
 export type FrameStyle = (typeof FRAME_STYLES)[number];
 
-export const MEDIA_SHAPES = [
-  "rect",
-  "rounded",
-  "circle",
-  "arch",
-  "oval",
-  "pill",
-  "blob",
-] as const;
+export const MEDIA_SHAPES = ["rect", "rounded", "circle", "arch", "oval", "pill", "blob"] as const;
 export type MediaShape = (typeof MEDIA_SHAPES)[number];
 
 export const FASTENERS = [
@@ -363,7 +355,9 @@ export function PhotoFrame({
       style={style}
     >
       <FastenerBadge kind={fastener} color={fastenerColor} />
-      <div className={cn("photo-card__media relative min-h-0 flex-1 overflow-hidden", mediaClassName)}>
+      <div
+        className={cn("photo-card__media relative min-h-0 flex-1 overflow-hidden", mediaClassName)}
+      >
         {children}
         {showHud && (
           <div
@@ -420,11 +414,7 @@ export function RichText({ text, accentColor }: { text: string; accentColor?: st
         }
         if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
           return (
-            <em
-              key={idx}
-              className="italic"
-              style={{ color: accentColor || "var(--accent)" }}
-            >
+            <em key={idx} className="italic" style={{ color: accentColor || "var(--accent)" }}>
               {part.slice(1, -1)}
             </em>
           );

@@ -101,8 +101,7 @@ export function AtmosphereLayer({
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
-    const count =
-      mode === "rain" ? 72 : mode === "stars" ? 64 : mode === "flashes" ? 10 : 34;
+    const count = mode === "rain" ? 72 : mode === "stars" ? 64 : mode === "flashes" ? 10 : 34;
 
     const spawn = (init = false): Particle => ({
       x: Math.random() * w,

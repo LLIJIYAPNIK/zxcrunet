@@ -144,10 +144,7 @@ function renderVector(kind: DecorKind, accent: string) {
               <g key={x}>
                 <line x1={x} y1={y} x2={x} y2={y + 14} stroke="#d9bc7a" strokeWidth="1.1" />
                 <circle cx={x} cy={y + 20} r="18" fill={accent} opacity="0.22" />
-                <path
-                  d={`M${x} ${y + 9}l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z`}
-                  fill="#fff0b8"
-                />
+                <path d={`M${x} ${y + 9}l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z`} fill="#fff0b8" />
               </g>
             );
           })}
@@ -257,8 +254,22 @@ function renderVector(kind: DecorKind, accent: string) {
           <path d="M90 174 V 28" stroke="#1d442b" strokeWidth="3" />
           <ellipse cx="64" cy="74" rx="14" ry="5" transform="rotate(-18 64 74)" fill="#0c0b12" />
           <ellipse cx="116" cy="74" rx="14" ry="5" transform="rotate(18 116 74)" fill="#0c0b12" />
-          <ellipse cx="66" cy="112" rx="12" ry="4.5" transform="rotate(-14 66 112)" fill="#0c0b12" />
-          <ellipse cx="114" cy="112" rx="12" ry="4.5" transform="rotate(14 114 112)" fill="#0c0b12" />
+          <ellipse
+            cx="66"
+            cy="112"
+            rx="12"
+            ry="4.5"
+            transform="rotate(-14 66 112)"
+            fill="#0c0b12"
+          />
+          <ellipse
+            cx="114"
+            cy="112"
+            rx="12"
+            ry="4.5"
+            transform="rotate(14 114 112)"
+            fill="#0c0b12"
+          />
         </svg>
       );
     case "plant-lavender":
@@ -268,7 +279,14 @@ function renderVector(kind: DecorKind, accent: string) {
           {[34, 48, 62, 76, 90, 104].map((y, i) => (
             <g key={y}>
               <ellipse cx={54 + (i % 2) * 12} cy={y} rx="9" ry="6" fill={accent} opacity="0.9" />
-              <ellipse cx={64 - (i % 2) * 12} cy={y + 4} rx="8" ry="5" fill="#9a7fd4" opacity="0.85" />
+              <ellipse
+                cx={64 - (i % 2) * 12}
+                cy={y + 4}
+                rx="8"
+                ry="5"
+                fill="#9a7fd4"
+                opacity="0.85"
+              />
             </g>
           ))}
         </svg>
@@ -298,7 +316,16 @@ function renderVector(kind: DecorKind, accent: string) {
     case "prop-filmstrip":
       return (
         <svg viewBox="0 0 320 96" className="w-full drop-shadow-[0_10px_20px_rgba(0,0,0,0.55)]">
-          <rect x="2" y="4" width="316" height="88" rx="3" fill="#16141a" stroke="#363240" strokeWidth="2" />
+          <rect
+            x="2"
+            y="4"
+            width="316"
+            height="88"
+            rx="3"
+            fill="#16141a"
+            stroke="#363240"
+            strokeWidth="2"
+          />
           {Array.from({ length: 16 }, (_, i) => (
             <g key={i}>
               <rect x={12 + i * 19} y="10" width="9" height="7" rx="1.5" fill="#07060a" />
@@ -347,10 +374,25 @@ function renderVector(kind: DecorKind, accent: string) {
             strokeLinecap="round"
           />
           <circle cx="100" cy="100" r="32" fill={accent} />
-          <text x="100" y="94" textAnchor="middle" fill="#181016" fontFamily="monospace" fontSize="8" fontWeight="bold">
+          <text
+            x="100"
+            y="94"
+            textAnchor="middle"
+            fill="#181016"
+            fontFamily="monospace"
+            fontSize="8"
+            fontWeight="bold"
+          >
             SIDE A
           </text>
-          <text x="100" y="116" textAnchor="middle" fill="#181016" fontFamily="monospace" fontSize="7">
+          <text
+            x="100"
+            y="116"
+            textAnchor="middle"
+            fill="#181016"
+            fontFamily="monospace"
+            fontSize="7"
+          >
             33⅓ RPM
           </text>
           <circle cx="100" cy="100" r="5" fill="#141319" />
@@ -365,15 +407,56 @@ function renderVector(kind: DecorKind, accent: string) {
             stroke="#c2b092"
             strokeWidth="2"
           />
-          <rect x="24" y="18" width="192" height="74" fill="none" stroke={accent} strokeWidth="1.5" strokeDasharray="4 3" />
-          <line x1="176" y1="18" x2="176" y2="92" stroke={accent} strokeWidth="1.2" strokeDasharray="3 3" />
-          <text x="100" y="46" textAnchor="middle" fill="#8a3245" fontFamily="monospace" fontSize="11" letterSpacing="3">
+          <rect
+            x="24"
+            y="18"
+            width="192"
+            height="74"
+            fill="none"
+            stroke={accent}
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+          />
+          <line
+            x1="176"
+            y1="18"
+            x2="176"
+            y2="92"
+            stroke={accent}
+            strokeWidth="1.2"
+            strokeDasharray="3 3"
+          />
+          <text
+            x="100"
+            y="46"
+            textAnchor="middle"
+            fill="#8a3245"
+            fontFamily="monospace"
+            fontSize="11"
+            letterSpacing="3"
+          >
             ADMIT ONE
           </text>
-          <text x="100" y="72" textAnchor="middle" fill="#26191d" fontFamily="serif" fontSize="22" fontStyle="italic">
+          <text
+            x="100"
+            y="72"
+            textAnchor="middle"
+            fill="#26191d"
+            fontFamily="serif"
+            fontSize="22"
+            fontStyle="italic"
+          >
             Afterparty
           </text>
-          <text x="196" y="60" textAnchor="middle" fill="#8a3245" fontFamily="monospace" fontSize="11" transform="rotate(-90 196 60)">
+          <text
+            x="196"
+            y="60"
+            textAnchor="middle"
+            fill="#8a3245"
+            fontFamily="monospace"
+            fontSize="11"
+            transform="rotate(-90 196 60)"
+          >
             VIP PASS
           </text>
         </svg>
@@ -381,7 +464,16 @@ function renderVector(kind: DecorKind, accent: string) {
     case "prop-boarding":
       return (
         <svg viewBox="0 0 280 112" className="w-full drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]">
-          <rect x="4" y="4" width="272" height="104" rx="8" fill="#f7f3eb" stroke="#d5cab8" strokeWidth="1.6" />
+          <rect
+            x="4"
+            y="4"
+            width="272"
+            height="104"
+            rx="8"
+            fill="#f7f3eb"
+            stroke="#d5cab8"
+            strokeWidth="1.6"
+          />
           <rect x="4" y="4" width="272" height="26" rx="8" fill="#1e1924" />
           <text x="18" y="21" fill={accent} fontFamily="monospace" fontSize="10" letterSpacing="2">
             BOARDING PASS · VIP
@@ -389,7 +481,14 @@ function renderVector(kind: DecorKind, accent: string) {
           <text x="20" y="68" fill="#1a161e" fontFamily="monospace" fontSize="28" fontWeight="bold">
             MOW — NYC
           </text>
-          <text x="20" y="92" fill="#6b5d62" fontFamily="monospace" fontSize="10" letterSpacing="1.5">
+          <text
+            x="20"
+            y="92"
+            fill="#6b5d62"
+            fontFamily="monospace"
+            fontSize="10"
+            letterSpacing="1.5"
+          >
             MIDNIGHT FLIGHT
           </text>
         </svg>
@@ -397,8 +496,25 @@ function renderVector(kind: DecorKind, accent: string) {
     case "prop-coffee-ring":
       return (
         <svg viewBox="0 0 180 180" className="w-full">
-          <circle cx="90" cy="90" r="66" fill="none" stroke="#6f4326" strokeWidth="7" opacity="0.34" />
-          <circle cx="92" cy="88" r="64" fill="none" stroke="#573118" strokeWidth="2.6" opacity="0.42" strokeDasharray="90 12 48 8 110 15" />
+          <circle
+            cx="90"
+            cy="90"
+            r="66"
+            fill="none"
+            stroke="#6f4326"
+            strokeWidth="7"
+            opacity="0.34"
+          />
+          <circle
+            cx="92"
+            cy="88"
+            r="64"
+            fill="none"
+            stroke="#573118"
+            strokeWidth="2.6"
+            opacity="0.42"
+            strokeDasharray="90 12 48 8 110 15"
+          />
           <circle cx="144" cy="136" r="5" fill="#6f4326" opacity="0.32" />
           <circle cx="152" cy="126" r="2.5" fill="#6f4326" opacity="0.28" />
         </svg>
@@ -406,12 +522,48 @@ function renderVector(kind: DecorKind, accent: string) {
     case "prop-stamp-35mm":
       return (
         <svg viewBox="0 0 180 90" className="w-full">
-          <rect x="6" y="8" width="168" height="74" rx="8" fill="none" stroke={accent} strokeWidth="3.5" strokeDasharray="14 3 40 2" />
-          <rect x="13" y="15" width="154" height="60" rx="4" fill="none" stroke={accent} strokeWidth="1.4" />
-          <text x="90" y="45" textAnchor="middle" fill={accent} fontFamily="monospace" fontSize="17" fontWeight="bold" letterSpacing="3">
+          <rect
+            x="6"
+            y="8"
+            width="168"
+            height="74"
+            rx="8"
+            fill="none"
+            stroke={accent}
+            strokeWidth="3.5"
+            strokeDasharray="14 3 40 2"
+          />
+          <rect
+            x="13"
+            y="15"
+            width="154"
+            height="60"
+            rx="4"
+            fill="none"
+            stroke={accent}
+            strokeWidth="1.4"
+          />
+          <text
+            x="90"
+            y="45"
+            textAnchor="middle"
+            fill={accent}
+            fontFamily="monospace"
+            fontSize="17"
+            fontWeight="bold"
+            letterSpacing="3"
+          >
             35MM RAW
           </text>
-          <text x="90" y="64" textAnchor="middle" fill={accent} fontFamily="monospace" fontSize="9.5" letterSpacing="2.5">
+          <text
+            x="90"
+            y="64"
+            textAnchor="middle"
+            fill={accent}
+            fontFamily="monospace"
+            fontSize="9.5"
+            letterSpacing="2.5"
+          >
             ARCHIVE · ISO 1600
           </text>
         </svg>
@@ -419,11 +571,37 @@ function renderVector(kind: DecorKind, accent: string) {
     case "prop-stamp-secret":
       return (
         <svg viewBox="0 0 200 84" className="w-full">
-          <rect x="5" y="6" width="190" height="72" rx="6" fill="rgba(220,48,64,0.08)" stroke={accent} strokeWidth="3.5" />
-          <text x="100" y="42" textAnchor="middle" fill={accent} fontFamily="monospace" fontSize="18" fontWeight="bold" letterSpacing="2.5">
+          <rect
+            x="5"
+            y="6"
+            width="190"
+            height="72"
+            rx="6"
+            fill="rgba(220,48,64,0.08)"
+            stroke={accent}
+            strokeWidth="3.5"
+          />
+          <text
+            x="100"
+            y="42"
+            textAnchor="middle"
+            fill={accent}
+            fontFamily="monospace"
+            fontSize="18"
+            fontWeight="bold"
+            letterSpacing="2.5"
+          >
             TOP SECRET
           </text>
-          <text x="100" y="62" textAnchor="middle" fill={accent} fontFamily="monospace" fontSize="9" letterSpacing="3">
+          <text
+            x="100"
+            y="62"
+            textAnchor="middle"
+            fill={accent}
+            fontFamily="monospace"
+            fontSize="9"
+            letterSpacing="3"
+          >
             EYES ONLY
           </text>
         </svg>
@@ -431,17 +609,50 @@ function renderVector(kind: DecorKind, accent: string) {
     case "prop-calendar":
       return (
         <svg viewBox="0 0 130 148" className="w-full drop-shadow-[0_10px_20px_rgba(0,0,0,0.45)]">
-          <rect x="6" y="10" width="118" height="132" rx="5" fill="#f7f2e8" stroke="#d1c4b2" strokeWidth="1.5" />
+          <rect
+            x="6"
+            y="10"
+            width="118"
+            height="132"
+            rx="5"
+            fill="#f7f2e8"
+            stroke="#d1c4b2"
+            strokeWidth="1.5"
+          />
           <rect x="6" y="10" width="118" height="34" rx="5" fill={accent} />
           <circle cx="34" cy="24" r="4" fill="#f7f2e8" />
           <circle cx="96" cy="24" r="4" fill="#f7f2e8" />
-          <text x="65" y="32" textAnchor="middle" fill="#181016" fontFamily="monospace" fontSize="11" letterSpacing="2">
+          <text
+            x="65"
+            y="32"
+            textAnchor="middle"
+            fill="#181016"
+            fontFamily="monospace"
+            fontSize="11"
+            letterSpacing="2"
+          >
             DEC
           </text>
-          <text x="65" y="104" textAnchor="middle" fill="#1e181d" fontFamily="serif" fontSize="58" fontWeight="bold">
+          <text
+            x="65"
+            y="104"
+            textAnchor="middle"
+            fill="#1e181d"
+            fontFamily="serif"
+            fontSize="58"
+            fontWeight="bold"
+          >
             09
           </text>
-          <text x="65" y="128" textAnchor="middle" fill="#887a7d" fontFamily="monospace" fontSize="9" letterSpacing="2">
+          <text
+            x="65"
+            y="128"
+            textAnchor="middle"
+            fill="#887a7d"
+            fontFamily="monospace"
+            fontSize="9"
+            letterSpacing="2"
+          >
             MIDNIGHT
           </text>
         </svg>
@@ -450,8 +661,15 @@ function renderVector(kind: DecorKind, accent: string) {
       return (
         <svg viewBox="0 0 140 140" className="w-full drop-shadow-[0_0_12px_rgba(255,228,232,0.4)]">
           <path d="M62 14 L70 50 L106 58 L70 66 L62 102 L54 66 L18 58 L54 50 Z" fill={accent} />
-          <path d="M108 76 L112 94 L130 98 L112 102 L108 120 L104 102 L86 98 L104 94 Z" fill="#f5d28c" />
-          <path d="M32 96 L35 108 L47 111 L35 114 L32 126 L29 114 L17 111 L29 108 Z" fill="#ffffff" opacity="0.9" />
+          <path
+            d="M108 76 L112 94 L130 98 L112 102 L108 120 L104 102 L86 98 L104 94 Z"
+            fill="#f5d28c"
+          />
+          <path
+            d="M32 96 L35 108 L47 111 L35 114 L32 126 L29 114 L17 111 L29 108 Z"
+            fill="#ffffff"
+            opacity="0.9"
+          />
         </svg>
       );
     case "sticker-heart":
@@ -476,15 +694,34 @@ function renderVector(kind: DecorKind, accent: string) {
             stroke="#ffe6ec"
             strokeWidth="2.5"
           />
-          <path d="M78 56 Q 64 84 44 108 M92 56 Q 106 84 126 108" fill="none" stroke={accent} strokeWidth="11" strokeLinecap="round" />
+          <path
+            d="M78 56 Q 64 84 44 108 M92 56 Q 106 84 126 108"
+            fill="none"
+            stroke={accent}
+            strokeWidth="11"
+            strokeLinecap="round"
+          />
           <circle cx="85" cy="50" r="10" fill="#ffe0e7" stroke="#c97d8e" strokeWidth="1.5" />
         </svg>
       );
     case "sticker-arrow":
       return (
         <svg viewBox="0 0 180 90" className="w-full drop-shadow-[0_0_10px_rgba(255,226,227,0.4)]">
-          <path d="M16 66 Q 76 12 158 34" fill="none" stroke={accent} strokeWidth="4.5" strokeLinecap="round" />
-          <path d="M138 16 L162 35 L134 48" fill="none" stroke={accent} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M16 66 Q 76 12 158 34"
+            fill="none"
+            stroke={accent}
+            strokeWidth="4.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M138 16 L162 35 L134 48"
+            fill="none"
+            stroke={accent}
+            strokeWidth="4.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       );
     case "sticker-circle":
@@ -502,16 +739,31 @@ function renderVector(kind: DecorKind, accent: string) {
     case "sticker-moon":
       return (
         <svg viewBox="0 0 140 140" className="w-full drop-shadow-[0_0_14px_rgba(243,220,178,0.4)]">
-          <path d="M84 22 A 48 48 0 1 0 118 96 A 38 38 0 0 1 84 22 Z" fill={accent} stroke="#fff6e0" strokeWidth="2" />
-          <path d="M104 34 L107 44 L117 47 L107 50 L104 60 L101 50 L91 47 L101 44 Z" fill="#ffe6b3" />
+          <path
+            d="M84 22 A 48 48 0 1 0 118 96 A 38 38 0 0 1 84 22 Z"
+            fill={accent}
+            stroke="#fff6e0"
+            strokeWidth="2"
+          />
+          <path
+            d="M104 34 L107 44 L117 47 L107 50 L104 60 L101 50 L91 47 L101 44 Z"
+            fill="#ffe6b3"
+          />
           <circle cx="92" cy="70" r="3" fill="#fff6e0" />
         </svg>
       );
     case "sticker-kiss":
       return (
         <svg viewBox="0 0 160 100" className="w-full">
-          <path d="M18 52 C 42 26 64 26 80 38 C 96 26 118 26 142 52 C 118 46 98 50 80 48 C 62 50 42 46 18 52 Z" fill={accent} />
-          <path d="M22 56 C 48 86 112 86 138 56 C 112 62 96 58 80 60 C 64 58 48 62 22 56 Z" fill={accent} opacity="0.88" />
+          <path
+            d="M18 52 C 42 26 64 26 80 38 C 96 26 118 26 142 52 C 118 46 98 50 80 48 C 62 50 42 46 18 52 Z"
+            fill={accent}
+          />
+          <path
+            d="M22 56 C 48 86 112 86 138 56 C 112 62 96 58 80 60 C 64 58 48 62 22 56 Z"
+            fill={accent}
+            opacity="0.88"
+          />
         </svg>
       );
     case "sticker-vip":
@@ -524,7 +776,15 @@ function renderVector(kind: DecorKind, accent: string) {
             stroke="#ffeef0"
             strokeWidth="2"
           />
-          <text x="65" y="71" textAnchor="middle" fill="#181016" fontFamily="monospace" fontSize="18" fontWeight="bold">
+          <text
+            x="65"
+            y="71"
+            textAnchor="middle"
+            fill="#181016"
+            fontFamily="monospace"
+            fontSize="18"
+            fontWeight="bold"
+          >
             VIP
           </text>
         </svg>

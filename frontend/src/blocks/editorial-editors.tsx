@@ -47,9 +47,24 @@ export function SpotlightEditor({ value: v, onChange }: EditorProps<"spotlight">
 
   return (
     <Stack>
-      <TextField label="Надзаголовок (меловой)" value={v.kicker} max={80} onChange={(kicker) => set({ kicker })} />
-      <TextField label="Заголовок (*курсив акцент*)" value={v.title} onChange={(title) => set({ title })} />
-      <TextField label="Описание" value={v.subtitle} max={1200} multiline onChange={(subtitle) => set({ subtitle })} />
+      <TextField
+        label="Надзаголовок (меловой)"
+        value={v.kicker}
+        max={80}
+        onChange={(kicker) => set({ kicker })}
+      />
+      <TextField
+        label="Заголовок (*курсив акцент*)"
+        value={v.title}
+        onChange={(title) => set({ title })}
+      />
+      <TextField
+        label="Описание"
+        value={v.subtitle}
+        max={1200}
+        multiline
+        onChange={(subtitle) => set({ subtitle })}
+      />
 
       <ListField
         label="Обложки и миниатюры"
@@ -58,7 +73,10 @@ export function SpotlightEditor({ value: v, onChange }: EditorProps<"spotlight">
         max={8}
         title={(item, i) => item.tag || `Обложка ${i + 1}`}
         make={() => ({
-          media: v.thumbs[0]?.media ?? { id: "00000000-0000-0000-0000-000000000000", url: "/media/placeholder.webp" },
+          media: v.thumbs[0]?.media ?? {
+            id: "00000000-0000-0000-0000-000000000000",
+            url: "/media/placeholder.webp",
+          },
           tag: "",
           badge: "",
         })}
@@ -72,8 +90,18 @@ export function SpotlightEditor({ value: v, onChange }: EditorProps<"spotlight">
               value={item.media.url.includes("placeholder") ? null : item.media}
               onChange={(media) => media && update({ ...item, media })}
             />
-            <TextField label="Подпись / автограф кадра" value={item.tag} max={80} onChange={(tag) => update({ ...item, tag })} />
-            <TextField label="Бейдж (верхний правый угол)" value={item.badge} max={40} onChange={(badge) => update({ ...item, badge })} />
+            <TextField
+              label="Подпись / автограф кадра"
+              value={item.tag}
+              max={80}
+              onChange={(tag) => update({ ...item, tag })}
+            />
+            <TextField
+              label="Бейдж (верхний правый угол)"
+              value={item.badge}
+              max={40}
+              onChange={(badge) => update({ ...item, badge })}
+            />
           </div>
         )}
       </ListField>
@@ -89,15 +117,35 @@ export function SpotlightEditor({ value: v, onChange }: EditorProps<"spotlight">
       >
         {(item, update) => (
           <div className="grid grid-cols-2 gap-2">
-            <TextField label="Метка" value={item.label} max={40} onChange={(label) => update({ ...item, label })} />
-            <TextField label="Значение" value={item.value} max={60} onChange={(value) => update({ ...item, value })} />
+            <TextField
+              label="Метка"
+              value={item.label}
+              max={40}
+              onChange={(label) => update({ ...item, label })}
+            />
+            <TextField
+              label="Значение"
+              value={item.value}
+              max={60}
+              onChange={(value) => update({ ...item, value })}
+            />
           </div>
         )}
       </ListField>
 
       <div className="grid grid-cols-2 gap-3">
-        <TextField label="Шапка обложки слева" value={v.masthead_left} max={60} onChange={(masthead_left) => set({ masthead_left })} />
-        <TextField label="Шапка справа" value={v.masthead_right} max={40} onChange={(masthead_right) => set({ masthead_right })} />
+        <TextField
+          label="Шапка обложки слева"
+          value={v.masthead_left}
+          max={60}
+          onChange={(masthead_left) => set({ masthead_left })}
+        />
+        <TextField
+          label="Шапка справа"
+          value={v.masthead_right}
+          max={40}
+          onChange={(masthead_right) => set({ masthead_right })}
+        />
       </div>
 
       <FrameStyleFields
@@ -114,30 +162,91 @@ export function SpotlightEditor({ value: v, onChange }: EditorProps<"spotlight">
         }
       />
 
-      <ToggleField label="Показывать видоискатель (HUD)" checked={v.show_hud} onChange={(show_hud) => set({ show_hud })} />
+      <ToggleField
+        label="Показывать видоискатель (HUD)"
+        checked={v.show_hud}
+        onChange={(show_hud) => set({ show_hud })}
+      />
 
       <div className="flex flex-col gap-3 rounded-md border border-line bg-bg p-3.5">
         <span className="text-sm font-medium text-ink-2">Автограф</span>
-        <TextField label="Текст автографа" value={v.autograph_text} max={80} onChange={(autograph_text) => set({ autograph_text })} />
-        <MediaField label="Или картинка / рисунок автографа" purpose="image" value={v.autograph_image} onChange={(autograph_image) => set({ autograph_image })} />
-        <Button size="sm" variant="secondary" className="self-start" onClick={() => setDrawOpen(true)}>
+        <TextField
+          label="Текст автографа"
+          value={v.autograph_text}
+          max={80}
+          onChange={(autograph_text) => set({ autograph_text })}
+        />
+        <MediaField
+          label="Или картинка / рисунок автографа"
+          purpose="image"
+          value={v.autograph_image}
+          onChange={(autograph_image) => set({ autograph_image })}
+        />
+        <Button
+          size="sm"
+          variant="secondary"
+          className="self-start"
+          onClick={() => setDrawOpen(true)}
+        >
           ✎ Нарисовать автограф от руки
         </Button>
-        <ToggleField label="Неоновое свечение автографа" checked={v.autograph_glow} onChange={(autograph_glow) => set({ autograph_glow })} />
+        <ToggleField
+          label="Неоновое свечение автографа"
+          checked={v.autograph_glow}
+          onChange={(autograph_glow) => set({ autograph_glow })}
+        />
       </div>
 
-      <MediaField label="Плавающая вырезка (PNG без фона)" purpose="image" value={v.cutout_image} onChange={(cutout_image) => set({ cutout_image })} />
+      <MediaField
+        label="Плавающая вырезка (PNG без фона)"
+        purpose="image"
+        value={v.cutout_image}
+        onChange={(cutout_image) => set({ cutout_image })}
+      />
       {v.cutout_image && (
-        <RangeField label="Ширина вырезки" value={v.cutout_width} min={80} max={360} unit="px" onChange={(cutout_width) => set({ cutout_width })} />
+        <RangeField
+          label="Ширина вырезки"
+          value={v.cutout_width}
+          min={80}
+          max={360}
+          unit="px"
+          onChange={(cutout_width) => set({ cutout_width })}
+        />
       )}
 
-      <ToggleField label="Бегущая строка на фоне (Marquee)" checked={v.marquee_enabled} onChange={(marquee_enabled) => set({ marquee_enabled })} />
+      <ToggleField
+        label="Бегущая строка на фоне (Marquee)"
+        checked={v.marquee_enabled}
+        onChange={(marquee_enabled) => set({ marquee_enabled })}
+      />
       {v.marquee_enabled && (
         <>
-          <TextField label="Строка 1 (*обводка*)" value={v.marquee_line1} onChange={(marquee_line1) => set({ marquee_line1 })} />
-          <TextField label="Строка 2 (*обводка*)" value={v.marquee_line2} onChange={(marquee_line2) => set({ marquee_line2 })} />
-          <RangeField label="Прозрачность бегущей строки" value={v.marquee_opacity} min={0} max={60} unit="%" onChange={(marquee_opacity) => set({ marquee_opacity })} />
-          <RangeField label="Скорость (сек/круг)" value={v.marquee_speed} min={12} max={90} unit="с" onChange={(marquee_speed) => set({ marquee_speed })} />
+          <TextField
+            label="Строка 1 (*обводка*)"
+            value={v.marquee_line1}
+            onChange={(marquee_line1) => set({ marquee_line1 })}
+          />
+          <TextField
+            label="Строка 2 (*обводка*)"
+            value={v.marquee_line2}
+            onChange={(marquee_line2) => set({ marquee_line2 })}
+          />
+          <RangeField
+            label="Прозрачность бегущей строки"
+            value={v.marquee_opacity}
+            min={0}
+            max={60}
+            unit="%"
+            onChange={(marquee_opacity) => set({ marquee_opacity })}
+          />
+          <RangeField
+            label="Скорость (сек/круг)"
+            value={v.marquee_speed}
+            min={12}
+            max={90}
+            unit="с"
+            onChange={(marquee_speed) => set({ marquee_speed })}
+          />
         </>
       )}
 
@@ -156,9 +265,24 @@ export function GalleryEditor({ value: v, onChange }: EditorProps<"gallery">) {
 
   return (
     <Stack>
-      <TextField label={ru.builder.fields.label} value={v.label} max={80} onChange={(label) => set({ label })} />
-      <TextField label={ru.builder.fields.title} value={v.title} onChange={(title) => set({ title })} />
-      <TextField label={ru.builder.fields.lead} value={v.lead} max={1200} multiline onChange={(lead) => set({ lead })} />
+      <TextField
+        label={ru.builder.fields.label}
+        value={v.label}
+        max={80}
+        onChange={(label) => set({ label })}
+      />
+      <TextField
+        label={ru.builder.fields.title}
+        value={v.title}
+        onChange={(title) => set({ title })}
+      />
+      <TextField
+        label={ru.builder.fields.lead}
+        value={v.lead}
+        max={1200}
+        multiline
+        onChange={(lead) => set({ lead })}
+      />
 
       <div className="grid grid-cols-2 gap-3">
         <Segmented
@@ -206,10 +330,26 @@ export function GalleryEditor({ value: v, onChange }: EditorProps<"gallery">) {
         }
       />
 
-      <ToggleField label="Показывать подписи на карточках" checked={v.show_captions} onChange={(show_captions) => set({ show_captions })} />
-      <ToggleField label="Живой наклон карточек" checked={v.tilt} onChange={(tilt) => set({ tilt })} />
-      <ToggleField label="Рамка видоискателя (HUD)" checked={v.show_hud} onChange={(show_hud) => set({ show_hud })} />
-      <ToggleField label="Открывать кадр в лайтбоксе" checked={v.lightbox} onChange={(lightbox) => set({ lightbox })} />
+      <ToggleField
+        label="Показывать подписи на карточках"
+        checked={v.show_captions}
+        onChange={(show_captions) => set({ show_captions })}
+      />
+      <ToggleField
+        label="Живой наклон карточек"
+        checked={v.tilt}
+        onChange={(tilt) => set({ tilt })}
+      />
+      <ToggleField
+        label="Рамка видоискателя (HUD)"
+        checked={v.show_hud}
+        onChange={(show_hud) => set({ show_hud })}
+      />
+      <ToggleField
+        label="Открывать кадр в лайтбоксе"
+        checked={v.lightbox}
+        onChange={(lightbox) => set({ lightbox })}
+      />
 
       <ListField
         label="Фотографии галереи (можно задать индивидуальный стиль каждой!)"
@@ -218,7 +358,10 @@ export function GalleryEditor({ value: v, onChange }: EditorProps<"gallery">) {
         max={24}
         title={(item, i) => item.caption || `Фото ${i + 1}`}
         make={() => ({
-          media: v.items[0]?.media ?? { id: "00000000-0000-0000-0000-000000000000", url: "/media/placeholder.webp" },
+          media: v.items[0]?.media ?? {
+            id: "00000000-0000-0000-0000-000000000000",
+            url: "/media/placeholder.webp",
+          },
           caption: "",
           alt: "",
           frame_style: null,
@@ -239,7 +382,12 @@ export function GalleryEditor({ value: v, onChange }: EditorProps<"gallery">) {
               value={item.media.url.includes("placeholder") ? null : item.media}
               onChange={(media) => media && update({ ...item, media })}
             />
-            <TextField label="Подпись" value={item.caption} max={80} onChange={(caption) => update({ ...item, caption })} />
+            <TextField
+              label="Подпись"
+              value={item.caption}
+              max={80}
+              onChange={(caption) => update({ ...item, caption })}
+            />
             <SelectField
               label="Своя рамка для этого фото"
               value={item.frame_style ?? ""}
@@ -248,7 +396,10 @@ export function GalleryEditor({ value: v, onChange }: EditorProps<"gallery">) {
                 ...FRAME_STYLES.map((f) => ({ value: f, label: st.frames[f] })),
               ]}
               onChange={(val) =>
-                update({ ...item, frame_style: val ? (val as SettingsOf<"gallery">["frame_style"]) : null })
+                update({
+                  ...item,
+                  frame_style: val ? (val as SettingsOf<"gallery">["frame_style"]) : null,
+                })
               }
             />
           </div>
@@ -272,11 +423,31 @@ export function SplitEditor({ value: v, onChange }: EditorProps<"split">) {
           { value: "image-left", label: "Фото слева" },
         ]}
       />
-      <TextField label="Надзаголовок" value={v.kicker} max={80} onChange={(kicker) => set({ kicker })} />
-      <TextField label="Заголовок (*курсив акцент*)" value={v.title} onChange={(title) => set({ title })} />
-      <TextField label="Текст" value={v.body} max={1200} multiline onChange={(body) => set({ body })} />
+      <TextField
+        label="Надзаголовок"
+        value={v.kicker}
+        max={80}
+        onChange={(kicker) => set({ kicker })}
+      />
+      <TextField
+        label="Заголовок (*курсив акцент*)"
+        value={v.title}
+        onChange={(title) => set({ title })}
+      />
+      <TextField
+        label="Текст"
+        value={v.body}
+        max={1200}
+        multiline
+        onChange={(body) => set({ body })}
+      />
       <LinkField label="Кнопка" value={v.button} onChange={(button) => set({ button })} />
-      <MediaField label="Фото" purpose="image" value={v.media} onChange={(media) => set({ media })} />
+      <MediaField
+        label="Фото"
+        purpose="image"
+        value={v.media}
+        onChange={(media) => set({ media })}
+      />
       <SelectField
         label="Пропорции фото"
         value={v.aspect}
@@ -307,11 +478,25 @@ export function SplitEditor({ value: v, onChange }: EditorProps<"split">) {
           })
         }
       />
-      <ToggleField label="Видоискатель HUD при наведении" checked={v.show_hud} onChange={(show_hud) => set({ show_hud })} />
+      <ToggleField
+        label="Видоискатель HUD при наведении"
+        checked={v.show_hud}
+        onChange={(show_hud) => set({ show_hud })}
+      />
       {v.show_hud && (
         <div className="grid grid-cols-2 gap-3">
-          <TextField label="HUD слева" value={v.hud_left} max={40} onChange={(hud_left) => set({ hud_left })} />
-          <TextField label="HUD справа" value={v.hud_right} max={40} onChange={(hud_right) => set({ hud_right })} />
+          <TextField
+            label="HUD слева"
+            value={v.hud_left}
+            max={40}
+            onChange={(hud_left) => set({ hud_left })}
+          />
+          <TextField
+            label="HUD справа"
+            value={v.hud_right}
+            max={40}
+            onChange={(hud_right) => set({ hud_right })}
+          />
         </div>
       )}
     </Stack>
@@ -323,8 +508,17 @@ export function MarqueeBannerEditor({ value: v, onChange }: EditorProps<"marquee
 
   return (
     <Stack>
-      <TextField label="Надзаголовок" value={v.kicker} max={80} onChange={(kicker) => set({ kicker })} />
-      <TextField label="Заголовок / цитата (*курсив*)" value={v.title} onChange={(title) => set({ title })} />
+      <TextField
+        label="Надзаголовок"
+        value={v.kicker}
+        max={80}
+        onChange={(kicker) => set({ kicker })}
+      />
+      <TextField
+        label="Заголовок / цитата (*курсив*)"
+        value={v.title}
+        onChange={(title) => set({ title })}
+      />
       <TextField label="Подпись снизу" value={v.sub} onChange={(sub) => set({ sub })} />
       <LinkField label="Кнопка" value={v.button} onChange={(button) => set({ button })} />
       <Segmented
@@ -337,16 +531,46 @@ export function MarqueeBannerEditor({ value: v, onChange }: EditorProps<"marquee
           { value: "right", label: "Справа" },
         ]}
       />
-      <ToggleField label="Показывать бегущую строку на фоне" checked={v.marquee_enabled} onChange={(marquee_enabled) => set({ marquee_enabled })} />
+      <ToggleField
+        label="Показывать бегущую строку на фоне"
+        checked={v.marquee_enabled}
+        onChange={(marquee_enabled) => set({ marquee_enabled })}
+      />
       {v.marquee_enabled && (
         <>
-          <TextField label="Строка 1 (*контур*)" value={v.marquee_line1} onChange={(marquee_line1) => set({ marquee_line1 })} />
-          <TextField label="Строка 2 (*контур*)" value={v.marquee_line2} onChange={(marquee_line2) => set({ marquee_line2 })} />
-          <RangeField label="Прозрачность строки" value={v.marquee_opacity} min={0} max={60} unit="%" onChange={(marquee_opacity) => set({ marquee_opacity })} />
-          <RangeField label="Скорость (сек/круг)" value={v.marquee_speed} min={12} max={90} unit="с" onChange={(marquee_speed) => set({ marquee_speed })} />
+          <TextField
+            label="Строка 1 (*контур*)"
+            value={v.marquee_line1}
+            onChange={(marquee_line1) => set({ marquee_line1 })}
+          />
+          <TextField
+            label="Строка 2 (*контур*)"
+            value={v.marquee_line2}
+            onChange={(marquee_line2) => set({ marquee_line2 })}
+          />
+          <RangeField
+            label="Прозрачность строки"
+            value={v.marquee_opacity}
+            min={0}
+            max={60}
+            unit="%"
+            onChange={(marquee_opacity) => set({ marquee_opacity })}
+          />
+          <RangeField
+            label="Скорость (сек/круг)"
+            value={v.marquee_speed}
+            min={12}
+            max={90}
+            unit="с"
+            onChange={(marquee_speed) => set({ marquee_speed })}
+          />
         </>
       )}
-      <ColorPicker label="Акцентный цвет текста" value={v.accent_color ?? "#ebc1c2"} onChange={(accent_color) => set({ accent_color })} />
+      <ColorPicker
+        label="Акцентный цвет текста"
+        value={v.accent_color ?? "#ebc1c2"}
+        onChange={(accent_color) => set({ accent_color })}
+      />
     </Stack>
   );
 }
@@ -356,18 +580,43 @@ export function ShowcaseEditor({ value: v, onChange }: EditorProps<"showcase">) 
 
   return (
     <Stack>
-      <TextField label="Надзаголовок" value={v.kicker} max={80} onChange={(kicker) => set({ kicker })} />
-      <TextField label="Заголовок (*курсив*)" value={v.title} onChange={(title) => set({ title })} />
+      <TextField
+        label="Надзаголовок"
+        value={v.kicker}
+        max={80}
+        onChange={(kicker) => set({ kicker })}
+      />
+      <TextField
+        label="Заголовок (*курсив*)"
+        value={v.title}
+        onChange={(title) => set({ title })}
+      />
       <SelectField
         label="Стиль витрины"
         value={v.style}
         options={SHOWCASE_STYLES.map((id) => ({ value: id, label: st.showcaseStyles[id] }))}
         onChange={(style) => set({ style })}
       />
-      <ColorPicker label="Цвет дорожки / подиума" value={v.runner_color} onChange={(runner_color) => set({ runner_color })} />
-      <ToggleField label="Показывать дорожку" checked={v.show_runner} onChange={(show_runner) => set({ show_runner })} />
-      <ToggleField label="Ограждения (канаты)" checked={v.show_ropes} onChange={(show_ropes) => set({ show_ropes })} />
-      <ToggleField label="Вспышки папарацци" checked={v.flashes} onChange={(flashes) => set({ flashes })} />
+      <ColorPicker
+        label="Цвет дорожки / подиума"
+        value={v.runner_color}
+        onChange={(runner_color) => set({ runner_color })}
+      />
+      <ToggleField
+        label="Показывать дорожку"
+        checked={v.show_runner}
+        onChange={(show_runner) => set({ show_runner })}
+      />
+      <ToggleField
+        label="Ограждения (канаты)"
+        checked={v.show_ropes}
+        onChange={(show_ropes) => set({ show_ropes })}
+      />
+      <ToggleField
+        label="Вспышки папарацци"
+        checked={v.flashes}
+        onChange={(flashes) => set({ flashes })}
+      />
 
       <ListField
         label="Стенды витрины"
@@ -392,22 +641,59 @@ export function ShowcaseEditor({ value: v, onChange }: EditorProps<"showcase">) 
       >
         {(stand, update) => (
           <div className="flex flex-col gap-3">
-            <MediaField label="Постер стенда" purpose="image" value={stand.poster} onChange={(poster) => update({ ...stand, poster })} />
-            <TextField label="Название (*курсив*)" value={stand.title} onChange={(title) => update({ ...stand, title })} />
-            <TextField label="Надзаголовок" value={stand.kicker} max={80} onChange={(kicker) => update({ ...stand, kicker })} />
+            <MediaField
+              label="Постер стенда"
+              purpose="image"
+              value={stand.poster}
+              onChange={(poster) => update({ ...stand, poster })}
+            />
+            <TextField
+              label="Название (*курсив*)"
+              value={stand.title}
+              onChange={(title) => update({ ...stand, title })}
+            />
+            <TextField
+              label="Надзаголовок"
+              value={stand.kicker}
+              max={80}
+              onChange={(kicker) => update({ ...stand, kicker })}
+            />
             <div className="grid grid-cols-2 gap-2">
-              <TextField label="Бейдж" value={stand.badge} max={40} onChange={(badge) => update({ ...stand, badge })} />
-              <TextField label="Кнопка (CTA)" value={stand.cta} max={40} onChange={(cta) => update({ ...stand, cta })} />
+              <TextField
+                label="Бейдж"
+                value={stand.badge}
+                max={40}
+                onChange={(badge) => update({ ...stand, badge })}
+              />
+              <TextField
+                label="Кнопка (CTA)"
+                value={stand.cta}
+                max={40}
+                onChange={(cta) => update({ ...stand, cta })}
+              />
             </div>
-            <TextField label="Подпись внизу" value={stand.meta} max={80} onChange={(meta) => update({ ...stand, meta })} />
+            <TextField
+              label="Подпись внизу"
+              value={stand.meta}
+              max={80}
+              onChange={(meta) => update({ ...stand, meta })}
+            />
             <SelectField
               label="Рамка постера"
               value={stand.frame_style}
               options={FRAME_STYLES.map((f) => ({ value: f, label: st.frames[f] }))}
               onChange={(frame_style) => update({ ...stand, frame_style })}
             />
-            <ColorPicker label="Акцент стенда" value={stand.accent_color} onChange={(accent_color) => update({ ...stand, accent_color })} />
-            <LinkField label="Ссылка по клику" value={stand.link} onChange={(link) => update({ ...stand, link })} />
+            <ColorPicker
+              label="Акцент стенда"
+              value={stand.accent_color}
+              onChange={(accent_color) => update({ ...stand, accent_color })}
+            />
+            <LinkField
+              label="Ссылка по клику"
+              value={stand.link}
+              onChange={(link) => update({ ...stand, link })}
+            />
           </div>
         )}
       </ListField>
@@ -420,34 +706,99 @@ export function PanoramaEditor({ value: v, onChange }: EditorProps<"panorama">) 
 
   return (
     <Stack>
-      <MediaField label="Широкая панорама (фон)" purpose="image" value={v.panorama} onChange={(panorama) => set({ panorama })} />
-      <MediaField label="Движущийся объект (PNG без фона, напр. такси)" purpose="image" value={v.vehicle} onChange={(vehicle) => set({ vehicle })} />
-      <NumberField label="Длина скролл-сцены (vh)" value={v.scroll_height} min={180} max={460} fallback={280} onChange={(scroll_height) => set({ scroll_height })} />
-      <ToggleField label="Показывать билборд в конце пути" checked={v.show_billboard} onChange={(show_billboard) => set({ show_billboard })} />
+      <MediaField
+        label="Широкая панорама (фон)"
+        purpose="image"
+        value={v.panorama}
+        onChange={(panorama) => set({ panorama })}
+      />
+      <MediaField
+        label="Движущийся объект (PNG без фона, напр. такси)"
+        purpose="image"
+        value={v.vehicle}
+        onChange={(vehicle) => set({ vehicle })}
+      />
+      <NumberField
+        label="Длина скролл-сцены (vh)"
+        value={v.scroll_height}
+        min={180}
+        max={460}
+        fallback={280}
+        onChange={(scroll_height) => set({ scroll_height })}
+      />
+      <ToggleField
+        label="Показывать билборд в конце пути"
+        checked={v.show_billboard}
+        onChange={(show_billboard) => set({ show_billboard })}
+      />
       {v.show_billboard && (
         <>
-          <TextField label="Текст на билборде" value={v.billboard_text} max={80} onChange={(billboard_text) => set({ billboard_text })} />
-          <TextField label="Кнопка билборда" value={v.billboard_cta} max={80} onChange={(billboard_cta) => set({ billboard_cta })} />
+          <TextField
+            label="Текст на билборде"
+            value={v.billboard_text}
+            max={80}
+            onChange={(billboard_text) => set({ billboard_text })}
+          />
+          <TextField
+            label="Кнопка билборда"
+            value={v.billboard_cta}
+            max={80}
+            onChange={(billboard_cta) => set({ billboard_cta })}
+          />
           <TextField
             label="Ссылка билборда (#якорь или https://)"
             value={v.billboard_href ?? ""}
             max={500}
             onChange={(url) => set({ billboard_href: url.trim() || null })}
           />
-          <ToggleField label="Лампочки по периметру билборда" checked={v.billboard_bulbs} onChange={(billboard_bulbs) => set({ billboard_bulbs })} />
-          <ColorPicker label="Цвет текста и лампочек" value={v.billboard_color} onChange={(billboard_color) => set({ billboard_color })} />
-          <ColorPicker label="Фон билборда" value={v.billboard_bg} onChange={(billboard_bg) => set({ billboard_bg })} />
+          <ToggleField
+            label="Лампочки по периметру билборда"
+            checked={v.billboard_bulbs}
+            onChange={(billboard_bulbs) => set({ billboard_bulbs })}
+          />
+          <ColorPicker
+            label="Цвет текста и лампочек"
+            value={v.billboard_color}
+            onChange={(billboard_color) => set({ billboard_color })}
+          />
+          <ColorPicker
+            label="Фон билборда"
+            value={v.billboard_bg}
+            onChange={(billboard_bg) => set({ billboard_bg })}
+          />
         </>
       )}
-      <ToggleField label="Шкала прогресса поездки (HUD)" checked={v.show_hud} onChange={(show_hud) => set({ show_hud })} />
+      <ToggleField
+        label="Шкала прогресса поездки (HUD)"
+        checked={v.show_hud}
+        onChange={(show_hud) => set({ show_hud })}
+      />
       {v.show_hud && (
         <div className="grid grid-cols-2 gap-3">
-          <TextField label="Начало пути" value={v.hud_start} max={40} onChange={(hud_start) => set({ hud_start })} />
-          <TextField label="Финиш" value={v.hud_end} max={40} onChange={(hud_end) => set({ hud_end })} />
+          <TextField
+            label="Начало пути"
+            value={v.hud_start}
+            max={40}
+            onChange={(hud_start) => set({ hud_start })}
+          />
+          <TextField
+            label="Финиш"
+            value={v.hud_end}
+            max={40}
+            onChange={(hud_end) => set({ hud_end })}
+          />
         </div>
       )}
-      <ToggleField label="Плавные края сверху и снизу" checked={v.edge_fades} onChange={(edge_fades) => set({ edge_fades })} />
-      <ColorPicker label="Оттенок фона" value={v.theme_tint} onChange={(theme_tint) => set({ theme_tint })} />
+      <ToggleField
+        label="Плавные края сверху и снизу"
+        checked={v.edge_fades}
+        onChange={(edge_fades) => set({ edge_fades })}
+      />
+      <ColorPicker
+        label="Оттенок фона"
+        value={v.theme_tint}
+        onChange={(theme_tint) => set({ theme_tint })}
+      />
     </Stack>
   );
 }
@@ -457,9 +808,24 @@ export function AskEditor({ value: v, onChange }: EditorProps<"ask">) {
 
   return (
     <Stack>
-      <TextField label="Надзаголовок" value={v.kicker} max={80} onChange={(kicker) => set({ kicker })} />
-      <TextField label="Заголовок (*курсив*)" value={v.title} onChange={(title) => set({ title })} />
-      <TextField label="Подзаголовок" value={v.subtitle} max={300} multiline onChange={(subtitle) => set({ subtitle })} />
+      <TextField
+        label="Надзаголовок"
+        value={v.kicker}
+        max={80}
+        onChange={(kicker) => set({ kicker })}
+      />
+      <TextField
+        label="Заголовок (*курсив*)"
+        value={v.title}
+        onChange={(title) => set({ title })}
+      />
+      <TextField
+        label="Подзаголовок"
+        value={v.subtitle}
+        max={300}
+        multiline
+        onChange={(subtitle) => set({ subtitle })}
+      />
       <SelectField
         label="Корпус и тема телефона"
         value={v.phone_theme}
@@ -482,22 +848,83 @@ export function AskEditor({ value: v, onChange }: EditorProps<"ask">) {
         onChange={(bubble_out_color) => set({ bubble_out_color })}
       />
       <div className="grid grid-cols-2 gap-3">
-        <TextField label="Имя автора в чате" value={v.owner_name} max={40} onChange={(owner_name) => set({ owner_name })} />
-        <TextField label="Заголовок инбокса" value={v.inbox_title} max={40} onChange={(inbox_title) => set({ inbox_title })} />
+        <TextField
+          label="Имя автора в чате"
+          value={v.owner_name}
+          max={40}
+          onChange={(owner_name) => set({ owner_name })}
+        />
+        <TextField
+          label="Заголовок инбокса"
+          value={v.inbox_title}
+          max={40}
+          onChange={(inbox_title) => set({ inbox_title })}
+        />
       </div>
-      <TextField label="Надпись мелом над формой" value={v.chalk_lead} max={80} onChange={(chalk_lead) => set({ chalk_lead })} />
-      <TextField label="Заголовок формы" value={v.form_title} max={60} onChange={(form_title) => set({ form_title })} />
-      <TextField label="Бейдж формы" value={v.form_badge} max={40} onChange={(form_badge) => set({ form_badge })} />
-      <TextField label="Подсказка поля вопроса" value={v.question_placeholder} onChange={(question_placeholder) => set({ question_placeholder })} />
-      <TextField label="Текст кнопки отправки" value={v.submit_label} max={40} onChange={(submit_label) => set({ submit_label })} />
-      <ChipsField label="Идеи для вопросов (чипы)" value={v.prompts} max={8} onChange={(prompts) => set({ prompts })} />
-      <ToggleField label="Принимать новые анонимные вопросы" checked={v.allow_submissions} onChange={(allow_submissions) => set({ allow_submissions })} />
-      <ToggleField label="Мягкие звуки уведомлений" checked={v.sound_enabled} onChange={(sound_enabled) => set({ sound_enabled })} />
-      <ToggleField label="Показывать декор стола (полароид и VIP-билет)" checked={v.show_artifacts} onChange={(show_artifacts) => set({ show_artifacts })} />
+      <TextField
+        label="Надпись мелом над формой"
+        value={v.chalk_lead}
+        max={80}
+        onChange={(chalk_lead) => set({ chalk_lead })}
+      />
+      <TextField
+        label="Заголовок формы"
+        value={v.form_title}
+        max={60}
+        onChange={(form_title) => set({ form_title })}
+      />
+      <TextField
+        label="Бейдж формы"
+        value={v.form_badge}
+        max={40}
+        onChange={(form_badge) => set({ form_badge })}
+      />
+      <TextField
+        label="Подсказка поля вопроса"
+        value={v.question_placeholder}
+        onChange={(question_placeholder) => set({ question_placeholder })}
+      />
+      <TextField
+        label="Текст кнопки отправки"
+        value={v.submit_label}
+        max={40}
+        onChange={(submit_label) => set({ submit_label })}
+      />
+      <ChipsField
+        label="Идеи для вопросов (чипы)"
+        value={v.prompts}
+        max={8}
+        onChange={(prompts) => set({ prompts })}
+      />
+      <ToggleField
+        label="Принимать новые анонимные вопросы"
+        checked={v.allow_submissions}
+        onChange={(allow_submissions) => set({ allow_submissions })}
+      />
+      <ToggleField
+        label="Мягкие звуки уведомлений"
+        checked={v.sound_enabled}
+        onChange={(sound_enabled) => set({ sound_enabled })}
+      />
+      <ToggleField
+        label="Показывать декор стола (полароид и VIP-билет)"
+        checked={v.show_artifacts}
+        onChange={(show_artifacts) => set({ show_artifacts })}
+      />
       {v.show_artifacts && (
         <>
-          <MediaField label="Фото для полароида" purpose="image" value={v.polaroid_media} onChange={(polaroid_media) => set({ polaroid_media })} />
-          <TextField label="Подпись полароида" value={v.polaroid_tag} max={60} onChange={(polaroid_tag) => set({ polaroid_tag })} />
+          <MediaField
+            label="Фото для полароида"
+            purpose="image"
+            value={v.polaroid_media}
+            onChange={(polaroid_media) => set({ polaroid_media })}
+          />
+          <TextField
+            label="Подпись полароида"
+            value={v.polaroid_tag}
+            max={60}
+            onChange={(polaroid_tag) => set({ polaroid_tag })}
+          />
           <SelectField
             label="Стиль фоторамки"
             value={v.polaroid_style}
@@ -505,10 +932,25 @@ export function AskEditor({ value: v, onChange }: EditorProps<"ask">) {
             onChange={(polaroid_style) => set({ polaroid_style })}
           />
           <div className="grid grid-cols-2 gap-2">
-            <TextField label="Билет — верх" value={v.ticket_eyebrow} max={40} onChange={(ticket_eyebrow) => set({ ticket_eyebrow })} />
-            <TextField label="Билет — заголовок" value={v.ticket_title} max={60} onChange={(ticket_title) => set({ ticket_title })} />
+            <TextField
+              label="Билет — верх"
+              value={v.ticket_eyebrow}
+              max={40}
+              onChange={(ticket_eyebrow) => set({ ticket_eyebrow })}
+            />
+            <TextField
+              label="Билет — заголовок"
+              value={v.ticket_title}
+              max={60}
+              onChange={(ticket_title) => set({ ticket_title })}
+            />
           </div>
-          <TextField label="Билет — низ" value={v.ticket_sub} max={60} onChange={(ticket_sub) => set({ ticket_sub })} />
+          <TextField
+            label="Билет — низ"
+            value={v.ticket_sub}
+            max={60}
+            onChange={(ticket_sub) => set({ ticket_sub })}
+          />
         </>
       )}
     </Stack>

@@ -63,7 +63,10 @@ const LAYOUT_PRESETS: readonly { id: LayoutPresetId; label: string }[] = [
   { id: "orbit", label: "Виниловая орбита" },
 ];
 
-function applyLayoutPreset(items: MoodboardItemData[], preset: LayoutPresetId): MoodboardItemData[] {
+function applyLayoutPreset(
+  items: MoodboardItemData[],
+  preset: LayoutPresetId,
+): MoodboardItemData[] {
   return items.map((item, idx) => {
     if (preset === "gallery") {
       const col = idx % 4;
@@ -201,20 +204,21 @@ export function MoodboardEditor({
   const [drawModalOpen, setDrawModalOpen] = useState(false);
   const [tab, setTab] = useState<"item" | "surface" | "layers">("item");
 
-  const undoRef = useRef<MoodboardData[]>([]);
+  const [undoStack, setUndoStack] = useState<MoodboardData[]>([]);
   const activeStroke = useRef<[number, number][] | null>(null);
 
   const commit = (next: MoodboardData) => {
-    undoRef.current.push(v);
-    if (undoRef.current.length > 25) undoRef.current.shift();
+    setUndoStack((prev) => [...prev.slice(-24), v]);
     onChange(next);
   };
 
   const set = (patch: Partial<MoodboardData>) => commit({ ...v, ...patch });
 
   const undo = () => {
-    const prev = undoRef.current.pop();
-    if (prev) onChange(prev);
+    const prev = undoStack[undoStack.length - 1];
+    if (!prev) return;
+    setUndoStack((stack) => stack.slice(0, -1));
+    onChange(prev);
   };
 
   const selected = v.items.find((i) => i.id === selectedId) ?? null;
@@ -419,7 +423,7 @@ export function MoodboardEditor({
             { value: "garland", label: "Гирлянда" },
           ]}
         />
-        <Button size="sm" variant="secondary" disabled={!undoRef.current.length} onClick={undo}>
+        <Button size="sm" variant="secondary" disabled={!undoStack.length} onClick={undo}>
           Отменить
         </Button>
       </div>
@@ -528,7 +532,10 @@ export function MoodboardEditor({
         ))}
 
         {/* Strings & garlands mini preview */}
-        <svg viewBox={`0 0 ${VIRTUAL_W} ${VIRTUAL_H}`} className="pointer-events-none absolute inset-0 size-full">
+        <svg
+          viewBox={`0 0 ${VIRTUAL_W} ${VIRTUAL_H}`}
+          className="pointer-events-none absolute inset-0 size-full"
+        >
           {v.strings.map((st) => (
             <path
               key={st.id}
@@ -569,7 +576,9 @@ export function MoodboardEditor({
               onPointerDown={(e) => startItemDrag(e, item, "move")}
               className={cn(
                 "absolute cursor-grab rounded border bg-raised/90 p-1.5 text-[10px] text-ink shadow-md active:cursor-grabbing",
-                active ? "border-accent ring-2 ring-accent/50" : "border-white/25 hover:border-white/60",
+                active
+                  ? "border-accent ring-2 ring-accent/50"
+                  : "border-white/25 hover:border-white/60",
               )}
               style={{
                 left: `${(item.x / VIRTUAL_W) * 100}%`,

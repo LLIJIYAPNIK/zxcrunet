@@ -392,7 +392,10 @@ export function AskBlock({
                                 </span>
                                 {lastReply && (
                                   <span
-                                    className={cn("mt-1 line-clamp-1 block text-[11px]", phone.muted)}
+                                    className={cn(
+                                      "mt-1 line-clamp-1 block text-[11px]",
+                                      phone.muted,
+                                    )}
                                   >
                                     {owner}: {lastReply.text}
                                   </span>
@@ -430,7 +433,8 @@ export function AskBlock({
                     </div>
 
                     <div className="flex flex-1 flex-col gap-3 overflow-y-auto py-1">
-                      <div className="max-w-[85%] self-start rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs leading-relaxed shadow-sm"
+                      <div
+                        className="max-w-[85%] self-start rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs leading-relaxed shadow-sm"
                         style={{
                           backgroundColor: bubbleIn,
                           color: phone.light ? "#18181b" : "#faf5f6",

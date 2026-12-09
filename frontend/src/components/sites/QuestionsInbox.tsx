@@ -97,10 +97,7 @@ export function QuestionsInbox({ site, initial }: { site: Site; initial: Inbox }
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 py-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <Link
-            href={`/app/sites/${site.id}`}
-            className="text-sm text-muted hover:text-ink"
-          >
+          <Link href={`/app/sites/${site.id}`} className="text-sm text-muted hover:text-ink">
             ← {site.title}
           </Link>
           <h1 className="font-display text-h2 font-medium">{t.title}</h1>
@@ -187,7 +184,10 @@ export function QuestionsInbox({ site, initial }: { site: Site; initial: Inbox }
                 </div>
               )}
 
-              <form onSubmit={(e) => void sendReply(e, thread)} className="flex flex-col gap-2 sm:flex-row">
+              <form
+                onSubmit={(e) => void sendReply(e, thread)}
+                className="flex flex-col gap-2 sm:flex-row"
+              >
                 <input
                   type="text"
                   maxLength={1200}

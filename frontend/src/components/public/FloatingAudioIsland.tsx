@@ -62,7 +62,9 @@ export function FloatingAudioIsland({
   }, []);
 
   const startSynth = useCallback(() => {
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AC =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     if (!synthRef.current) {
       const ctx = new AC();

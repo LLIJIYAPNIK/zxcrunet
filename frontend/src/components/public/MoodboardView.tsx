@@ -215,7 +215,13 @@ function GarlandSvg({ g }: { g: MoodboardGarlandData }) {
                 <rect x="-3.5" y="7" width="7" height="6" rx="1.2" fill="#241f1e" />
               </>
             )}
-            <circle cx="0" cy={g.style === "fairy" ? 2 : 20} r={glowR} fill={bulbColor} opacity="0.22" />
+            <circle
+              cx="0"
+              cy={g.style === "fairy" ? 2 : 20}
+              r={glowR}
+              fill={bulbColor}
+              opacity="0.22"
+            />
             <circle
               cx="0"
               cy={g.style === "fairy" ? 2 : 20}
@@ -497,7 +503,10 @@ export function MoodboardView({
                     caption={item.caption}
                     captionColor={item.caption_color}
                   >
-                    <div className="relative w-full" style={{ aspectRatio: ASPECT_CSS[item.aspect] }}>
+                    <div
+                      className="relative w-full"
+                      style={{ aspectRatio: ASPECT_CSS[item.aspect] }}
+                    >
                       {item.media ? (
                         <Image
                           src={item.media.url}
@@ -776,9 +785,7 @@ export function MoodboardView({
             unoptimized
             className="max-h-[82vh] max-w-[92vw] rounded-md object-contain shadow-2xl"
           />
-          {lightbox.caption && (
-            <p className="text-lg text-white/90">{lightbox.caption}</p>
-          )}
+          {lightbox.caption && <p className="text-lg text-white/90">{lightbox.caption}</p>}
           <button
             type="button"
             onClick={() => setLightbox(null)}

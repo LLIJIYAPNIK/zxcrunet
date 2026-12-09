@@ -560,8 +560,11 @@
   color: #fff6ea;
 }
 .mb-surface--chalkboard {
-  background:
-    radial-gradient(ellipse 75% 65% at 50% 42%, rgba(44, 96, 72, 0.92), rgba(18, 42, 31, 0.98));
+  background: radial-gradient(
+    ellipse 75% 65% at 50% 42%,
+    rgba(44, 96, 72, 0.92),
+    rgba(18, 42, 31, 0.98)
+  );
   color: #f3f7f4;
 }
 .mb-surface--glass {
@@ -576,8 +579,7 @@
 .mb-surface--wiregrid {
   background:
     repeating-linear-gradient(90deg, rgba(235, 193, 194, 0.18) 0 1px, transparent 1px 40px),
-    repeating-linear-gradient(0deg, rgba(235, 193, 194, 0.18) 0 1px, transparent 1px 40px),
-    #120f17;
+    repeating-linear-gradient(0deg, rgba(235, 193, 194, 0.18) 0 1px, transparent 1px 40px), #120f17;
   color: #faf4f6;
 }
 .mb-surface--velvet {
@@ -589,15 +591,13 @@
 .mb-surface--scrapbook {
   background:
     radial-gradient(ellipse 80% 70% at 28% 25%, rgba(255, 232, 234, 0.55), transparent 64%),
-    radial-gradient(ellipse 75% 65% at 75% 80%, rgba(214, 184, 146, 0.36), transparent 64%),
-    #eadfce;
+    radial-gradient(ellipse 75% 65% at 75% 80%, rgba(214, 184, 146, 0.36), transparent 64%), #eadfce;
   color: #2b1e1a;
 }
 .mb-surface--darkroom-35mm {
   background:
     radial-gradient(circle at 50% 24%, rgba(212, 34, 26, 0.3), transparent 58%),
-    radial-gradient(circle at 80% 78%, rgba(164, 24, 34, 0.22), transparent 56%),
-    #0b0305;
+    radial-gradient(circle at 80% 78%, rgba(164, 24, 34, 0.22), transparent 56%), #0b0305;
   color: #ffece8;
 }
 .mb-surface--vogue-editorial {
@@ -609,8 +609,7 @@
 .mb-surface--cyber-noir {
   background:
     radial-gradient(ellipse 56% 52% at 22% 24%, rgba(92, 118, 240, 0.24), transparent 68%),
-    radial-gradient(ellipse 52% 48% at 82% 76%, rgba(236, 68, 128, 0.24), transparent 68%),
-    #070612;
+    radial-gradient(ellipse 52% 48% at 82% 76%, rgba(236, 68, 128, 0.24), transparent 68%), #070612;
   color: #f6f2ff;
 }
 

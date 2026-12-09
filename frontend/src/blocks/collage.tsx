@@ -141,10 +141,10 @@ export function CollageTile({
     visualMedia &&
     Boolean(
       tile.frame_style ||
-        tile.shape !== "rect" ||
-        tile.fastener !== "none" ||
-        tile.rotation !== 0 ||
-        tile.caption,
+      tile.shape !== "rect" ||
+      tile.fastener !== "none" ||
+      tile.rotation !== 0 ||
+      tile.caption,
     );
   const rawBody = <TileBody tile={tile} />;
   const body = stylized ? (

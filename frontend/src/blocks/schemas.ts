@@ -623,7 +623,10 @@ export const moodboardStrokeSchema = z.object({
   color: hex.default("#ffe2e3"),
   width: z.number().int().min(1).max(36).default(5),
   glow: z.number().int().min(0).max(32).default(10),
-  points: z.array(z.tuple([z.number(), z.number()])).min(2).max(250),
+  points: z
+    .array(z.tuple([z.number(), z.number()]))
+    .min(2)
+    .max(250),
 });
 
 export const moodboardSchema = z.object({
@@ -1127,7 +1130,8 @@ export const META: { [T in BlockType]: BlockMeta & { type: T } } = {
   split: {
     type: "split",
     title: "Фото + Текст",
-    description: "Двухколоночный редакционный блок: кадр в настраиваемой рамке с HUD и текст с кнопкой.",
+    description:
+      "Двухколоночный редакционный блок: кадр в настраиваемой рамке с HUD и текст с кнопкой.",
     icon: "layers",
     kinds: ["business", "personal"],
     summary: (s: SettingsOf<"split">) => s.title || "фото и текст",
@@ -1342,7 +1346,8 @@ export function defaultSettings<T extends BlockType>(type: T, siteTitle: string)
     ask: askSchema.parse({
       kicker: "anonymous inbox",
       title: "Ask *anything*",
-      subtitle: "выбери диалог в телефоне или оставь свой вопрос — ответы появляются после модерации",
+      subtitle:
+        "выбери диалог в телефоне или оставь свой вопрос — ответы появляются после модерации",
       owner_name: siteTitle,
       prompts: [
         "Что сейчас в твоём плейлисте?",

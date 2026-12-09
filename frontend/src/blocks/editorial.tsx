@@ -37,10 +37,7 @@ function Split({ id, settings: s }: Props<"split">) {
   return (
     <section id={id} className="scroll-mt-20 py-14 @3xl:py-20">
       <div
-        className={cn(
-          CWRAP,
-          "grid grid-cols-1 items-center gap-10 @3xl:grid-cols-2 @3xl:gap-16",
-        )}
+        className={cn(CWRAP, "grid grid-cols-1 items-center gap-10 @3xl:grid-cols-2 @3xl:gap-16")}
       >
         <div className={cn("flex flex-col gap-5", reversed && "@3xl:order-2")}>
           {s.kicker && (
@@ -85,7 +82,10 @@ function Split({ id, settings: s }: Props<"split">) {
             hudRight={s.hud_right}
             className="w-full"
           >
-            <div className="relative w-full bg-raised" style={{ aspectRatio: ASPECT_CSS[s.aspect] }}>
+            <div
+              className="relative w-full bg-raised"
+              style={{ aspectRatio: ASPECT_CSS[s.aspect] }}
+            >
               {s.media ? (
                 <Image
                   src={s.media.url}

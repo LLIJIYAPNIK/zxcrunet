@@ -135,7 +135,11 @@ export function DesignPanel({
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 text-sm font-medium text-ink-2">{t.style}</legend>
-        <div role="radiogroup" aria-label={t.style} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div
+          role="radiogroup"
+          aria-label={t.style}
+          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+        >
           {SITE_STYLES.map((s) => (
             <StyleCard
               key={s}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useRef, useState, type PointerEvent } from "react";
 
 import type { MediaRef } from "@/blocks/schemas";
 import { Button } from "@/components/ui/Button";
@@ -38,6 +38,19 @@ export function DrawingStudio({
   onClose: () => void;
   onSave: (media: MediaRef) => void;
 }) {
+  if (!open) return null;
+  return <DrawingStudioDialog title={title} onClose={onClose} onSave={onSave} />;
+}
+
+function DrawingStudioDialog({
+  title,
+  onClose,
+  onSave,
+}: {
+  title: string;
+  onClose: () => void;
+  onSave: (media: MediaRef) => void;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawingRef = useRef(false);
   const lastRef = useRef<{ x: number; y: number } | null>(null);
@@ -60,14 +73,6 @@ export function DrawingStudio({
     historyRef.current = [];
     setCanUndo(false);
   }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    clearCanvas();
-    setError(null);
-  }, [open, clearCanvas]);
-
-  if (!open) return null;
 
   const coords = (e: PointerEvent<HTMLCanvasElement>) => {
     const c = canvasRef.current!;

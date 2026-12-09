@@ -106,7 +106,13 @@ export function MarqueeBackdrop({
 }
 
 /** Cover Spotlight: interactive magazine cover switcher with shutter flash, cutout & autograph. */
-export function SpotlightView({ id, settings: s }: { id: string; settings: SettingsOf<"spotlight"> }) {
+export function SpotlightView({
+  id,
+  settings: s,
+}: {
+  id: string;
+  settings: SettingsOf<"spotlight">;
+}) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [flash, setFlash] = useState(false);
 
@@ -321,10 +327,7 @@ export function GalleryView({ id, settings: s }: { id: string; settings: Setting
     <section id={id} className="scroll-mt-20 py-14 @3xl:py-18">
       <div className={CWRAP}>
         {(s.label || s.title) && (
-          <SectionHead
-            label={s.label}
-            title={s.title ? <RichText text={s.title} /> : undefined}
-          />
+          <SectionHead label={s.label} title={s.title ? <RichText text={s.title} /> : undefined} />
         )}
         {s.lead && <p className="-mt-4 mb-8 max-w-2xl text-ink-2">{s.lead}</p>}
 
@@ -507,7 +510,7 @@ export function ShowcaseView({
             const isRight = idx % 2 === 1;
             const hasBoard = Boolean(
               stand.board_block_id &&
-                allBlocks.some((b) => b.type === "moodboard" && b.id === stand.board_block_id),
+              allBlocks.some((b) => b.type === "moodboard" && b.id === stand.board_block_id),
             );
             const openAction = () => {
               if (hasBoard) setOpenBoardId(stand.board_block_id);
@@ -525,7 +528,9 @@ export function ShowcaseView({
                 />
                 <div
                   className="relative z-10 border bg-bg/95 p-3.5 shadow-2xl"
-                  style={{ borderColor: `color-mix(in srgb, ${stand.accent_color} 38%, transparent)` }}
+                  style={{
+                    borderColor: `color-mix(in srgb, ${stand.accent_color} 38%, transparent)`,
+                  }}
                 >
                   <PhotoFrame frameStyle={stand.frame_style} showHud className="w-full">
                     <div className="relative aspect-[4/5] w-full bg-raised">
@@ -575,7 +580,11 @@ export function ShowcaseView({
                       {standCard}
                     </button>
                   ) : stand.link ? (
-                    <a href={stand.link.url} className="block w-full" {...externalProps(stand.link.url)}>
+                    <a
+                      href={stand.link.url}
+                      className="block w-full"
+                      {...externalProps(stand.link.url)}
+                    >
                       {standCard}
                     </a>
                   ) : (
@@ -802,7 +811,10 @@ export function PanoramaView({
               <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
                 <div
                   className="h-full rounded-full transition-[width] duration-75"
-                  style={{ width: `${Math.round(progress * 100)}%`, backgroundColor: s.billboard_color }}
+                  style={{
+                    width: `${Math.round(progress * 100)}%`,
+                    backgroundColor: s.billboard_color,
+                  }}
                 />
               </div>
               <span className="shrink-0">{s.hud_end}</span>

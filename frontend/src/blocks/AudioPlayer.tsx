@@ -105,13 +105,15 @@ export function AudioPlayer({
         : skin === "apple-glass"
           ? "#ffffff"
           : color;
-  const effectiveBg =
-    skin === "default" ? background : skin === "cassette" ? "#f3e9d8" : "#0b090e";
+  const effectiveBg = skin === "default" ? background : skin === "cassette" ? "#f3e9d8" : "#0b090e";
 
   return (
     <div
       data-audio-skin={skin}
-      className={cn("flex size-full min-h-0 flex-col justify-center gap-3.5 p-4 @3xl:p-6", skinClass)}
+      className={cn(
+        "flex size-full min-h-0 flex-col justify-center gap-3.5 p-4 @3xl:p-6",
+        skinClass,
+      )}
       style={skin === "default" ? { color, backgroundColor: background } : undefined}
     >
       <audio

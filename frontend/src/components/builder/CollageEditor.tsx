@@ -19,6 +19,7 @@ import {
 } from "@/blocks/fields";
 import { VideoLinkField } from "@/blocks/media-editors";
 import {
+  AUDIO_SKINS,
   DESKTOP_COLUMNS,
   MAX_ROW,
   MAX_SPAN_ROWS,
@@ -30,6 +31,7 @@ import {
   type Tile,
   type TileKind,
 } from "@/blocks/schemas";
+import { FrameStyleFields } from "@/components/builder/FrameStyleFields";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "@/components/ui/Segmented";
@@ -77,6 +79,7 @@ function blankTile(kind: TileKind, desktop: Place, phone: Place | null): Tile {
     audio_artist: "",
     audio_animation: "equalizer",
     audio_progress: "line",
+    audio_skin: "default",
     audio_color: "#b8ff3b",
     audio_background: "#171a20",
     text: "",
@@ -89,6 +92,16 @@ function blankTile(kind: TileKind, desktop: Place, phone: Place | null): Tile {
     fill: "none",
     fit: "cover",
     rounded: true,
+    frame_style: null,
+    frame_color: null,
+    frame_bg: null,
+    frame_width: 2,
+    shape: "rect",
+    fastener: "none",
+    fastener_color: null,
+    caption: "",
+    caption_color: null,
+    rotation: 0,
     alt: "",
     desktop,
     phone,
@@ -387,6 +400,15 @@ function TileFields({
             onChange={(audio_artist) => set({ audio_artist })}
           />
           <SelectField
+            label={t.audioSkin}
+            value={tile.audio_skin}
+            options={AUDIO_SKINS.map((v) => ({
+              value: v,
+              label: t.audioSkins[v],
+            }))}
+            onChange={(audio_skin) => set({ audio_skin })}
+          />
+          <SelectField
             label={t.audioAnimation}
             value={tile.audio_animation}
             options={(["none", "equalizer", "vinyl"] as const).map((v) => ({
@@ -509,6 +531,24 @@ function TileFields({
           value={tile.fit}
           onChange={(fit) => set({ fit })}
           options={(["cover", "contain"] as const).map((v) => ({ value: v, label: t.fits[v] }))}
+        />
+      )}
+      {media && (
+        <FrameStyleFields
+          allowNoneFrame
+          value={{
+            frame_style: tile.frame_style,
+            frame_color: tile.frame_color,
+            frame_bg: tile.frame_bg,
+            frame_width: tile.frame_width,
+            shape: tile.shape,
+            fastener: tile.fastener,
+            fastener_color: tile.fastener_color,
+            caption: tile.caption,
+            caption_color: tile.caption_color,
+            rotation: tile.rotation,
+          }}
+          onChange={(patch) => set(patch)}
         />
       )}
       {textual && (

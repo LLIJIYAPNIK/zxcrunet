@@ -6,9 +6,54 @@
 import { z } from "zod";
 
 import type { IconName } from "@/components/ui/Icon";
+import { PARTICLE_MODES } from "@/components/public/AtmosphereLayer";
+import { DECOR_KINDS } from "@/components/public/DecorArt";
+import { FASTENERS, FRAME_STYLES, MEDIA_SHAPES } from "@/components/public/PhotoFrame";
 import { EMBED_PROVIDERS, PROVIDER_NAMES } from "@/lib/embed";
 import { BODY_FONT_IDS, FONT_IDS } from "@/lib/theme/fonts";
 import { PATTERNS } from "@/lib/theme/patterns";
+
+export { DECOR_KINDS, FASTENERS, FRAME_STYLES, MEDIA_SHAPES, PARTICLE_MODES };
+
+export const AUDIO_SKINS = ["default", "vinyl", "apple-glass", "scarlet", "cassette"] as const;
+export type AudioSkin = (typeof AUDIO_SKINS)[number];
+
+export const BOARD_SURFACES = [
+  "dark-dots",
+  "light-dots",
+  "paper-warm",
+  "cork",
+  "chalkboard",
+  "glass",
+  "whiteboard",
+  "wiregrid",
+  "velvet",
+  "scrapbook",
+  "darkroom-35mm",
+  "vogue-editorial",
+  "cyber-noir",
+] as const;
+export type BoardSurface = (typeof BOARD_SURFACES)[number];
+
+export const GRID_STYLES = ["dots", "lines", "none"] as const;
+export const NOTE_TONES = ["cream", "rose", "amber", "sage", "lavender", "dark", "custom"] as const;
+export type NoteTone = (typeof NOTE_TONES)[number];
+export const GARLAND_STYLES = ["edison", "g40", "fairy", "rose", "neon"] as const;
+export const STRING_STYLES = ["string", "dashed", "arrow"] as const;
+export const STROKE_TOOLS = ["chalk", "pen", "marker"] as const;
+export const STROKE_LAYERS = ["under", "over"] as const;
+export const SHOWCASE_STYLES = ["carpet", "gallery", "neon-runway"] as const;
+export const PHONE_THEMES = [
+  "obsidian",
+  "titanium",
+  "rose-gold",
+  "silver",
+  "midnight",
+  "cream",
+] as const;
+export type PhoneTheme = (typeof PHONE_THEMES)[number];
+export const CARD_ASPECTS = ["3:4", "4:5", "1:1", "4:3", "16:9", "9:16"] as const;
+export type CardAspect = (typeof CARD_ASPECTS)[number];
 
 const SAFE_URL = /^(https?:\/\/|mailto:|tel:|tg:\/\/|#)[^\s<>"']*$/i;
 
@@ -341,6 +386,7 @@ export const tileSchema = z
     audio_artist: short.default(""),
     audio_animation: z.enum(["none", "equalizer", "vinyl"]).default("equalizer"),
     audio_progress: z.enum(["line", "wave", "segments"]).default("line"),
+    audio_skin: z.enum(AUDIO_SKINS).default("default"),
     audio_color: z
       .string()
       .regex(/^#[0-9a-fA-F]{6}$/)
@@ -365,6 +411,40 @@ export const tileSchema = z
     fill: z.enum(["none", "surface", "accent"]).default("none"),
     fit: z.enum(["cover", "contain"]).default("cover"),
     rounded: z.boolean().default(true),
+    frame_style: z.enum(FRAME_STYLES).nullable().default(null),
+    frame_color: z
+      .string()
+      .trim()
+      .regex(/^#[0-9a-fA-F]{6}$/, "Цвет в формате #rrggbb")
+      .transform((v) => v.toLowerCase())
+      .nullable()
+      .default(null),
+    frame_bg: z
+      .string()
+      .trim()
+      .regex(/^#[0-9a-fA-F]{6}$/, "Цвет в формате #rrggbb")
+      .transform((v) => v.toLowerCase())
+      .nullable()
+      .default(null),
+    frame_width: z.number().int().min(1).max(12).default(2),
+    shape: z.enum(MEDIA_SHAPES).default("rect"),
+    fastener: z.enum(FASTENERS).default("none"),
+    fastener_color: z
+      .string()
+      .trim()
+      .regex(/^#[0-9a-fA-F]{6}$/, "Цвет в формате #rrggbb")
+      .transform((v) => v.toLowerCase())
+      .nullable()
+      .default(null),
+    caption: short.default(""),
+    caption_color: z
+      .string()
+      .trim()
+      .regex(/^#[0-9a-fA-F]{6}$/, "Цвет в формате #rrggbb")
+      .transform((v) => v.toLowerCase())
+      .nullable()
+      .default(null),
+    rotation: z.number().int().min(-45).max(45).default(0),
     alt: short.default(""),
     desktop: placeSchema,
     phone: placeSchema.nullable().default(null),

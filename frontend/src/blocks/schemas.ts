@@ -528,6 +528,125 @@ export const appearanceSchema = z.object({
 export type Appearance = z.output<typeof appearanceSchema>;
 export const DEFAULT_APPEARANCE: Appearance = appearanceSchema.parse({});
 
+// --- moodboard: free-form interactive canvas (mirror of backend MoodboardSettings) ---
+
+const boardId = z.string().regex(/^[a-z0-9_-]{1,24}$/);
+const optHex = hex.nullable().default(null);
+
+export const moodboardItemSchema = z.object({
+  id: boardId,
+  kind: z.enum(["photo", "video", "note", "text", "audio", "decor"]),
+  x: z.number().min(-4000).max(8000).default(80),
+  y: z.number().min(-4000).max(8000).default(80),
+  w: z.number().min(48).max(1200).default(240),
+  rot: z.number().min(-180).max(180).default(0),
+  z: z.number().int().min(0).max(200).default(2),
+  media: mediaRefSchema.nullable().default(null),
+  aspect: z.enum(CARD_ASPECTS).default("3:4"),
+  frame_style: z.enum(FRAME_STYLES).default("polaroid"),
+  frame_color: optHex,
+  frame_bg: optHex,
+  frame_width: z.number().int().min(1).max(12).default(2),
+  shape: z.enum(MEDIA_SHAPES).default("rect"),
+  fastener: z.enum(FASTENERS).default("tape-top"),
+  fastener_color: optHex,
+  caption: short.default(""),
+  caption_color: optHex,
+  muted: z.boolean().default(true),
+  text: text.default(""),
+  note_tone: z.enum(NOTE_TONES).default("rose"),
+  note_bg: optHex,
+  note_color: optHex,
+  text_font: z.enum(FONT_IDS).nullable().default(null),
+  text_size: z.number().int().min(10).max(120).default(24),
+  text_color: optHex,
+  align: z.enum(["left", "center", "right"]).default("left"),
+  audio_file: mediaRefSchema.nullable().default(null),
+  audio_url: z
+    .string()
+    .trim()
+    .max(500)
+    .regex(/^https?:\/\/[^\s<>"']+$/i)
+    .nullable()
+    .default(null),
+  audio_title: short.default(""),
+  audio_artist: short.default(""),
+  audio_skin: z.enum(AUDIO_SKINS).default("vinyl"),
+  audio_color: optHex,
+  audio_background: optHex,
+  decor_kind: z.enum(DECOR_KINDS).default("sticker-sparkles"),
+  decor_color: optHex,
+  flip_x: z.boolean().default(false),
+});
+
+export const moodboardFrameSchema = z.object({
+  id: boardId,
+  title: short.default("Zone"),
+  x: z.number().min(-4000).max(8000).default(40),
+  y: z.number().min(-4000).max(8000).default(40),
+  w: z.number().min(160).max(3000).default(520),
+  h: z.number().min(120).max(3000).default(380),
+  material: z
+    .enum(["dark", "cork", "chalkboard", "glass", "whiteboard", "wiregrid", "velvet"])
+    .default("cork"),
+  color: optHex,
+});
+
+export const moodboardStringSchema = z.object({
+  id: boardId,
+  x1: z.number().min(-4000).max(8000),
+  y1: z.number().min(-4000).max(8000),
+  x2: z.number().min(-4000).max(8000),
+  y2: z.number().min(-4000).max(8000),
+  color: hex.default("#e63946"),
+  sag: z.number().min(0).max(240).default(32),
+  style: z.enum(STRING_STYLES).default("string"),
+});
+
+export const moodboardGarlandSchema = z.object({
+  id: boardId,
+  x1: z.number().min(-4000).max(8000),
+  y1: z.number().min(-4000).max(8000),
+  x2: z.number().min(-4000).max(8000),
+  y2: z.number().min(-4000).max(8000),
+  sag: z.number().min(0).max(260).default(64),
+  style: z.enum(GARLAND_STYLES).default("edison"),
+  color: optHex,
+  brightness: z.number().int().min(20).max(150).default(100),
+  flicker: z.boolean().default(true),
+});
+
+export const moodboardStrokeSchema = z.object({
+  id: boardId,
+  layer: z.enum(STROKE_LAYERS).default("over"),
+  tool: z.enum(STROKE_TOOLS).default("chalk"),
+  color: hex.default("#ffe2e3"),
+  width: z.number().int().min(1).max(36).default(5),
+  glow: z.number().int().min(0).max(32).default(10),
+  points: z.array(z.tuple([z.number(), z.number()])).min(2).max(250),
+});
+
+export const moodboardSchema = z.object({
+  label: short.default(""),
+  title: line.default(""),
+  height: z.number().int().min(360).max(1200).default(640),
+  surface: z.enum(BOARD_SURFACES).default("dark-dots"),
+  grid_style: z.enum(GRID_STYLES).default("dots"),
+  bg_color: optHex,
+  bg_image: mediaRefSchema.nullable().default(null),
+  bg_video: videoRefSchema.nullable().default(null),
+  bg_opacity: z.number().int().min(10).max(100).default(100),
+  bg_blur: z.number().int().min(0).max(32).default(0),
+  particles: z.enum(PARTICLE_MODES).default("none"),
+  show_minimap: z.boolean().default(true),
+  allow_zoom: z.boolean().default(true),
+  items: z.array(moodboardItemSchema).max(60).default([]),
+  frames: z.array(moodboardFrameSchema).max(12).default([]),
+  strings: z.array(moodboardStringSchema).max(30).default([]),
+  garlands: z.array(moodboardGarlandSchema).max(10).default([]),
+  strokes: z.array(moodboardStrokeSchema).max(120).default([]),
+});
+
 export const SCHEMAS = {
   hero: heroSchema,
   facts: factsSchema,
@@ -549,6 +668,7 @@ export const SCHEMAS = {
   video: videoSchema,
   carousel: carouselSchema,
   collage: collageSchema,
+  moodboard: moodboardSchema,
 } as const;
 
 export type BlockType = keyof typeof SCHEMAS;
@@ -777,6 +897,17 @@ export const META: { [T in BlockType]: BlockMeta & { type: T } } = {
       `${s.items.length} ${s.mode === "marquee" ? "в ленте" : "слайдов"}`,
     navLabel: (s: SettingsOf<"carousel">) => s.title || null,
   },
+  moodboard: {
+    type: "moodboard",
+    title: "Мудборд / Доска",
+    description:
+      "Интерактивный Miro-холст: фотокарточки с рамками и креплениями, стикеры, декор, гирлянды, нити и рисование.",
+    icon: "palette",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"moodboard">) =>
+      s.items.length ? plural(s.items.length, "элемент", "элемента", "элементов") : "пустая доска",
+    navLabel: (s: SettingsOf<"moodboard">) => s.title || null,
+  },
 };
 
 export const KIND_TITLES: Record<(typeof TITLE_KINDS)[number], string> = {
@@ -865,6 +996,32 @@ export function defaultSettings<T extends BlockType>(type: T, siteTitle: string)
     video: videoSchema.parse({}),
     carousel: carouselSchema.parse({}),
     collage: collageSchema.parse({}),
+    moodboard: moodboardSchema.parse({
+      label: "Moodboard",
+      title: "Доска вдохновения",
+      surface: "cork",
+      items: [
+        moodboardItemSchema.parse({
+          id: "n1",
+          kind: "note",
+          text: "Перетащи меня или\nдобавь фотокарточки ♡",
+          note_tone: "rose",
+          x: 120,
+          y: 120,
+          w: 240,
+          rot: -3,
+        }),
+        moodboardItemSchema.parse({
+          id: "d1",
+          kind: "decor",
+          decor_kind: "prop-vinyl",
+          x: 460,
+          y: 130,
+          w: 180,
+          rot: 6,
+        }),
+      ],
+    }),
   };
   return defaults[type] as SettingsOf<T>;
 }

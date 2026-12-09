@@ -767,7 +767,15 @@
               "posts",
               "video",
               "carousel",
-              "collage"
+              "collage",
+              "moodboard",
+              "spotlight",
+              "gallery",
+              "split",
+              "marquee_banner",
+              "showcase",
+              "panorama",
+              "ask"
             ],
             "title": "Type",
             "type": "string"
@@ -2474,6 +2482,22 @@
         "title": "PublicPageOut",
         "type": "object"
       },
+      "PublicQuestionsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionThreadOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PublicQuestionsOut",
+        "type": "object"
+      },
       "PublicSeoOut": {
         "properties": {
           "description": {
@@ -2490,6 +2514,156 @@
           "description"
         ],
         "title": "PublicSeoOut",
+        "type": "object"
+      },
+      "QuestionCountsOut": {
+        "properties": {
+          "hidden": {
+            "title": "Hidden",
+            "type": "integer"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "published": {
+            "title": "Published",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pending",
+          "published",
+          "hidden"
+        ],
+        "title": "QuestionCountsOut",
+        "type": "object"
+      },
+      "QuestionInboxOut": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/QuestionCountsOut"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionThreadOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "counts"
+        ],
+        "title": "QuestionInboxOut",
+        "type": "object"
+      },
+      "QuestionReplyOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "created_at"
+        ],
+        "title": "QuestionReplyOut",
+        "type": "object"
+      },
+      "QuestionSubmittedOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "published",
+              "hidden"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status"
+        ],
+        "title": "QuestionSubmittedOut",
+        "type": "object"
+      },
+      "QuestionThreadOut": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "replies": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionReplyOut"
+            },
+            "title": "Replies",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "published",
+              "hidden"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "author",
+          "question",
+          "status",
+          "created_at",
+          "replies"
+        ],
+        "title": "QuestionThreadOut",
         "type": "object"
       },
       "ReadinessResponse": {
@@ -2580,6 +2754,26 @@
           }
         },
         "title": "Related",
+        "type": "object"
+      },
+      "ReplyIn": {
+        "properties": {
+          "publish": {
+            "default": true,
+            "title": "Publish",
+            "type": "boolean"
+          },
+          "text": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ReplyIn",
         "type": "object"
       },
       "ReportAcceptedOut": {
@@ -3268,6 +3462,51 @@
         "title": "SlugCheckOut",
         "type": "object"
       },
+      "StatusIn": {
+        "properties": {
+          "status": {
+            "enum": [
+              "pending",
+              "published",
+              "hidden"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "StatusIn",
+        "type": "object"
+      },
+      "SubmitQuestionIn": {
+        "properties": {
+          "author": {
+            "default": "",
+            "maxLength": 60,
+            "title": "Author",
+            "type": "string"
+          },
+          "host": {
+            "maxLength": 253,
+            "title": "Host",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 800,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "question"
+        ],
+        "title": "SubmitQuestionIn",
+        "type": "object"
+      },
       "SuspendSiteIn": {
         "properties": {
           "reason": {
@@ -3281,6 +3520,204 @@
           "reason"
         ],
         "title": "SuspendSiteIn",
+        "type": "object"
+      },
+      "ThemeEffectsIn": {
+        "properties": {
+          "cursor_spotlight": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor Spotlight"
+          },
+          "music_accent": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music Accent"
+          },
+          "music_artist": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music Artist"
+          },
+          "music_audio_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music Audio Id"
+          },
+          "music_audio_url": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music Audio Url"
+          },
+          "music_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music Enabled"
+          },
+          "music_prompt": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music Prompt"
+          },
+          "music_title": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music Title"
+          },
+          "particles": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "flashes",
+                  "bokeh",
+                  "rain",
+                  "champagne",
+                  "stars",
+                  "fireflies"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Particles"
+          }
+        },
+        "title": "ThemeEffectsIn",
+        "type": "object"
+      },
+      "ThemeEffectsOut": {
+        "properties": {
+          "cursor_spotlight": {
+            "default": false,
+            "title": "Cursor Spotlight",
+            "type": "boolean"
+          },
+          "music_accent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music Accent"
+          },
+          "music_artist": {
+            "default": "",
+            "title": "Music Artist",
+            "type": "string"
+          },
+          "music_audio_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music Audio Id"
+          },
+          "music_audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music Audio Url"
+          },
+          "music_enabled": {
+            "default": false,
+            "title": "Music Enabled",
+            "type": "boolean"
+          },
+          "music_prompt": {
+            "default": "",
+            "title": "Music Prompt",
+            "type": "string"
+          },
+          "music_title": {
+            "default": "",
+            "title": "Music Title",
+            "type": "string"
+          },
+          "particles": {
+            "default": "none",
+            "enum": [
+              "none",
+              "flashes",
+              "bokeh",
+              "rain",
+              "champagne",
+              "stars",
+              "fireflies"
+            ],
+            "title": "Particles",
+            "type": "string"
+          }
+        },
+        "title": "ThemeEffectsOut",
         "type": "object"
       },
       "ThemeOut": {
@@ -3314,6 +3751,9 @@
             ],
             "default": "",
             "title": "Body Font"
+          },
+          "effects": {
+            "$ref": "#/components/schemas/ThemeEffectsOut"
           },
           "heading_font": {
             "anyOf": [
@@ -3372,7 +3812,8 @@
             "default": "neon",
             "enum": [
               "neon",
-              "gothic"
+              "gothic",
+              "editorial"
             ],
             "title": "Style",
             "type": "string"
@@ -3838,6 +4279,16 @@
             ],
             "title": "Body Font"
           },
+          "effects": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThemeEffectsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "heading_font": {
             "anyOf": [
               {
@@ -3935,7 +4386,8 @@
               {
                 "enum": [
                   "neon",
-                  "gothic"
+                  "gothic",
+                  "editorial"
                 ],
                 "type": "string"
               },
@@ -6245,6 +6697,48 @@
         ]
       }
     },
+    "/api/public/events/questions": {
+      "post": {
+        "description": "Anonymous visitor question sent from a published site.",
+        "operationId": "submit_question_api_public_events_questions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitQuestionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionSubmittedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Question",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/api/public/events/reports": {
       "post": {
         "description": "«Пожаловаться» on a published site: sent from a page of that site.",
@@ -6317,6 +6811,50 @@
           }
         },
         "summary": "Record View",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/questions": {
+      "get": {
+        "description": "Published Q&A threads for a public card at `host`.",
+        "operationId": "public_questions_api_public_questions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "maxLength": 253,
+              "title": "Host",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicQuestionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Questions",
         "tags": [
           "public"
         ]
@@ -6954,6 +7492,240 @@
         "summary": "Publish Site",
         "tags": [
           "sites"
+        ]
+      }
+    },
+    "/api/sites/{site_id}/questions": {
+      "get": {
+        "operationId": "list_site_questions_api_sites__site_id__questions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "published",
+                    "hidden"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionInboxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Site Questions",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/sites/{site_id}/questions/{question_id}": {
+      "delete": {
+        "operationId": "delete_question_api_sites__site_id__questions__question_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Question",
+        "tags": [
+          "questions"
+        ]
+      },
+      "patch": {
+        "operationId": "update_question_status_api_sites__site_id__questions__question_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionThreadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Question Status",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/sites/{site_id}/questions/{question_id}/reply": {
+      "post": {
+        "operationId": "reply_to_question_api_sites__site_id__questions__question_id__reply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionThreadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reply To Question",
+        "tags": [
+          "questions"
         ]
       }
     },

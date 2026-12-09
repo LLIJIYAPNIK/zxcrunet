@@ -700,6 +700,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/events/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Question
+         * @description Anonymous visitor question sent from a published site.
+         */
+        post: operations["submit_question_api_public_events_questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/events/reports": {
         parameters: {
             query?: never;
@@ -734,6 +754,26 @@ export interface paths {
          * @description Beacon of a published page. Always 204: the page never waits for or reads it.
          */
         post: operations["record_view_api_public_events_views_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Questions
+         * @description Published Q&A threads for a public card at `host`.
+         */
+        get: operations["public_questions_api_public_questions_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -895,6 +935,58 @@ export interface paths {
         put?: never;
         /** Publish Site */
         post: operations["publish_site_api_sites__site_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sites/{site_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Site Questions */
+        get: operations["list_site_questions_api_sites__site_id__questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sites/{site_id}/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Question */
+        delete: operations["delete_question_api_sites__site_id__questions__question_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Question Status */
+        patch: operations["update_question_status_api_sites__site_id__questions__question_id__patch"];
+        trace?: never;
+    };
+    "/api/sites/{site_id}/questions/{question_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply To Question */
+        post: operations["reply_to_question_api_sites__site_id__questions__question_id__reply_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1217,7 +1309,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "hero" | "facts" | "experience" | "projects" | "interests" | "stack" | "contacts" | "resume" | "profile" | "now" | "shelf" | "characters" | "top" | "challenge" | "quotes" | "playlist" | "posts" | "video" | "carousel" | "collage";
+            type: "hero" | "facts" | "experience" | "projects" | "interests" | "stack" | "contacts" | "resume" | "profile" | "now" | "shelf" | "characters" | "top" | "challenge" | "quotes" | "playlist" | "posts" | "video" | "carousel" | "collage" | "moodboard" | "spotlight" | "gallery" | "split" | "marquee_banner" | "showcase" | "panorama" | "ask";
             /**
              * Version
              * @default 1
@@ -1860,12 +1952,88 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** PublicQuestionsOut */
+        PublicQuestionsOut: {
+            /** Items */
+            items: components["schemas"]["QuestionThreadOut"][];
+        };
         /** PublicSeoOut */
         PublicSeoOut: {
             /** Description */
             description: string;
             /** Title */
             title: string;
+        };
+        /** QuestionCountsOut */
+        QuestionCountsOut: {
+            /** Hidden */
+            hidden: number;
+            /** Pending */
+            pending: number;
+            /** Published */
+            published: number;
+        };
+        /** QuestionInboxOut */
+        QuestionInboxOut: {
+            counts: components["schemas"]["QuestionCountsOut"];
+            /** Items */
+            items: components["schemas"]["QuestionThreadOut"][];
+        };
+        /** QuestionReplyOut */
+        QuestionReplyOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Text */
+            text: string;
+        };
+        /** QuestionSubmittedOut */
+        QuestionSubmittedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "published" | "hidden";
+        };
+        /** QuestionThreadOut */
+        QuestionThreadOut: {
+            /** Author */
+            author: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Question */
+            question: string;
+            /** Replies */
+            replies: components["schemas"]["QuestionReplyOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "published" | "hidden";
         };
         /** ReadinessResponse */
         ReadinessResponse: {
@@ -1908,6 +2076,16 @@ export interface components {
             note: string;
             /** Title Id */
             title_id?: string | null;
+        };
+        /** ReplyIn */
+        ReplyIn: {
+            /**
+             * Publish
+             * @default true
+             */
+            publish: boolean;
+            /** Text */
+            text: string;
         };
         /** ReportAcceptedOut */
         ReportAcceptedOut: {
@@ -2175,10 +2353,91 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** StatusIn */
+        StatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "published" | "hidden";
+        };
+        /** SubmitQuestionIn */
+        SubmitQuestionIn: {
+            /**
+             * Author
+             * @default
+             */
+            author: string;
+            /** Host */
+            host: string;
+            /** Question */
+            question: string;
+        };
         /** SuspendSiteIn */
         SuspendSiteIn: {
             /** Reason */
             reason: string;
+        };
+        /** ThemeEffectsIn */
+        ThemeEffectsIn: {
+            /** Cursor Spotlight */
+            cursor_spotlight?: boolean | null;
+            /** Music Accent */
+            music_accent?: string | null;
+            /** Music Artist */
+            music_artist?: string | null;
+            /** Music Audio Id */
+            music_audio_id?: string | null;
+            /** Music Audio Url */
+            music_audio_url?: string | null;
+            /** Music Enabled */
+            music_enabled?: boolean | null;
+            /** Music Prompt */
+            music_prompt?: string | null;
+            /** Music Title */
+            music_title?: string | null;
+            /** Particles */
+            particles?: ("none" | "flashes" | "bokeh" | "rain" | "champagne" | "stars" | "fireflies") | null;
+        };
+        /** ThemeEffectsOut */
+        ThemeEffectsOut: {
+            /**
+             * Cursor Spotlight
+             * @default false
+             */
+            cursor_spotlight: boolean;
+            /** Music Accent */
+            music_accent?: string | null;
+            /**
+             * Music Artist
+             * @default
+             */
+            music_artist: string;
+            /** Music Audio Id */
+            music_audio_id?: string | null;
+            /** Music Audio Url */
+            music_audio_url?: string | null;
+            /**
+             * Music Enabled
+             * @default false
+             */
+            music_enabled: boolean;
+            /**
+             * Music Prompt
+             * @default
+             */
+            music_prompt: string;
+            /**
+             * Music Title
+             * @default
+             */
+            music_title: string;
+            /**
+             * Particles
+             * @default none
+             * @enum {string}
+             */
+            particles: "none" | "flashes" | "bokeh" | "rain" | "champagne" | "stars" | "fireflies";
         };
         /** ThemeOut */
         ThemeOut: {
@@ -2189,6 +2448,7 @@ export interface components {
              * @default
              */
             body_font: ("onest" | "inter" | "manrope" | "golos" | "cormorant" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "jetbrains" | "ibm-plex-mono") | "";
+            effects?: components["schemas"]["ThemeEffectsOut"];
             /**
              * Heading Font
              * @default
@@ -2201,7 +2461,7 @@ export interface components {
              * @default neon
              * @enum {string}
              */
-            style: "neon" | "gothic";
+            style: "neon" | "gothic" | "editorial";
         };
         /** TitleIn */
         TitleIn: {
@@ -2348,6 +2608,7 @@ export interface components {
             accent?: string | null;
             /** Body Font */
             body_font?: ("onest" | "inter" | "manrope" | "golos" | "cormorant" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "jetbrains" | "ibm-plex-mono") | "" | null;
+            effects?: components["schemas"]["ThemeEffectsIn"] | null;
             /** Heading Font */
             heading_font?: ("onest" | "inter" | "manrope" | "golos" | "unbounded" | "russo" | "dela-gothic" | "tektur" | "cormorant" | "playfair" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "yeseva" | "prata" | "ruslan" | "monomakh" | "rubik-glitch" | "rubik-wet-paint" | "caveat" | "marck" | "jetbrains" | "ibm-plex-mono" | "press-start" | "pixelify" | "poiret") | "" | null;
             /** Second */
@@ -2359,7 +2620,7 @@ export interface components {
             /** Slug */
             slug?: string | null;
             /** Style */
-            style?: ("neon" | "gothic") | null;
+            style?: ("neon" | "gothic" | "editorial") | null;
             /** Title */
             title?: string | null;
         };
@@ -3783,6 +4044,39 @@ export interface operations {
             };
         };
     };
+    submit_question_api_public_events_questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitQuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionSubmittedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     submit_report_api_public_events_reports_post: {
         parameters: {
             query?: never;
@@ -3835,6 +4129,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_questions_api_public_questions_get: {
+        parameters: {
+            query: {
+                host: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicQuestionsOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -4278,6 +4603,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_site_questions_api_sites__site_id__questions_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "published" | "hidden") | null;
+            };
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionInboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_question_api_sites__site_id__questions__question_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_question_status_api_sites__site_id__questions__question_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reply_to_question_api_sites__site_id__questions__question_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionThreadOut"];
                 };
             };
             /** @description Validation Error */

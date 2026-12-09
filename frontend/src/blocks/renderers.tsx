@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 
 import { SectionFrame } from "./appearance";
 import { COLLAGE_RENDERERS } from "./collage";
+import { EDITORIAL_RENDERERS } from "./editorial";
 import { MEDIA_RENDERERS } from "./media";
 import { PERSONAL_RENDERERS } from "./personal";
 import { anchorId, isVideo, type AnyBlock, type ContactKind, type SettingsOf } from "./schemas";
@@ -509,10 +510,12 @@ const RENDERERS: { [T in AnyBlock["type"]]: (props: Props<T>) => ReactNode } = {
   ...PERSONAL_RENDERERS,
   ...MEDIA_RENDERERS,
   ...COLLAGE_RENDERERS,
+  ...EDITORIAL_RENDERERS,
 };
 
 /** Renders visible blocks; a block that fails to render never breaks the page. */
 export function Blocks({ blocks, ctx }: { blocks: readonly AnyBlock[]; ctx: RenderContext }) {
+  const fullCtx: RenderContext = { ...ctx, blocks };
   return (
     <>
       {blocks
@@ -521,7 +524,7 @@ export function Blocks({ blocks, ctx }: { blocks: readonly AnyBlock[]; ctx: Rend
           const Render = RENDERERS[block.type] as (props: Props<typeof block.type>) => ReactNode;
           return Render ? (
             <SectionFrame key={block.id} appearance={block.appearance}>
-              <Render id={anchorId(block)} settings={block.settings} ctx={ctx} />
+              <Render id={anchorId(block)} settings={block.settings} ctx={fullCtx} />
             </SectionFrame>
           ) : null;
         })}

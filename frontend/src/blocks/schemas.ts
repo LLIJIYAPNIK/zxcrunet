@@ -647,6 +647,165 @@ export const moodboardSchema = z.object({
   strokes: z.array(moodboardStrokeSchema).max(120).default([]),
 });
 
+// --- editorial, showcase & panorama blocks (mirror of backend) ----------------
+
+export const spotlightSchema = z.object({
+  kicker: short.default(""),
+  title: line.min(1, "Введите заголовок"),
+  subtitle: text.default(""),
+  bg_color: optHex,
+  glow_color: optHex,
+  glow_opacity: z.number().int().min(0).max(80).default(16),
+  marquee_enabled: z.boolean().default(true),
+  marquee_line1: line.default(""),
+  marquee_line2: line.default(""),
+  marquee_color: optHex,
+  marquee_stroke: optHex,
+  marquee_opacity: z.number().int().min(0).max(60).default(14),
+  marquee_speed: z.number().int().min(12).max(90).default(38),
+  press_items: z
+    .array(z.object({ label: short, value: short }))
+    .max(6)
+    .default([]),
+  masthead_left: short.default(""),
+  masthead_right: short.default(""),
+  frame_style: z.enum(FRAME_STYLES).default("clean"),
+  frame_color: optHex,
+  frame_bg: optHex,
+  show_hud: z.boolean().default(true),
+  autograph_text: short.default(""),
+  autograph_image: mediaRefSchema.nullable().default(null),
+  autograph_color: optHex,
+  autograph_glow: z.boolean().default(true),
+  cutout_image: mediaRefSchema.nullable().default(null),
+  cutout_width: z.number().int().min(80).max(360).default(180),
+  thumbs: z
+    .array(
+      z.object({
+        media: mediaRefSchema,
+        tag: short.default(""),
+        badge: short.default(""),
+      }),
+    )
+    .max(8)
+    .default([]),
+});
+
+export const galleryItemSchema = z.object({
+  media: mediaRefSchema,
+  caption: short.default(""),
+  alt: short.default(""),
+  frame_style: z.enum(FRAME_STYLES).nullable().default(null),
+  frame_color: optHex,
+  frame_bg: optHex,
+  shape: z.enum(MEDIA_SHAPES).nullable().default(null),
+  fastener: z.enum(FASTENERS).nullable().default(null),
+  fastener_color: optHex,
+  rotation: z.number().int().min(-15).max(15).nullable().default(null),
+});
+
+export const gallerySchema = z.object({
+  label: short.default(""),
+  title: line.default(""),
+  lead: text.default(""),
+  columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).default(3),
+  aspect: z.enum(CARD_ASPECTS).default("3:4"),
+  frame_style: z.enum(FRAME_STYLES).default("polaroid"),
+  frame_color: optHex,
+  frame_bg: optHex,
+  frame_width: z.number().int().min(1).max(12).default(2),
+  shape: z.enum(MEDIA_SHAPES).default("rect"),
+  fastener: z.enum(FASTENERS).default("none"),
+  fastener_color: optHex,
+  caption_color: optHex,
+  show_captions: z.boolean().default(true),
+  show_hud: z.boolean().default(false),
+  tilt: z.boolean().default(false),
+  lightbox: z.boolean().default(true),
+  items: z.array(galleryItemSchema).max(24).default([]),
+});
+
+export const splitSchema = z.object({
+  layout: z.enum(["image-right", "image-left"]).default("image-right"),
+  kicker: short.default(""),
+  title: line.min(1, "Введите заголовок"),
+  body: text.default(""),
+  button: linkSchema.nullable().default(null),
+  media: mediaRefSchema.nullable().default(null),
+  aspect: z.enum(CARD_ASPECTS).default("4:5"),
+  frame_style: z.enum(FRAME_STYLES).default("clean"),
+  frame_color: optHex,
+  frame_bg: optHex,
+  frame_width: z.number().int().min(1).max(12).default(2),
+  shape: z.enum(MEDIA_SHAPES).default("rect"),
+  fastener: z.enum(FASTENERS).default("none"),
+  fastener_color: optHex,
+  show_hud: z.boolean().default(true),
+  hud_left: short.default("REC · STORY"),
+  hud_right: short.default("35MM"),
+  accent_color: optHex,
+});
+
+export const marqueeBannerSchema = z.object({
+  kicker: short.default(""),
+  title: line.min(1, "Введите заголовок"),
+  sub: line.default(""),
+  button: linkSchema.nullable().default(null),
+  align: z.enum(["left", "center", "right"]).default("center"),
+  marquee_enabled: z.boolean().default(true),
+  marquee_line1: line.default(""),
+  marquee_line2: line.default(""),
+  marquee_color: optHex,
+  marquee_stroke: optHex,
+  marquee_opacity: z.number().int().min(0).max(60).default(18),
+  marquee_speed: z.number().int().min(12).max(90).default(36),
+  accent_color: optHex,
+  bg_color: optHex,
+});
+
+export const showcaseStandSchema = z.object({
+  id: boardId,
+  title: line.min(1, "Введите название"),
+  kicker: short.default(""),
+  badge: short.default(""),
+  meta: short.default(""),
+  cta: short.default("Открыть"),
+  accent_color: hex.default("#ffe2e3"),
+  poster: mediaRefSchema.nullable().default(null),
+  frame_style: z.enum(FRAME_STYLES).default("clean"),
+  link: linkSchema.nullable().default(null),
+  board_block_id: z.string().max(64).default(""),
+});
+
+export const showcaseSchema = z.object({
+  kicker: short.default(""),
+  title: line.default(""),
+  style: z.enum(SHOWCASE_STYLES).default("carpet"),
+  runner_color: hex.default("#c81422"),
+  show_runner: z.boolean().default(true),
+  show_ropes: z.boolean().default(true),
+  flashes: z.boolean().default(true),
+  stands: z.array(showcaseStandSchema).max(12).default([]),
+});
+
+export const panoramaSchema = z.object({
+  panorama: mediaRefSchema.nullable().default(null),
+  vehicle: mediaRefSchema.nullable().default(null),
+  scroll_height: z.number().int().min(180).max(460).default(280),
+  edge_fades: z.boolean().default(true),
+  show_billboard: z.boolean().default(true),
+  billboard_text: short.default("Let's Start"),
+  billboard_cta: short.default(""),
+  billboard_href: linkSchema.shape.url.nullable().default(null),
+  billboard_color: hex.default("#ffe678"),
+  billboard_bg: hex.default("#1a1412"),
+  billboard_bulbs: z.boolean().default(true),
+  show_hud: z.boolean().default(true),
+  hud_start: short.default("START"),
+  hud_end: short.default("FINISH"),
+  theme_tint: hex.default("#0b0812"),
+});
+
 export const SCHEMAS = {
   hero: heroSchema,
   facts: factsSchema,
@@ -669,6 +828,12 @@ export const SCHEMAS = {
   carousel: carouselSchema,
   collage: collageSchema,
   moodboard: moodboardSchema,
+  spotlight: spotlightSchema,
+  gallery: gallerySchema,
+  split: splitSchema,
+  marquee_banner: marqueeBannerSchema,
+  showcase: showcaseSchema,
+  panorama: panoramaSchema,
 } as const;
 
 export type BlockType = keyof typeof SCHEMAS;
@@ -908,6 +1073,64 @@ export const META: { [T in BlockType]: BlockMeta & { type: T } } = {
       s.items.length ? plural(s.items.length, "элемент", "элемента", "элементов") : "пустая доска",
     navLabel: (s: SettingsOf<"moodboard">) => s.title || null,
   },
+  spotlight: {
+    type: "spotlight",
+    title: "Обложка (Spotlight)",
+    description:
+      "Журнальная обложка с бегущей строкой на фоне, переключаемыми миниатюрами, вырезкой и автографом.",
+    icon: "eye",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"spotlight">) => s.title || "обложка",
+    navLabel: (s: SettingsOf<"spotlight">) => s.kicker || "Обложка",
+  },
+  gallery: {
+    type: "gallery",
+    title: "Галерея фотокарточек",
+    description:
+      "Сетка 2–4 колонки с выбором рамок (полароид, 35mm, бархат, золото, хром), форм, цветов и лайтбоксом.",
+    icon: "grid",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"gallery">) =>
+      s.items.length ? plural(s.items.length, "кадр", "кадра", "кадров") : "пустая галерея",
+    navLabel: (s: SettingsOf<"gallery">) => s.title || null,
+  },
+  split: {
+    type: "split",
+    title: "Фото + Текст",
+    description: "Двухколоночный редакционный блок: кадр в настраиваемой рамке с HUD и текст с кнопкой.",
+    icon: "layers",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"split">) => s.title || "фото и текст",
+    navLabel: (s: SettingsOf<"split">) => s.kicker || null,
+  },
+  marquee_banner: {
+    type: "marquee_banner",
+    title: "Баннер + Бегущая строка",
+    description: "Крупная цитата или акцентный анонс на фоне анимированной двойной бегущей строки.",
+    icon: "quote",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"marquee_banner">) => s.title || "баннер",
+  },
+  showcase: {
+    type: "showcase",
+    title: "Витрина / Дорожка",
+    description:
+      "Стенды с веером превью на ковровой дорожке любого цвета — открывают ссылки или доски-мудборды.",
+    icon: "trophy",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"showcase">) =>
+      s.stands.length ? plural(s.stands.length, "стенд", "стенда", "стендов") : "пустая витрина",
+    navLabel: (s: SettingsOf<"showcase">) => s.title || "Витрина",
+  },
+  panorama: {
+    type: "panorama",
+    title: "Скролл-панорама",
+    description:
+      "Горизонтальная поездка при прокрутке: панорама, движущийся объект и светящийся билборд с лампочками.",
+    icon: "play",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"panorama">) => s.billboard_text || "панорама",
+  },
 };
 
 export const KIND_TITLES: Record<(typeof TITLE_KINDS)[number], string> = {
@@ -1021,6 +1244,60 @@ export function defaultSettings<T extends BlockType>(type: T, siteTitle: string)
           rot: 6,
         }),
       ],
+    }),
+    spotlight: spotlightSchema.parse({
+      kicker: "special issue",
+      title: "All eyes *on you*",
+      subtitle: "Журнальная обложка с переключаемыми кадрами, вырезкой и автографом.",
+      marquee_line1: "SPECIAL EDITION *· ARCHIVE ·* MIDNIGHT STORY *·*",
+      marquee_line2: "*MAIN CHARACTER ·* PORTFOLIO *· SELECTED WORKS ·*",
+      press_items: [
+        { label: "ISSUE", value: "NIGHT EDITION" },
+        { label: "FILM", value: "35MM · ISO 1600" },
+      ],
+      masthead_left: `${(siteTitle || "ZXCRUNET").toUpperCase()} · ISSUE`,
+      masthead_right: "01",
+      autograph_text: siteTitle || "signature",
+    }),
+    gallery: gallerySchema.parse({
+      label: "Contact sheet",
+      title: "Избранные кадры",
+      frame_style: "polaroid",
+      tilt: true,
+    }),
+    split: splitSchema.parse({
+      kicker: "chapter note",
+      title: "Между *кадрами*",
+      body: "Двухколоночный блок с настраиваемой фоторамкой, видоискателем камеры и кнопкой.",
+      button: { label: "Подробнее", url: "#contacts" },
+    }),
+    marquee_banner: marqueeBannerSchema.parse({
+      kicker: "editorial quote",
+      title: "Стиль — это способ сказать, *кто ты*, без единого слова.",
+      sub: "ARCHIVE EDITION",
+      marquee_line1: "AFTER DARK *· LIMITED EDITION ·* MIDNIGHT ARCHIVE *·*",
+      marquee_line2: "*NEW CHAPTER ·* SELECTED STORY *· ALL EYES ·*",
+    }),
+    showcase: showcaseSchema.parse({
+      kicker: "featured worlds",
+      title: "Витрина *проектов*",
+      stands: [
+        {
+          id: "st1",
+          title: "Первый *стенд*",
+          kicker: "silver strobe",
+          badge: "COLLECTION",
+          meta: "archive · frames",
+          cta: "Открыть",
+          accent_color: "#ffe2e3",
+        },
+      ],
+    }),
+    panorama: panoramaSchema.parse({
+      billboard_text: "Let's Start",
+      billboard_cta: "Вперёд",
+      hud_start: "START",
+      hud_end: "DESTINATION",
     }),
   };
   return defaults[type] as SettingsOf<T>;

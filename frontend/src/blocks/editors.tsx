@@ -10,6 +10,7 @@ import { ru } from "@/i18n/ru";
 import { favoriteCharacters, initials } from "@/lib/catalog/catalog";
 
 import { useCatalog } from "./catalog-context";
+import { EDITORIAL_EDITORS } from "./editorial-editors";
 import { CarouselEditor, VideoEditor } from "./media-editors";
 
 import {
@@ -872,4 +873,5 @@ export const EDITORS: { [T in AnyBlock["type"]]: (props: EditorProps<T>) => Reac
   carousel: CarouselEditor,
   collage: CollageEditor,
   moodboard: MoodboardEditor,
+  ...EDITORIAL_EDITORS,
 };

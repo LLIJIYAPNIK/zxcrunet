@@ -424,3 +424,195 @@ def test_hero_layouts() -> None:
     assert full["settings"]["dim"] == 45
     with pytest.raises(InvalidBlockError):
         validate_blocks([block("hero", {**HERO, "media": [PICTURE] * 7})])
+
+
+def test_collage_tile_styled_frames_shapes_and_fasteners() -> None:
+    [collage] = validate_blocks(
+        [
+            block(
+                "collage",
+                {
+                    "tiles": [
+                        tile(
+                            "p1",
+                            "image",
+                            media=PICTURE,
+                            frame_style="polaroid-color",
+                            frame_color="#FFE2E3",
+                            frame_bg="#14131A",
+                            frame_width=4,
+                            shape="arch",
+                            fastener="pin-gold",
+                            fastener_color="#E7C882",
+                            caption="Ночной кадр",
+                            caption_color="#FFFFFF",
+                            rotation=-6,
+                        ),
+                        tile(
+                            "a1",
+                            "audio",
+                            audio_title="Track",
+                            audio_skin="cassette",
+                            audio_color="#FFE2E3",
+                            audio_background="#1A161E",
+                        ),
+                    ]
+                },
+            )
+        ]
+    )
+    img_tile, audio_tile = collage["settings"]["tiles"]
+    assert img_tile["frame_style"] == "polaroid-color"
+    assert img_tile["frame_color"] == "#ffe2e3"
+    assert img_tile["shape"] == "arch"
+    assert img_tile["fastener"] == "pin-gold"
+    assert img_tile["rotation"] == -6
+    assert audio_tile["audio_skin"] == "cassette"
+
+
+def test_new_studio_blocks_validate_for_both_site_kinds() -> None:
+    audio_file = {"id": "0195f3a0-0000-7000-8000-000000000003", "url": "/media/2026/11/a.mp3"}
+    studio_blocks = [
+        block(
+            "moodboard",
+            {
+                "title": "Мудборд",
+                "surface": "cork",
+                "particles": "flashes",
+                "items": [
+                    {
+                        "id": "p1",
+                        "kind": "photo",
+                        "media": PICTURE,
+                        "frame_style": "film-35mm",
+                        "shape": "rounded",
+                        "fastener": "tape-rose",
+                        "rot": -4.5,
+                    },
+                    {
+                        "id": "n1",
+                        "kind": "note",
+                        "text": "Идея дня",
+                        "note_tone": "custom",
+                        "note_bg": "#ffe2e3",
+                        "note_color": "#141016",
+                    },
+                    {
+                        "id": "a1",
+                        "kind": "audio",
+                        "audio_file": audio_file,
+                        "audio_title": "Midnight",
+                        "audio_skin": "vinyl",
+                    },
+                    {
+                        "id": "d1",
+                        "kind": "decor",
+                        "decor_kind": "prop-vinyl",
+                        "decor_color": "#ebc1c2",
+                    },
+                ],
+                "frames": [{"id": "f1", "title": "Zone A", "material": "velvet"}],
+                "strings": [{"id": "s1", "x1": 10, "y1": 10, "x2": 200, "y2": 180}],
+                "garlands": [{"id": "g1", "x1": 0, "y1": 20, "x2": 800, "y2": 20}],
+                "strokes": [{"id": "k1", "points": [[10, 10], [40, 50], [90, 30]]}],
+            },
+        ),
+        block(
+            "spotlight",
+            {
+                "title": "All eyes *on you*",
+                "kicker": "cover story",
+                "press_items": [{"label": "ISSUE", "value": "NIGHT"}],
+                "thumbs": [{"media": PICTURE, "tag": "mirror flash"}],
+                "cutout_image": PICTURE,
+            },
+        ),
+        block(
+            "gallery",
+            {
+                "title": "Кадры",
+                "columns": 3,
+                "frame_style": "gilded",
+                "items": [{"media": PICTURE, "caption": "Кадр 1", "frame_style": "vhs-crt"}],
+            },
+        ),
+        block(
+            "split",
+            {
+                "layout": "image-left",
+                "title": "Between *frames*",
+                "media": PICTURE,
+                "frame_style": "acrylic-glass",
+            },
+        ),
+        block(
+            "marquee_banner",
+            {"title": "Стиль говорит сам за себя", "marquee_line1": "ARCHIVE · NIGHT"},
+        ),
+        block(
+            "showcase",
+            {
+                "title": "Red *carpet*",
+                "runner_color": "#c81422",
+                "stands": [{"id": "s1", "title": "Mirror & *Flash*", "poster": PICTURE}],
+            },
+        ),
+        block(
+            "panorama",
+            {
+                "panorama": PICTURE,
+                "billboard_text": "Let's Start",
+                "billboard_href": "#showcase",
+            },
+        ),
+        block(
+            "ask",
+            {
+                "title": "Ask *anything*",
+                "phone_theme": "rose-gold",
+                "polaroid_media": PICTURE,
+                "prompts": ["Что в плейлисте?"],
+            },
+        ),
+    ]
+
+    for kind in ("business", "personal"):
+        validated = validate_blocks(studio_blocks, kind)
+        assert len(validated) == len(studio_blocks)
+        assert media_ids(validated) == {UUID(PICTURE["id"]), UUID(audio_file["id"])}
+
+
+def test_new_blocks_reject_unsafe_urls_and_invalid_frames() -> None:
+    with pytest.raises(InvalidBlockError):
+        validate_blocks([block("panorama", {"billboard_href": "javascript:alert(1)"})])
+    with pytest.raises(InvalidBlockError):
+        validate_blocks([block("gallery", {"frame_style": "unknown-frame"})])
+    with pytest.raises(InvalidBlockError):
+        validate_blocks([block("moodboard", {"items": [{"id": "a", "kind": "photo", "w": 10}]})])
+
+
+def test_editorial_style_and_theme_effects() -> None:
+    from zxcrunet.sites.domain.errors import InvalidThemeError  # noqa: PLC0415
+    from zxcrunet.sites.domain.site import SiteStyle, Theme, ThemeEffects  # noqa: PLC0415
+
+    theme = Theme().with_look(SiteStyle.EDITORIAL, "cormorant", "inter")
+    effects = ThemeEffects.parse(
+        {
+            "particles": "flashes",
+            "cursor_spotlight": True,
+            "music_enabled": True,
+            "music_title": "Midnight Velvet",
+            "music_audio_url": "/media/2026/11/song.mp3",
+            "music_accent": "#FFE2E3",
+        }
+    )
+    theme = theme.with_effects(effects)
+    data = theme.as_dict()
+    assert data["style"] == "editorial"
+    assert data["effects"]["particles"] == "flashes"
+    assert data["effects"]["music_accent"] == "#ffe2e3"
+
+    with pytest.raises(InvalidThemeError):
+        ThemeEffects.parse({"particles": "fireworks"})
+    with pytest.raises(InvalidThemeError):
+        ThemeEffects.parse({"music_audio_url": "https://evil.example/a.mp3"})

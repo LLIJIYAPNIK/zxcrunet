@@ -43,6 +43,13 @@ class SiteStyle(StrEnum):
 
     NEON = "neon"
     GOTHIC = "gothic"
+    EDITORIAL = "editorial"
+
+
+PARTICLE_MODES: frozenset[str] = frozenset(
+    {"none", "flashes", "bokeh", "rain", "champagne", "stars", "fireflies"}
+)
+LOCAL_AUDIO_RE = re.compile(r"^/media/[A-Za-z0-9/_.-]+\.(?:mp3|wav|ogg|flac|m4a)$")
 
 
 #: Curated fonts with Cyrillic, served by the frontend (mirror: `frontend/src/lib/theme/fonts.ts`).
@@ -101,6 +108,71 @@ class Slug:
 
 
 @dataclass(frozen=True, slots=True)
+class ThemeEffects:
+    """Site-wide atmospheric particles, cursor spotlight and floating music player."""
+
+    particles: str = "none"
+    cursor_spotlight: bool = False
+    music_enabled: bool = False
+    music_prompt: str = ""
+    music_title: str = ""
+    music_artist: str = ""
+    music_audio_id: str | None = None
+    music_audio_url: str | None = None
+    music_accent: str | None = None
+
+    @classmethod
+    def parse(cls, raw: dict[str, Any] | None) -> "ThemeEffects":
+        if not raw:
+            return cls()
+        particles = str(raw.get("particles") or "none").strip().lower()
+        if particles not in PARTICLE_MODES:
+            raise InvalidThemeError("Unknown particle mode", {"field": "particles"})
+        accent = raw.get("music_accent")
+        clean_accent: str | None = None
+        if accent:
+            lowered = str(accent).strip().lower()
+            if not HEX_RE.fullmatch(lowered):
+                raise InvalidThemeError("Colours must be #rrggbb", {"field": "music_accent"})
+            clean_accent = lowered
+        audio_url_raw = raw.get("music_audio_url")
+        audio_id_raw = raw.get("music_audio_id")
+        clean_audio_url: str | None = None
+        clean_audio_id: str | None = None
+        if audio_url_raw:
+            url_str = str(audio_url_raw).strip()
+            if not LOCAL_AUDIO_RE.fullmatch(url_str):
+                raise InvalidThemeError("Invalid audio path", {"field": "music_audio_url"})
+            clean_audio_url = url_str
+            if audio_id_raw:
+                clean_audio_id = str(audio_id_raw).strip()[:64]
+        return cls(
+            particles=particles,
+            cursor_spotlight=bool(raw.get("cursor_spotlight", False)),
+            music_enabled=bool(raw.get("music_enabled", False)),
+            music_prompt=" ".join(str(raw.get("music_prompt") or "").split())[:80],
+            music_title=" ".join(str(raw.get("music_title") or "").split())[:80],
+            music_artist=" ".join(str(raw.get("music_artist") or "").split())[:80],
+            music_audio_id=clean_audio_id,
+            music_audio_url=clean_audio_url,
+            music_accent=clean_accent,
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "particles": self.particles,
+            "cursor_spotlight": self.cursor_spotlight,
+            "music_enabled": self.music_enabled,
+            "music_prompt": self.music_prompt,
+            "music_title": self.music_title,
+            "music_artist": self.music_artist,
+            "music_audio_id": self.music_audio_id,
+            "music_audio_url": self.music_audio_url,
+            "music_accent": self.music_accent,
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class Theme:
     accent: str = DEFAULT_ACCENT
     second: str | None = DEFAULT_SECOND
@@ -108,6 +180,7 @@ class Theme:
     #: Empty: the style's own fonts.
     heading_font: str = ""
     body_font: str = ""
+    effects: ThemeEffects = field(default_factory=ThemeEffects)
 
     @classmethod
     def parse(cls, accent: str, second: str | None) -> "Theme":
@@ -124,14 +197,20 @@ class Theme:
         check_fonts(heading_font, body_font)
         return replace(self, style=style, heading_font=heading_font, body_font=body_font)
 
+    def with_effects(self, effects: ThemeEffects) -> "Theme":
+        return replace(self, effects=effects)
+
     def as_dict(self) -> dict[str, Any]:
-        return {
+        data: dict[str, Any] = {
             "accent": self.accent,
             "second": self.second,
             "style": self.style.value,
             "heading_font": self.heading_font,
             "body_font": self.body_font,
         }
+        if self.effects != ThemeEffects():
+            data["effects"] = self.effects.as_dict()
+        return data
 
 
 def _clean_title(raw: str, limit: int, *, allow_empty: bool = False) -> str:

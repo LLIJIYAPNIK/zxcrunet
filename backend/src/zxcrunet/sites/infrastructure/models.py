@@ -23,6 +23,7 @@ class SiteModel(Base):
     theme_style: Mapped[str] = mapped_column(String(16), server_default="neon")
     theme_heading_font: Mapped[str] = mapped_column(String(32), server_default="")
     theme_body_font: Mapped[str] = mapped_column(String(32), server_default="")
+    theme_effects: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     status: Mapped[str] = mapped_column(String(16))
     seo_title: Mapped[str] = mapped_column(String(70))
     seo_description: Mapped[str] = mapped_column(String(200))

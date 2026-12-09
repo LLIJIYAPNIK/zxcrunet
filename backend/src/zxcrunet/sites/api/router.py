@@ -117,7 +117,10 @@ async def update_site(
     config: FromDishka[SitesConfig],
 ) -> SiteOut:
     actor = await _actor(request, get_current, settings)
-    site = await use_case(actor, site_id, SiteChanges(**body.model_dump()))
+    payload = body.model_dump()
+    if body.effects is not None:
+        payload["effects"] = body.effects.model_dump(exclude_unset=True)
+    site = await use_case(actor, site_id, SiteChanges(**payload))
     return SiteOut.of(site, config.host_for(site.slug))
 
 

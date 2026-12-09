@@ -19,6 +19,7 @@ from zxcrunet.sites.domain.site import (
     SiteStyle,
     Slug,
     Theme,
+    ThemeEffects,
 )
 from zxcrunet.sites.infrastructure.models import PageModel, ReservedSlugModel, SiteModel
 
@@ -36,6 +37,7 @@ def _to_domain(row: SiteModel) -> Site:
             style=SiteStyle(row.theme_style),
             heading_font=row.theme_heading_font,
             body_font=row.theme_body_font,
+            effects=ThemeEffects.parse(row.theme_effects),
         ),
         status=SiteStatus(row.status),
         seo_title=row.seo_title,
@@ -68,6 +70,9 @@ def _apply(row: SiteModel, site: Site) -> None:
     row.theme_style = site.theme.style.value
     row.theme_heading_font = site.theme.heading_font
     row.theme_body_font = site.theme.body_font
+    row.theme_effects = (
+        site.theme.effects.as_dict() if site.theme.effects != ThemeEffects() else None
+    )
     row.status = site.status.value
     row.seo_title = site.seo_title
     row.seo_description = site.seo_description

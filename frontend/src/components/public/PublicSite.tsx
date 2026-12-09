@@ -4,6 +4,7 @@ import { CWRAP, Blocks } from "@/blocks/renderers";
 import { TitlePage } from "@/components/catalog/TitlePage";
 import { META, anchorId, type AnyBlock } from "@/blocks/schemas";
 import { MadeWith } from "@/components/brand/MadeWith";
+import { SiteEffectsOverlay } from "@/components/public/SiteEffectsOverlay";
 import { ReportButton, ViewBeacon } from "@/components/public/SiteEvents";
 import { SiteScope } from "@/components/public/SiteScope";
 import { SERVICE_DOMAIN } from "@/config/site";
@@ -23,6 +24,7 @@ type PublicPage = Schemas["PublicPageOut"];
 
 type PublicSiteProps = {
   slug: string;
+  host?: string;
   content: Content;
   page: PublicPage;
   /** The owner's shelves and posts (personal sites). */
@@ -71,6 +73,7 @@ function titleNav(content: Content, title: Title): NavItem[] {
 /** A published card: address bar, navigation, blocks, «Сделано на zxcrunet». */
 export function PublicSite({
   slug,
+  host,
   content,
   page,
   catalog = EMPTY_CATALOG,
@@ -154,12 +157,17 @@ export function PublicSite({
         ) : (
           <Blocks
             blocks={visible}
-            ctx={{ address, siteTitle: content.title, catalog: index, preview }}
+            ctx={{ address, host, siteTitle: content.title, catalog: index, preview, live }}
           />
         )}
       </main>
 
       {live && <ViewBeacon />}
+      <SiteEffectsOverlay
+        effects={content.theme.effects}
+        accent={content.theme.accent}
+        preview={preview}
+      />
       <footer className="border-t border-line">
         <div
           className={cn(

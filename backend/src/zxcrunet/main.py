@@ -28,6 +28,9 @@ from zxcrunet.moderation.api.router import router as moderation_router
 from zxcrunet.moderation.di import ModerationProvider
 from zxcrunet.plans.api.admin import router as plans_admin_router
 from zxcrunet.plans.di import PlansProvider
+from zxcrunet.questions.api.router import public_router as questions_public_router
+from zxcrunet.questions.api.router import router as questions_router
+from zxcrunet.questions.di import QuestionsProvider
 from zxcrunet.shared.api.errors import register_error_handlers
 from zxcrunet.shared.api.origin import OriginCheckMiddleware
 from zxcrunet.shared.config import Settings
@@ -57,6 +60,7 @@ def app_providers() -> list[Provider]:
         DomainsProvider(),
         ModerationProvider(),
         AnalyticsProvider(),
+        QuestionsProvider(),
     ]
 
 
@@ -101,6 +105,8 @@ def create_app(
     app.include_router(domains_internal_router)
     app.include_router(moderation_public_router)
     app.include_router(analytics_public_router)
+    app.include_router(questions_router)
+    app.include_router(questions_public_router)
     # The admin panel (owner only).
     app.include_router(analytics_router)
     app.include_router(users_admin_router)

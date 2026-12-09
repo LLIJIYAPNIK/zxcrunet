@@ -6,9 +6,54 @@
 import { z } from "zod";
 
 import type { IconName } from "@/components/ui/Icon";
+import { PARTICLE_MODES } from "@/components/public/AtmosphereLayer";
+import { DECOR_KINDS } from "@/components/public/DecorArt";
+import { FASTENERS, FRAME_STYLES, MEDIA_SHAPES } from "@/components/public/PhotoFrame";
 import { EMBED_PROVIDERS, PROVIDER_NAMES } from "@/lib/embed";
 import { BODY_FONT_IDS, FONT_IDS } from "@/lib/theme/fonts";
 import { PATTERNS } from "@/lib/theme/patterns";
+
+export { DECOR_KINDS, FASTENERS, FRAME_STYLES, MEDIA_SHAPES, PARTICLE_MODES };
+
+export const AUDIO_SKINS = ["default", "vinyl", "apple-glass", "scarlet", "cassette"] as const;
+export type AudioSkin = (typeof AUDIO_SKINS)[number];
+
+export const BOARD_SURFACES = [
+  "dark-dots",
+  "light-dots",
+  "paper-warm",
+  "cork",
+  "chalkboard",
+  "glass",
+  "whiteboard",
+  "wiregrid",
+  "velvet",
+  "scrapbook",
+  "darkroom-35mm",
+  "vogue-editorial",
+  "cyber-noir",
+] as const;
+export type BoardSurface = (typeof BOARD_SURFACES)[number];
+
+export const GRID_STYLES = ["dots", "lines", "none"] as const;
+export const NOTE_TONES = ["cream", "rose", "amber", "sage", "lavender", "dark", "custom"] as const;
+export type NoteTone = (typeof NOTE_TONES)[number];
+export const GARLAND_STYLES = ["edison", "g40", "fairy", "rose", "neon"] as const;
+export const STRING_STYLES = ["string", "dashed", "arrow"] as const;
+export const STROKE_TOOLS = ["chalk", "pen", "marker"] as const;
+export const STROKE_LAYERS = ["under", "over"] as const;
+export const SHOWCASE_STYLES = ["carpet", "gallery", "neon-runway"] as const;
+export const PHONE_THEMES = [
+  "obsidian",
+  "titanium",
+  "rose-gold",
+  "silver",
+  "midnight",
+  "cream",
+] as const;
+export type PhoneTheme = (typeof PHONE_THEMES)[number];
+export const CARD_ASPECTS = ["3:4", "4:5", "1:1", "4:3", "16:9", "9:16"] as const;
+export type CardAspect = (typeof CARD_ASPECTS)[number];
 
 const SAFE_URL = /^(https?:\/\/|mailto:|tel:|tg:\/\/|#)[^\s<>"']*$/i;
 
@@ -341,6 +386,7 @@ export const tileSchema = z
     audio_artist: short.default(""),
     audio_animation: z.enum(["none", "equalizer", "vinyl"]).default("equalizer"),
     audio_progress: z.enum(["line", "wave", "segments"]).default("line"),
+    audio_skin: z.enum(AUDIO_SKINS).default("default"),
     audio_color: z
       .string()
       .regex(/^#[0-9a-fA-F]{6}$/)
@@ -365,6 +411,40 @@ export const tileSchema = z
     fill: z.enum(["none", "surface", "accent"]).default("none"),
     fit: z.enum(["cover", "contain"]).default("cover"),
     rounded: z.boolean().default(true),
+    frame_style: z.enum(FRAME_STYLES).nullable().default(null),
+    frame_color: z
+      .string()
+      .trim()
+      .regex(/^#[0-9a-fA-F]{6}$/, "Цвет в формате #rrggbb")
+      .transform((v) => v.toLowerCase())
+      .nullable()
+      .default(null),
+    frame_bg: z
+      .string()
+      .trim()
+      .regex(/^#[0-9a-fA-F]{6}$/, "Цвет в формате #rrggbb")
+      .transform((v) => v.toLowerCase())
+      .nullable()
+      .default(null),
+    frame_width: z.number().int().min(1).max(12).default(2),
+    shape: z.enum(MEDIA_SHAPES).default("rect"),
+    fastener: z.enum(FASTENERS).default("none"),
+    fastener_color: z
+      .string()
+      .trim()
+      .regex(/^#[0-9a-fA-F]{6}$/, "Цвет в формате #rrggbb")
+      .transform((v) => v.toLowerCase())
+      .nullable()
+      .default(null),
+    caption: short.default(""),
+    caption_color: z
+      .string()
+      .trim()
+      .regex(/^#[0-9a-fA-F]{6}$/, "Цвет в формате #rrggbb")
+      .transform((v) => v.toLowerCase())
+      .nullable()
+      .default(null),
+    rotation: z.number().int().min(-45).max(45).default(0),
     alt: short.default(""),
     desktop: placeSchema,
     phone: placeSchema.nullable().default(null),
@@ -448,6 +528,316 @@ export const appearanceSchema = z.object({
 export type Appearance = z.output<typeof appearanceSchema>;
 export const DEFAULT_APPEARANCE: Appearance = appearanceSchema.parse({});
 
+// --- moodboard: free-form interactive canvas (mirror of backend MoodboardSettings) ---
+
+const boardId = z.string().regex(/^[a-z0-9_-]{1,24}$/);
+const optHex = hex.nullable().default(null);
+
+export const moodboardItemSchema = z.object({
+  id: boardId,
+  kind: z.enum(["photo", "video", "note", "text", "audio", "decor"]),
+  x: z.number().min(-4000).max(8000).default(80),
+  y: z.number().min(-4000).max(8000).default(80),
+  w: z.number().min(48).max(1200).default(240),
+  rot: z.number().min(-180).max(180).default(0),
+  z: z.number().int().min(0).max(200).default(2),
+  media: mediaRefSchema.nullable().default(null),
+  aspect: z.enum(CARD_ASPECTS).default("3:4"),
+  frame_style: z.enum(FRAME_STYLES).default("polaroid"),
+  frame_color: optHex,
+  frame_bg: optHex,
+  frame_width: z.number().int().min(1).max(12).default(2),
+  shape: z.enum(MEDIA_SHAPES).default("rect"),
+  fastener: z.enum(FASTENERS).default("tape-top"),
+  fastener_color: optHex,
+  caption: short.default(""),
+  caption_color: optHex,
+  muted: z.boolean().default(true),
+  text: text.default(""),
+  note_tone: z.enum(NOTE_TONES).default("rose"),
+  note_bg: optHex,
+  note_color: optHex,
+  text_font: z.enum(FONT_IDS).nullable().default(null),
+  text_size: z.number().int().min(10).max(120).default(24),
+  text_color: optHex,
+  align: z.enum(["left", "center", "right"]).default("left"),
+  audio_file: mediaRefSchema.nullable().default(null),
+  audio_url: z
+    .string()
+    .trim()
+    .max(500)
+    .regex(/^https?:\/\/[^\s<>"']+$/i)
+    .nullable()
+    .default(null),
+  audio_title: short.default(""),
+  audio_artist: short.default(""),
+  audio_skin: z.enum(AUDIO_SKINS).default("vinyl"),
+  audio_color: optHex,
+  audio_background: optHex,
+  decor_kind: z.enum(DECOR_KINDS).default("sticker-sparkles"),
+  decor_color: optHex,
+  flip_x: z.boolean().default(false),
+});
+
+export const moodboardFrameSchema = z.object({
+  id: boardId,
+  title: short.default("Zone"),
+  x: z.number().min(-4000).max(8000).default(40),
+  y: z.number().min(-4000).max(8000).default(40),
+  w: z.number().min(160).max(3000).default(520),
+  h: z.number().min(120).max(3000).default(380),
+  material: z
+    .enum(["dark", "cork", "chalkboard", "glass", "whiteboard", "wiregrid", "velvet"])
+    .default("cork"),
+  color: optHex,
+});
+
+export const moodboardStringSchema = z.object({
+  id: boardId,
+  x1: z.number().min(-4000).max(8000),
+  y1: z.number().min(-4000).max(8000),
+  x2: z.number().min(-4000).max(8000),
+  y2: z.number().min(-4000).max(8000),
+  color: hex.default("#e63946"),
+  sag: z.number().min(0).max(240).default(32),
+  style: z.enum(STRING_STYLES).default("string"),
+});
+
+export const moodboardGarlandSchema = z.object({
+  id: boardId,
+  x1: z.number().min(-4000).max(8000),
+  y1: z.number().min(-4000).max(8000),
+  x2: z.number().min(-4000).max(8000),
+  y2: z.number().min(-4000).max(8000),
+  sag: z.number().min(0).max(260).default(64),
+  style: z.enum(GARLAND_STYLES).default("edison"),
+  color: optHex,
+  brightness: z.number().int().min(20).max(150).default(100),
+  flicker: z.boolean().default(true),
+});
+
+export const moodboardStrokeSchema = z.object({
+  id: boardId,
+  layer: z.enum(STROKE_LAYERS).default("over"),
+  tool: z.enum(STROKE_TOOLS).default("chalk"),
+  color: hex.default("#ffe2e3"),
+  width: z.number().int().min(1).max(36).default(5),
+  glow: z.number().int().min(0).max(32).default(10),
+  points: z
+    .array(z.tuple([z.number(), z.number()]))
+    .min(2)
+    .max(250),
+});
+
+export const moodboardSchema = z.object({
+  label: short.default(""),
+  title: line.default(""),
+  height: z.number().int().min(360).max(1200).default(640),
+  surface: z.enum(BOARD_SURFACES).default("dark-dots"),
+  grid_style: z.enum(GRID_STYLES).default("dots"),
+  bg_color: optHex,
+  bg_image: mediaRefSchema.nullable().default(null),
+  bg_video: videoRefSchema.nullable().default(null),
+  bg_opacity: z.number().int().min(10).max(100).default(100),
+  bg_blur: z.number().int().min(0).max(32).default(0),
+  particles: z.enum(PARTICLE_MODES).default("none"),
+  show_minimap: z.boolean().default(true),
+  allow_zoom: z.boolean().default(true),
+  items: z.array(moodboardItemSchema).max(60).default([]),
+  frames: z.array(moodboardFrameSchema).max(12).default([]),
+  strings: z.array(moodboardStringSchema).max(30).default([]),
+  garlands: z.array(moodboardGarlandSchema).max(10).default([]),
+  strokes: z.array(moodboardStrokeSchema).max(120).default([]),
+});
+
+// --- editorial, showcase & panorama blocks (mirror of backend) ----------------
+
+export const spotlightSchema = z.object({
+  kicker: short.default(""),
+  title: line.min(1, "Введите заголовок"),
+  subtitle: text.default(""),
+  bg_color: optHex,
+  glow_color: optHex,
+  glow_opacity: z.number().int().min(0).max(80).default(16),
+  marquee_enabled: z.boolean().default(true),
+  marquee_line1: line.default(""),
+  marquee_line2: line.default(""),
+  marquee_color: optHex,
+  marquee_stroke: optHex,
+  marquee_opacity: z.number().int().min(0).max(60).default(14),
+  marquee_speed: z.number().int().min(12).max(90).default(38),
+  press_items: z
+    .array(z.object({ label: short, value: short }))
+    .max(6)
+    .default([]),
+  masthead_left: short.default(""),
+  masthead_right: short.default(""),
+  frame_style: z.enum(FRAME_STYLES).default("clean"),
+  frame_color: optHex,
+  frame_bg: optHex,
+  show_hud: z.boolean().default(true),
+  autograph_text: short.default(""),
+  autograph_image: mediaRefSchema.nullable().default(null),
+  autograph_color: optHex,
+  autograph_glow: z.boolean().default(true),
+  cutout_image: mediaRefSchema.nullable().default(null),
+  cutout_width: z.number().int().min(80).max(360).default(180),
+  thumbs: z
+    .array(
+      z.object({
+        media: mediaRefSchema,
+        tag: short.default(""),
+        badge: short.default(""),
+      }),
+    )
+    .max(8)
+    .default([]),
+});
+
+export const galleryItemSchema = z.object({
+  media: mediaRefSchema,
+  caption: short.default(""),
+  alt: short.default(""),
+  frame_style: z.enum(FRAME_STYLES).nullable().default(null),
+  frame_color: optHex,
+  frame_bg: optHex,
+  shape: z.enum(MEDIA_SHAPES).nullable().default(null),
+  fastener: z.enum(FASTENERS).nullable().default(null),
+  fastener_color: optHex,
+  rotation: z.number().int().min(-15).max(15).nullable().default(null),
+});
+
+export const gallerySchema = z.object({
+  label: short.default(""),
+  title: line.default(""),
+  lead: text.default(""),
+  columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).default(3),
+  aspect: z.enum(CARD_ASPECTS).default("3:4"),
+  frame_style: z.enum(FRAME_STYLES).default("polaroid"),
+  frame_color: optHex,
+  frame_bg: optHex,
+  frame_width: z.number().int().min(1).max(12).default(2),
+  shape: z.enum(MEDIA_SHAPES).default("rect"),
+  fastener: z.enum(FASTENERS).default("none"),
+  fastener_color: optHex,
+  caption_color: optHex,
+  show_captions: z.boolean().default(true),
+  show_hud: z.boolean().default(false),
+  tilt: z.boolean().default(false),
+  lightbox: z.boolean().default(true),
+  items: z.array(galleryItemSchema).max(24).default([]),
+});
+
+export const splitSchema = z.object({
+  layout: z.enum(["image-right", "image-left"]).default("image-right"),
+  kicker: short.default(""),
+  title: line.min(1, "Введите заголовок"),
+  body: text.default(""),
+  button: linkSchema.nullable().default(null),
+  media: mediaRefSchema.nullable().default(null),
+  aspect: z.enum(CARD_ASPECTS).default("4:5"),
+  frame_style: z.enum(FRAME_STYLES).default("clean"),
+  frame_color: optHex,
+  frame_bg: optHex,
+  frame_width: z.number().int().min(1).max(12).default(2),
+  shape: z.enum(MEDIA_SHAPES).default("rect"),
+  fastener: z.enum(FASTENERS).default("none"),
+  fastener_color: optHex,
+  show_hud: z.boolean().default(true),
+  hud_left: short.default("REC · STORY"),
+  hud_right: short.default("35MM"),
+  accent_color: optHex,
+});
+
+export const marqueeBannerSchema = z.object({
+  kicker: short.default(""),
+  title: line.min(1, "Введите заголовок"),
+  sub: line.default(""),
+  button: linkSchema.nullable().default(null),
+  align: z.enum(["left", "center", "right"]).default("center"),
+  marquee_enabled: z.boolean().default(true),
+  marquee_line1: line.default(""),
+  marquee_line2: line.default(""),
+  marquee_color: optHex,
+  marquee_stroke: optHex,
+  marquee_opacity: z.number().int().min(0).max(60).default(18),
+  marquee_speed: z.number().int().min(12).max(90).default(36),
+  accent_color: optHex,
+  bg_color: optHex,
+});
+
+export const showcaseStandSchema = z.object({
+  id: boardId,
+  title: line.min(1, "Введите название"),
+  kicker: short.default(""),
+  badge: short.default(""),
+  meta: short.default(""),
+  cta: short.default("Открыть"),
+  accent_color: hex.default("#ffe2e3"),
+  poster: mediaRefSchema.nullable().default(null),
+  frame_style: z.enum(FRAME_STYLES).default("clean"),
+  link: linkSchema.nullable().default(null),
+  board_block_id: z.string().max(64).default(""),
+});
+
+export const showcaseSchema = z.object({
+  kicker: short.default(""),
+  title: line.default(""),
+  style: z.enum(SHOWCASE_STYLES).default("carpet"),
+  runner_color: hex.default("#c81422"),
+  show_runner: z.boolean().default(true),
+  show_ropes: z.boolean().default(true),
+  flashes: z.boolean().default(true),
+  stands: z.array(showcaseStandSchema).max(12).default([]),
+});
+
+export const panoramaSchema = z.object({
+  panorama: mediaRefSchema.nullable().default(null),
+  vehicle: mediaRefSchema.nullable().default(null),
+  scroll_height: z.number().int().min(180).max(460).default(280),
+  edge_fades: z.boolean().default(true),
+  show_billboard: z.boolean().default(true),
+  billboard_text: short.default("Let's Start"),
+  billboard_cta: short.default(""),
+  billboard_href: linkSchema.shape.url.nullable().default(null),
+  billboard_color: hex.default("#ffe678"),
+  billboard_bg: hex.default("#1a1412"),
+  billboard_bulbs: z.boolean().default(true),
+  show_hud: z.boolean().default(true),
+  hud_start: short.default("START"),
+  hud_end: short.default("FINISH"),
+  theme_tint: hex.default("#0b0812"),
+});
+
+export const askSchema = z.object({
+  kicker: short.default(""),
+  title: line.default("Задай вопрос"),
+  subtitle: text.default(""),
+  phone_theme: z.enum(PHONE_THEMES).default("obsidian"),
+  accent_color: optHex,
+  bubble_in_color: optHex,
+  bubble_out_color: optHex,
+  show_artifacts: z.boolean().default(true),
+  polaroid_media: mediaRefSchema.nullable().default(null),
+  polaroid_tag: short.default(""),
+  polaroid_style: z.enum(FRAME_STYLES).default("polaroid"),
+  ticket_eyebrow: short.default("ADMIT ONE"),
+  ticket_title: short.default("Secret Inbox"),
+  ticket_sub: short.default("VIP LINE"),
+  owner_name: short.default(""),
+  inbox_title: short.default("Сообщения"),
+  phone_note: short.default("или просто расскажи секрет..."),
+  chalk_lead: short.default("Напиши анонимно"),
+  form_title: short.default("Новое сообщение"),
+  form_badge: short.default("100% анонимно"),
+  alias_placeholder: short.default("Подпись (необязательно)"),
+  question_placeholder: line.default("Спроси о чём угодно — ответ появится в телефоне..."),
+  submit_label: short.default("Отправить"),
+  prompts: z.array(short).max(8).default([]),
+  allow_submissions: z.boolean().default(true),
+  sound_enabled: z.boolean().default(true),
+});
+
 export const SCHEMAS = {
   hero: heroSchema,
   facts: factsSchema,
@@ -469,6 +859,14 @@ export const SCHEMAS = {
   video: videoSchema,
   carousel: carouselSchema,
   collage: collageSchema,
+  moodboard: moodboardSchema,
+  spotlight: spotlightSchema,
+  gallery: gallerySchema,
+  split: splitSchema,
+  marquee_banner: marqueeBannerSchema,
+  showcase: showcaseSchema,
+  panorama: panoramaSchema,
+  ask: askSchema,
 } as const;
 
 export type BlockType = keyof typeof SCHEMAS;
@@ -697,6 +1095,86 @@ export const META: { [T in BlockType]: BlockMeta & { type: T } } = {
       `${s.items.length} ${s.mode === "marquee" ? "в ленте" : "слайдов"}`,
     navLabel: (s: SettingsOf<"carousel">) => s.title || null,
   },
+  moodboard: {
+    type: "moodboard",
+    title: "Мудборд / Доска",
+    description:
+      "Интерактивный Miro-холст: фотокарточки с рамками и креплениями, стикеры, декор, гирлянды, нити и рисование.",
+    icon: "palette",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"moodboard">) =>
+      s.items.length ? plural(s.items.length, "элемент", "элемента", "элементов") : "пустая доска",
+    navLabel: (s: SettingsOf<"moodboard">) => s.title || null,
+  },
+  spotlight: {
+    type: "spotlight",
+    title: "Обложка (Spotlight)",
+    description:
+      "Журнальная обложка с бегущей строкой на фоне, переключаемыми миниатюрами, вырезкой и автографом.",
+    icon: "eye",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"spotlight">) => s.title || "обложка",
+    navLabel: (s: SettingsOf<"spotlight">) => s.kicker || "Обложка",
+  },
+  gallery: {
+    type: "gallery",
+    title: "Галерея фотокарточек",
+    description:
+      "Сетка 2–4 колонки с выбором рамок (полароид, 35mm, бархат, золото, хром), форм, цветов и лайтбоксом.",
+    icon: "grid",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"gallery">) =>
+      s.items.length ? plural(s.items.length, "кадр", "кадра", "кадров") : "пустая галерея",
+    navLabel: (s: SettingsOf<"gallery">) => s.title || null,
+  },
+  split: {
+    type: "split",
+    title: "Фото + Текст",
+    description:
+      "Двухколоночный редакционный блок: кадр в настраиваемой рамке с HUD и текст с кнопкой.",
+    icon: "layers",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"split">) => s.title || "фото и текст",
+    navLabel: (s: SettingsOf<"split">) => s.kicker || null,
+  },
+  marquee_banner: {
+    type: "marquee_banner",
+    title: "Баннер + Бегущая строка",
+    description: "Крупная цитата или акцентный анонс на фоне анимированной двойной бегущей строки.",
+    icon: "quote",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"marquee_banner">) => s.title || "баннер",
+  },
+  showcase: {
+    type: "showcase",
+    title: "Витрина / Дорожка",
+    description:
+      "Стенды с веером превью на ковровой дорожке любого цвета — открывают ссылки или доски-мудборды.",
+    icon: "trophy",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"showcase">) =>
+      s.stands.length ? plural(s.stands.length, "стенд", "стенда", "стендов") : "пустая витрина",
+    navLabel: (s: SettingsOf<"showcase">) => s.title || "Витрина",
+  },
+  panorama: {
+    type: "panorama",
+    title: "Скролл-панорама",
+    description:
+      "Горизонтальная поездка при прокрутке: панорама, движущийся объект и светящийся билборд с лампочками.",
+    icon: "play",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"panorama">) => s.billboard_text || "панорама",
+  },
+  ask: {
+    type: "ask",
+    title: "Анонимные вопросы (iPhone)",
+    description:
+      "Интерактивный телефон с лентой диалогов, формой анонимных вопросов и кабинетом модерации.",
+    icon: "phone",
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"ask">) => s.title || "анонимный инбокс",
+    navLabel: (s: SettingsOf<"ask">) => s.inbox_title || "Вопросы",
+  },
 };
 
 export const KIND_TITLES: Record<(typeof TITLE_KINDS)[number], string> = {
@@ -785,6 +1263,98 @@ export function defaultSettings<T extends BlockType>(type: T, siteTitle: string)
     video: videoSchema.parse({}),
     carousel: carouselSchema.parse({}),
     collage: collageSchema.parse({}),
+    moodboard: moodboardSchema.parse({
+      label: "Moodboard",
+      title: "Доска вдохновения",
+      surface: "cork",
+      items: [
+        moodboardItemSchema.parse({
+          id: "n1",
+          kind: "note",
+          text: "Перетащи меня или\nдобавь фотокарточки ♡",
+          note_tone: "rose",
+          x: 120,
+          y: 120,
+          w: 240,
+          rot: -3,
+        }),
+        moodboardItemSchema.parse({
+          id: "d1",
+          kind: "decor",
+          decor_kind: "prop-vinyl",
+          x: 460,
+          y: 130,
+          w: 180,
+          rot: 6,
+        }),
+      ],
+    }),
+    spotlight: spotlightSchema.parse({
+      kicker: "special issue",
+      title: "All eyes *on you*",
+      subtitle: "Журнальная обложка с переключаемыми кадрами, вырезкой и автографом.",
+      marquee_line1: "SPECIAL EDITION *· ARCHIVE ·* MIDNIGHT STORY *·*",
+      marquee_line2: "*MAIN CHARACTER ·* PORTFOLIO *· SELECTED WORKS ·*",
+      press_items: [
+        { label: "ISSUE", value: "NIGHT EDITION" },
+        { label: "FILM", value: "35MM · ISO 1600" },
+      ],
+      masthead_left: `${(siteTitle || "ZXCRUNET").toUpperCase()} · ISSUE`,
+      masthead_right: "01",
+      autograph_text: siteTitle || "signature",
+    }),
+    gallery: gallerySchema.parse({
+      label: "Contact sheet",
+      title: "Избранные кадры",
+      frame_style: "polaroid",
+      tilt: true,
+    }),
+    split: splitSchema.parse({
+      kicker: "chapter note",
+      title: "Между *кадрами*",
+      body: "Двухколоночный блок с настраиваемой фоторамкой, видоискателем камеры и кнопкой.",
+      button: { label: "Подробнее", url: "#contacts" },
+    }),
+    marquee_banner: marqueeBannerSchema.parse({
+      kicker: "editorial quote",
+      title: "Стиль — это способ сказать, *кто ты*, без единого слова.",
+      sub: "ARCHIVE EDITION",
+      marquee_line1: "AFTER DARK *· LIMITED EDITION ·* MIDNIGHT ARCHIVE *·*",
+      marquee_line2: "*NEW CHAPTER ·* SELECTED STORY *· ALL EYES ·*",
+    }),
+    showcase: showcaseSchema.parse({
+      kicker: "featured worlds",
+      title: "Витрина *проектов*",
+      stands: [
+        {
+          id: "st1",
+          title: "Первый *стенд*",
+          kicker: "silver strobe",
+          badge: "COLLECTION",
+          meta: "archive · frames",
+          cta: "Открыть",
+          accent_color: "#ffe2e3",
+        },
+      ],
+    }),
+    panorama: panoramaSchema.parse({
+      billboard_text: "Let's Start",
+      billboard_cta: "Вперёд",
+      hud_start: "START",
+      hud_end: "DESTINATION",
+    }),
+    ask: askSchema.parse({
+      kicker: "anonymous inbox",
+      title: "Ask *anything*",
+      subtitle:
+        "выбери диалог в телефоне или оставь свой вопрос — ответы появляются после модерации",
+      owner_name: siteTitle,
+      prompts: [
+        "Что сейчас в твоём плейлисте?",
+        "Любимое место в ночном городе?",
+        "Какая книга тебя правда зацепила?",
+      ],
+    }),
   };
   return defaults[type] as SettingsOf<T>;
 }

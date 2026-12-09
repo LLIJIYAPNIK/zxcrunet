@@ -94,6 +94,12 @@ export type RenderContext = {
   catalog: CatalogIndex;
   /** Editor preview: empty catalog blocks show a hint instead of vanishing. */
   preview?: boolean;
+  /** Live published site: enables anonymous visitor actions (like Ask inbox). */
+  live?: boolean;
+  /** Current host for public API calls (e.g. `anna.localhost`). */
+  host?: string;
+  /** Sibling blocks on the current page (lets Showcase open linked moodboards). */
+  blocks?: readonly AnyBlock[];
 };
 
 export type BlockProps<T extends AnyBlock["type"]> = {

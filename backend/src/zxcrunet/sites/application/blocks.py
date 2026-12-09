@@ -76,6 +76,118 @@ SectionBackground = Literal[
 SectionSpace = Literal["none", "s", "m", "l"]
 SectionDivider = Literal["none", "line", "ornament"]
 
+# --- shared photo-card, moodboard & editorial visual vocabularies -------------
+
+FrameStyle = Literal[
+    "frameless",
+    "clean",
+    "line",
+    "polaroid",
+    "polaroid-noir",
+    "polaroid-color",
+    "gilded",
+    "film-35mm",
+    "velvet",
+    "acrylic-glass",
+    "silver-chrome",
+    "torn-paper",
+    "vhs-crt",
+    "neon-glow",
+]
+
+MediaShape = Literal["rect", "rounded", "circle", "arch", "oval", "pill", "blob"]
+
+Fastener = Literal[
+    "none",
+    "tape-top",
+    "tape-left",
+    "tape-right",
+    "tape-rose",
+    "tape-black",
+    "tape-stripe",
+    "tape-corners",
+    "pin-red",
+    "pin-rose",
+    "pin-gold",
+    "pin-black",
+    "pin-white",
+    "pin-mint",
+    "mag-round-rose",
+    "mag-round-black",
+    "mag-round-gold",
+    "mag-heart",
+    "mag-star",
+    "mag-moon",
+    "mag-vinyl",
+    "mag-flower",
+    "mag-bow",
+    "clip-wood",
+    "clip-gold",
+    "clip-silver",
+]
+
+AudioSkin = Literal["default", "vinyl", "apple-glass", "scarlet", "cassette"]
+
+BoardSurface = Literal[
+    "dark-dots",
+    "light-dots",
+    "paper-warm",
+    "cork",
+    "chalkboard",
+    "glass",
+    "whiteboard",
+    "wiregrid",
+    "velvet",
+    "scrapbook",
+    "darkroom-35mm",
+    "vogue-editorial",
+    "cyber-noir",
+]
+
+GridStyle = Literal["dots", "lines", "none"]
+ParticleMode = Literal["none", "flashes", "bokeh", "rain", "champagne", "stars", "fireflies"]
+NoteTone = Literal["cream", "rose", "amber", "sage", "lavender", "dark", "custom"]
+GarlandStyle = Literal["edison", "g40", "fairy", "rose", "neon"]
+StringStyle = Literal["string", "dashed", "arrow"]
+StrokeTool = Literal["chalk", "pen", "marker"]
+StrokeLayer = Literal["under", "over"]
+ShowcaseStyle = Literal["carpet", "gallery", "neon-runway"]
+PhoneTheme = Literal["obsidian", "titanium", "rose-gold", "silver", "midnight", "cream"]
+
+DecorKind = Literal[
+    "garland-warm",
+    "garland-rose",
+    "garland-stars",
+    "garland-ivy",
+    "garland-flags",
+    "plant-fern",
+    "plant-ivy",
+    "plant-eucalyptus",
+    "plant-monstera",
+    "plant-lavender",
+    "plant-rose",
+    "plant-moss",
+    "prop-filmstrip",
+    "prop-vinyl",
+    "prop-ticket",
+    "prop-boarding",
+    "prop-coffee-ring",
+    "prop-stamp-35mm",
+    "prop-stamp-secret",
+    "prop-calendar",
+    "sticker-sparkles",
+    "sticker-heart",
+    "sticker-bow",
+    "sticker-arrow",
+    "sticker-circle",
+    "sticker-moon",
+    "sticker-kiss",
+    "sticker-vip",
+    "custom",
+]
+
+CardAspect = Literal["3:4", "4:5", "1:1", "4:3", "16:9", "9:16"]
+
 
 class Appearance(_Model):
     """How a section looks around its content: background, room, divider, fonts."""
@@ -380,6 +492,7 @@ class CollageTile(_Model):
     audio_artist: Short = ""
     audio_animation: Literal["none", "equalizer", "vinyl"] = "equalizer"
     audio_progress: Literal["line", "wave", "segments"] = "line"
+    audio_skin: AudioSkin = "default"
     audio_color: Hex = "#b8ff3b"
     audio_background: Hex = "#171a20"
     text: Text = ""
@@ -394,6 +507,17 @@ class CollageTile(_Model):
     fill: Literal["none", "surface", "accent"] = "none"
     fit: Literal["cover", "contain"] = "cover"
     rounded: bool = True
+    #: Optional stylized photo/video frame, shape, custom colours, fastener and caption.
+    frame_style: FrameStyle | None = None
+    frame_color: Hex | None = None
+    frame_bg: Hex | None = None
+    frame_width: int = Field(default=2, ge=1, le=12)
+    shape: MediaShape = "rect"
+    fastener: Fastener = "none"
+    fastener_color: Hex | None = None
+    caption: Short = ""
+    caption_color: Hex | None = None
+    rotation: int = Field(default=0, ge=-45, le=45)
     #: Read by screen readers.
     alt: Short = ""
     desktop: Place
@@ -441,6 +565,334 @@ class CollageSettings(_Model):
         return tiles
 
 
+# --- moodboard: free-form interactive canvas (Miro-style) ---------------------
+
+BoardId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_-]{1,24}$")]
+
+
+class MoodboardItem(_Model):
+    id: BoardId
+    kind: Literal["photo", "video", "note", "text", "audio", "decor"]
+    x: float = Field(default=80.0, ge=-4000.0, le=8000.0)
+    y: float = Field(default=80.0, ge=-4000.0, le=8000.0)
+    w: float = Field(default=240.0, ge=48.0, le=1200.0)
+    rot: float = Field(default=0.0, ge=-180.0, le=180.0)
+    z: int = Field(default=2, ge=0, le=200)
+    # Photo / video
+    media: MediaRef | None = None
+    aspect: CardAspect = "3:4"
+    frame_style: FrameStyle = "polaroid"
+    frame_color: Hex | None = None
+    frame_bg: Hex | None = None
+    frame_width: int = Field(default=2, ge=1, le=12)
+    shape: MediaShape = "rect"
+    fastener: Fastener = "tape-top"
+    fastener_color: Hex | None = None
+    caption: Short = ""
+    caption_color: Hex | None = None
+    muted: bool = True
+    # Note / free text
+    text: Text = ""
+    note_tone: NoteTone = "rose"
+    note_bg: Hex | None = None
+    note_color: Hex | None = None
+    text_font: FontId | None = None
+    text_size: int = Field(default=24, ge=10, le=120)
+    text_color: Hex | None = None
+    align: Literal["left", "center", "right"] = "left"
+    # Audio card
+    audio_file: MediaRef | None = None
+    audio_url: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = (
+        None
+    )
+    audio_title: Short = ""
+    audio_artist: Short = ""
+    audio_skin: AudioSkin = "vinyl"
+    audio_color: Hex | None = None
+    audio_background: Hex | None = None
+    # Decor / sticker
+    decor_kind: DecorKind = "sticker-sparkles"
+    decor_color: Hex | None = None
+    flip_x: bool = False
+
+    @field_validator("audio_url")
+    @classmethod
+    def _audio_url_safe(cls, value: str | None) -> str | None:
+        if value is not None and not value.lower().startswith(("https://", "http://")):
+            raise ValueError("audio URL must use HTTP or HTTPS")
+        return value
+
+
+class MoodboardFrame(_Model):
+    """Named background zone on the moodboard canvas."""
+
+    id: BoardId
+    title: Short = "Zone"
+    x: float = Field(default=40.0, ge=-4000.0, le=8000.0)
+    y: float = Field(default=40.0, ge=-4000.0, le=8000.0)
+    w: float = Field(default=520.0, ge=160.0, le=3000.0)
+    h: float = Field(default=380.0, ge=120.0, le=3000.0)
+    material: Literal["dark", "cork", "chalkboard", "glass", "whiteboard", "wiregrid", "velvet"] = (
+        "cork"
+    )
+    color: Hex | None = None
+
+
+class MoodboardString(_Model):
+    """Pinned string / connector line between two canvas points."""
+
+    id: BoardId
+    x1: float = Field(ge=-4000.0, le=8000.0)
+    y1: float = Field(ge=-4000.0, le=8000.0)
+    x2: float = Field(ge=-4000.0, le=8000.0)
+    y2: float = Field(ge=-4000.0, le=8000.0)
+    color: Hex = "#e63946"
+    sag: float = Field(default=32.0, ge=0.0, le=240.0)
+    style: StringStyle = "string"
+
+
+class MoodboardGarland(_Model):
+    """Hanging bulb garland across two canvas points."""
+
+    id: BoardId
+    x1: float = Field(ge=-4000.0, le=8000.0)
+    y1: float = Field(ge=-4000.0, le=8000.0)
+    x2: float = Field(ge=-4000.0, le=8000.0)
+    y2: float = Field(ge=-4000.0, le=8000.0)
+    sag: float = Field(default=64.0, ge=0.0, le=260.0)
+    style: GarlandStyle = "edison"
+    color: Hex | None = None
+    brightness: int = Field(default=100, ge=20, le=150)
+    flicker: bool = True
+
+
+class MoodboardStroke(_Model):
+    """Freehand vector stroke drawn under or over the moodboard items."""
+
+    id: BoardId
+    layer: StrokeLayer = "over"
+    tool: StrokeTool = "chalk"
+    color: Hex = "#ffe2e3"
+    width: int = Field(default=5, ge=1, le=36)
+    glow: int = Field(default=10, ge=0, le=32)
+    points: list[tuple[float, float]] = Field(min_length=2, max_length=250)
+
+
+class MoodboardSettings(_Model):
+    label: Short = ""
+    title: Line = ""
+    height: int = Field(default=640, ge=360, le=1200)
+    surface: BoardSurface = "dark-dots"
+    grid_style: GridStyle = "dots"
+    bg_color: Hex | None = None
+    bg_image: MediaRef | None = None
+    bg_video: VideoRef | None = None
+    bg_opacity: int = Field(default=100, ge=10, le=100)
+    bg_blur: int = Field(default=0, ge=0, le=32)
+    particles: ParticleMode = "none"
+    show_minimap: bool = True
+    allow_zoom: bool = True
+    items: list[MoodboardItem] = Field(default_factory=list, max_length=60)
+    frames: list[MoodboardFrame] = Field(default_factory=list, max_length=12)
+    strings: list[MoodboardString] = Field(default_factory=list, max_length=30)
+    garlands: list[MoodboardGarland] = Field(default_factory=list, max_length=10)
+    strokes: list[MoodboardStroke] = Field(default_factory=list, max_length=120)
+
+
+# --- editorial, showcase, panorama & ask blocks -------------------------------
+
+
+class PressItem(_Model):
+    label: Short
+    value: Short
+
+
+class SpotlightThumb(_Model):
+    media: MediaRef
+    tag: Short = ""
+    badge: Short = ""
+
+
+class SpotlightSettings(_Model):
+    kicker: Short = ""
+    title: Line
+    subtitle: Text = ""
+    bg_color: Hex | None = None
+    glow_color: Hex | None = None
+    glow_opacity: int = Field(default=16, ge=0, le=80)
+    marquee_enabled: bool = True
+    marquee_line1: Line = ""
+    marquee_line2: Line = ""
+    marquee_color: Hex | None = None
+    marquee_stroke: Hex | None = None
+    marquee_opacity: int = Field(default=14, ge=0, le=60)
+    marquee_speed: int = Field(default=38, ge=12, le=90)
+    press_items: list[PressItem] = Field(default_factory=list, max_length=6)
+    masthead_left: Short = ""
+    masthead_right: Short = ""
+    frame_style: FrameStyle = "clean"
+    frame_color: Hex | None = None
+    frame_bg: Hex | None = None
+    show_hud: bool = True
+    autograph_text: Short = ""
+    autograph_image: MediaRef | None = None
+    autograph_color: Hex | None = None
+    autograph_glow: bool = True
+    cutout_image: MediaRef | None = None
+    cutout_width: int = Field(default=180, ge=80, le=360)
+    thumbs: list[SpotlightThumb] = Field(default_factory=list, max_length=8)
+
+
+class GalleryItem(_Model):
+    media: MediaRef
+    caption: Short = ""
+    alt: Short = ""
+    frame_style: FrameStyle | None = None
+    frame_color: Hex | None = None
+    frame_bg: Hex | None = None
+    shape: MediaShape | None = None
+    fastener: Fastener | None = None
+    fastener_color: Hex | None = None
+    rotation: int | None = Field(default=None, ge=-15, le=15)
+
+
+class GallerySettings(_Model):
+    label: Short = ""
+    title: Line = ""
+    lead: Text = ""
+    columns: Literal[2, 3, 4] = 3
+    aspect: CardAspect = "3:4"
+    frame_style: FrameStyle = "polaroid"
+    frame_color: Hex | None = None
+    frame_bg: Hex | None = None
+    frame_width: int = Field(default=2, ge=1, le=12)
+    shape: MediaShape = "rect"
+    fastener: Fastener = "none"
+    fastener_color: Hex | None = None
+    caption_color: Hex | None = None
+    show_captions: bool = True
+    show_hud: bool = False
+    tilt: bool = False
+    lightbox: bool = True
+    items: list[GalleryItem] = Field(default_factory=list, max_length=24)
+
+
+class SplitSettings(_Model):
+    layout: Literal["image-right", "image-left"] = "image-right"
+    kicker: Short = ""
+    title: Line
+    body: Text = ""
+    button: Link | None = None
+    media: MediaRef | None = None
+    aspect: CardAspect = "4:5"
+    frame_style: FrameStyle = "clean"
+    frame_color: Hex | None = None
+    frame_bg: Hex | None = None
+    frame_width: int = Field(default=2, ge=1, le=12)
+    shape: MediaShape = "rect"
+    fastener: Fastener = "none"
+    fastener_color: Hex | None = None
+    show_hud: bool = True
+    hud_left: Short = "REC · STORY"
+    hud_right: Short = "35MM"
+    accent_color: Hex | None = None
+
+
+class MarqueeBannerSettings(_Model):
+    kicker: Short = ""
+    title: Line
+    sub: Line = ""
+    button: Link | None = None
+    align: Literal["left", "center", "right"] = "center"
+    marquee_enabled: bool = True
+    marquee_line1: Line = ""
+    marquee_line2: Line = ""
+    marquee_color: Hex | None = None
+    marquee_stroke: Hex | None = None
+    marquee_opacity: int = Field(default=18, ge=0, le=60)
+    marquee_speed: int = Field(default=36, ge=12, le=90)
+    accent_color: Hex | None = None
+    bg_color: Hex | None = None
+
+
+class ShowcaseStand(_Model):
+    id: BoardId
+    title: Line
+    kicker: Short = ""
+    badge: Short = ""
+    meta: Short = ""
+    cta: Short = "Открыть"
+    accent_color: Hex = "#ffe2e3"
+    poster: MediaRef | None = None
+    frame_style: FrameStyle = "clean"
+    link: Link | None = None
+    #: Optional ID of a moodboard block on the same page to open in a fullscreen modal.
+    board_block_id: str = Field(default="", max_length=64)
+
+
+class ShowcaseSettings(_Model):
+    kicker: Short = ""
+    title: Line = ""
+    style: ShowcaseStyle = "carpet"
+    runner_color: Hex = "#c81422"
+    show_runner: bool = True
+    show_ropes: bool = True
+    flashes: bool = True
+    stands: list[ShowcaseStand] = Field(default_factory=list, max_length=12)
+
+
+class PanoramaSettings(_Model):
+    panorama: MediaRef | None = None
+    vehicle: MediaRef | None = None
+    scroll_height: int = Field(default=280, ge=180, le=460)
+    edge_fades: bool = True
+    show_billboard: bool = True
+    billboard_text: Short = "Let's Start"
+    billboard_cta: Short = ""
+    billboard_href: Url | None = None
+    billboard_color: Hex = "#ffe678"
+    billboard_bg: Hex = "#1a1412"
+    billboard_bulbs: bool = True
+    show_hud: bool = True
+    hud_start: Short = "START"
+    hud_end: Short = "FINISH"
+    theme_tint: Hex = "#0b0812"
+
+    @field_validator("billboard_href")
+    @classmethod
+    def _safe_href(cls, value: str | None) -> str | None:
+        return safe_url(value) if value else None
+
+
+class AskSettings(_Model):
+    kicker: Short = ""
+    title: Line = "Задай вопрос"
+    subtitle: Text = ""
+    phone_theme: PhoneTheme = "obsidian"
+    accent_color: Hex | None = None
+    bubble_in_color: Hex | None = None
+    bubble_out_color: Hex | None = None
+    show_artifacts: bool = True
+    polaroid_media: MediaRef | None = None
+    polaroid_tag: Short = ""
+    polaroid_style: FrameStyle = "polaroid"
+    ticket_eyebrow: Short = "ADMIT ONE"
+    ticket_title: Short = "Secret Inbox"
+    ticket_sub: Short = "VIP LINE"
+    owner_name: Short = ""
+    inbox_title: Short = "Сообщения"
+    phone_note: Short = "или просто расскажи секрет..."
+    chalk_lead: Short = "Напиши анонимно"
+    form_title: Short = "Новое сообщение"
+    form_badge: Short = "100% анонимно"
+    alias_placeholder: Short = "Подпись (необязательно)"
+    question_placeholder: Line = "Спроси о чём угодно — ответ появится в телефоне..."
+    submit_label: Short = "Отправить"
+    prompts: list[Short] = Field(default_factory=list, max_length=8)
+    allow_submissions: bool = True
+    sound_enabled: bool = True
+
+
 SCHEMAS: dict[str, dict[int, type[_Model]]] = {
     "hero": {1: HeroSettings},
     "facts": {1: FactsSettings},
@@ -462,6 +914,14 @@ SCHEMAS: dict[str, dict[int, type[_Model]]] = {
     "video": {1: VideoSettings},
     "carousel": {1: CarouselSettings},
     "collage": {1: CollageSettings},
+    "moodboard": {1: MoodboardSettings},
+    "spotlight": {1: SpotlightSettings},
+    "gallery": {1: GallerySettings},
+    "split": {1: SplitSettings},
+    "marquee_banner": {1: MarqueeBannerSettings},
+    "showcase": {1: ShowcaseSettings},
+    "panorama": {1: PanoramaSettings},
+    "ask": {1: AskSettings},
 }
 
 BlockType = Literal[
@@ -485,6 +945,14 @@ BlockType = Literal[
     "video",
     "carousel",
     "collage",
+    "moodboard",
+    "spotlight",
+    "gallery",
+    "split",
+    "marquee_banner",
+    "showcase",
+    "panorama",
+    "ask",
 ]
 
 
@@ -508,7 +976,24 @@ def _errors(exc: ValidationError) -> list[dict[str, Any]]:
     ]
 
 
-COMMON_BLOCKS = frozenset({"hero", "interests", "contacts", "video", "carousel", "collage"})
+COMMON_BLOCKS = frozenset(
+    {
+        "hero",
+        "interests",
+        "contacts",
+        "video",
+        "carousel",
+        "collage",
+        "moodboard",
+        "spotlight",
+        "gallery",
+        "split",
+        "marquee_banner",
+        "showcase",
+        "panorama",
+        "ask",
+    }
+)
 PERSONAL_ONLY = frozenset(
     {"profile", "now", "shelf", "characters", "top", "challenge", "quotes", "playlist", "posts"}
 )

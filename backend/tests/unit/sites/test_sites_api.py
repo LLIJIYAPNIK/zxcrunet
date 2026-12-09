@@ -72,6 +72,17 @@ async def test_create_publish_and_resolve(client: AsyncClient, fakes: Fakes) -> 
         "style": "neon",
         "heading_font": "",
         "body_font": "",
+        "effects": {
+            "particles": "none",
+            "cursor_spotlight": False,
+            "music_enabled": False,
+            "music_prompt": "",
+            "music_title": "",
+            "music_artist": "",
+            "music_audio_id": None,
+            "music_audio_url": None,
+            "music_accent": None,
+        },
     }
 
 

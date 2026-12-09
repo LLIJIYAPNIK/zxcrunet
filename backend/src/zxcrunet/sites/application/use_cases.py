@@ -12,7 +12,15 @@ from zxcrunet.shared.domain.errors import AppError
 from zxcrunet.sites.application.blocks import BlockIn, media_ids, validate_blocks
 from zxcrunet.sites.domain.errors import SiteNotFoundError, SlugReservedError, SlugTakenError
 from zxcrunet.sites.domain.repository import ReservedSlugs, SiteRepository
-from zxcrunet.sites.domain.site import Page, Site, SiteKind, SiteStatus, SiteStyle, Slug
+from zxcrunet.sites.domain.site import (
+    Page,
+    Site,
+    SiteKind,
+    SiteStatus,
+    SiteStyle,
+    Slug,
+    ThemeEffects,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +202,7 @@ class SiteChanges:
     style: str | None = None
     heading_font: str | None = None
     body_font: str | None = None
+    effects: dict[str, Any] | None = None
     seo_title: str | None = None
     seo_description: str | None = None
 
@@ -220,6 +229,9 @@ class UpdateSite(_Base):
                 changes.heading_font if changes.heading_font is not None else theme.heading_font,
                 changes.body_font if changes.body_font is not None else theme.body_font,
             )
+        if changes.effects is not None:
+            merged = {**theme.effects.as_dict(), **changes.effects}
+            theme = theme.with_effects(ThemeEffects.parse(merged))
         if theme != site.theme:
             site.set_theme(theme, now)
         if changes.seo_title is not None or changes.seo_description is not None:

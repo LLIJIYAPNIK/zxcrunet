@@ -7,6 +7,7 @@ import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 
 import { LoopVideo } from "@/components/public/LoopVideo";
+import { PhotoFrame } from "@/components/public/PhotoFrame";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { CELL_PX, phonePlaces } from "@/lib/collage";
@@ -105,6 +106,7 @@ function TileBody({ tile }: { tile: Tile }): ReactNode {
           background={tile.audio_background}
           animation={tile.audio_animation}
           progressStyle={tile.audio_progress}
+          skin={tile.audio_skin}
         />
       ) : (
         <span className="p-4 text-sm opacity-60">Добавьте ссылку на аудиофайл</span>
@@ -134,19 +136,50 @@ export function CollageTile({
   phone: Place;
 }) {
   const media = tile.kind === "image" || tile.kind === "video" || tile.kind === "embed";
-  const body = <TileBody tile={tile} />;
+  const visualMedia = tile.kind === "image" || tile.kind === "video";
+  const stylized =
+    visualMedia &&
+    Boolean(
+      tile.frame_style ||
+      tile.shape !== "rect" ||
+      tile.fastener !== "none" ||
+      tile.rotation !== 0 ||
+      tile.caption,
+    );
+  const rawBody = <TileBody tile={tile} />;
+  const body = stylized ? (
+    <PhotoFrame
+      frameStyle={tile.frame_style ?? "clean"}
+      frameColor={tile.frame_color}
+      frameBg={tile.frame_bg}
+      frameWidth={tile.frame_width}
+      shape={tile.shape}
+      fastener={tile.fastener}
+      fastenerColor={tile.fastener_color}
+      caption={tile.caption}
+      captionColor={tile.caption_color}
+      rotation={tile.rotation}
+      className="size-full"
+    >
+      {rawBody}
+    </PhotoFrame>
+  ) : (
+    rawBody
+  );
   const className = cn(
     "group/tile relative min-w-0",
-    media
-      ? cn("overflow-hidden bg-raised", tile.rounded && "rounded-lg")
-      : tile.kind === "audio"
-        ? cn("overflow-hidden", tile.rounded && "rounded-lg")
-        : cn(
-            "flex flex-col justify-center",
-            ALIGN[tile.align],
-            FILL[tile.fill],
-            tile.rounded && tile.fill !== "none" && "rounded-lg",
-          ),
+    stylized
+      ? "overflow-visible"
+      : media
+        ? cn("overflow-hidden bg-raised", tile.rounded && "rounded-lg")
+        : tile.kind === "audio"
+          ? cn("overflow-hidden", tile.rounded && "rounded-lg")
+          : cn(
+              "flex flex-col justify-center",
+              ALIGN[tile.align],
+              FILL[tile.fill],
+              tile.rounded && tile.fill !== "none" && "rounded-lg",
+            ),
   );
   const style = vars(desktop, phone, tile.layer);
   if (media && tile.link && tile.kind !== "embed") {

@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 
+import type { AudioSkin } from "./schemas";
+
 type Props = {
   src: string;
   title: string;
@@ -13,6 +15,7 @@ type Props = {
   background: string;
   animation: "none" | "equalizer" | "vinyl";
   progressStyle: "line" | "wave" | "segments";
+  skin?: AudioSkin;
 };
 
 const WAVE = [
@@ -37,6 +40,7 @@ export function AudioPlayer({
   background,
   animation,
   progressStyle,
+  skin = "default",
 }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -82,10 +86,35 @@ export function AudioPlayer({
     setCurrent(value);
   }
 
+  const skinClass =
+    skin === "cassette"
+      ? "rounded-xl border-2 border-[#c9b598] bg-gradient-to-br from-[#f3e9d8] to-[#e4d4bc] text-[#201715]"
+      : skin === "apple-glass"
+        ? "rounded-3xl border border-white/15 bg-[#08080b]/85 text-white backdrop-blur-xl"
+        : skin === "scarlet"
+          ? "rounded-2xl border border-[#ffd6c8]/40 bg-gradient-to-br from-[#b81220] to-[#5c060e] text-[#fff5f5]"
+          : skin === "vinyl"
+            ? "rounded-2xl border border-[#ebc1c2]/30 bg-gradient-to-br from-[#16121d] to-[#0a080f] text-[#faf5f6]"
+            : "";
+
+  const effectiveColor =
+    skin === "cassette"
+      ? "#201715"
+      : skin === "scarlet"
+        ? "#fff5f5"
+        : skin === "apple-glass"
+          ? "#ffffff"
+          : color;
+  const effectiveBg = skin === "default" ? background : skin === "cassette" ? "#f3e9d8" : "#0b090e";
+
   return (
     <div
-      className="flex size-full min-h-0 flex-col justify-center gap-3.5 p-4 @3xl:p-6"
-      style={{ color, backgroundColor: background }}
+      data-audio-skin={skin}
+      className={cn(
+        "flex size-full min-h-0 flex-col justify-center gap-3.5 p-4 @3xl:p-6",
+        skinClass,
+      )}
+      style={skin === "default" ? { color, backgroundColor: background } : undefined}
     >
       <audio
         ref={audio}
@@ -109,7 +138,7 @@ export function AudioPlayer({
           onClick={toggle}
           aria-label={playing ? "Приостановить" : "Воспроизвести"}
           className="grid size-11 shrink-0 place-items-center rounded-full transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
-          style={{ backgroundColor: color, color: background }}
+          style={{ backgroundColor: effectiveColor, color: effectiveBg }}
         >
           {playing ? (
             <span aria-hidden="true" className="flex gap-1">
@@ -120,6 +149,18 @@ export function AudioPlayer({
             <Icon name="play" size={17} className="ml-0.5" />
           )}
         </button>
+
+        {skin === "vinyl" && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "grid size-11 shrink-0 place-items-center rounded-full border border-white/30 bg-[radial-gradient(circle,#ffe2e3_0_5px,#121018_5.5px_10px,#241d2b_11px_18px,#121018_19px_100%)] shadow-md",
+              playing && "animate-spin [animation-duration:4s]",
+            )}
+          >
+            <span className="size-2 rounded-full bg-[#0b0a0f]" />
+          </span>
+        )}
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-semibold leading-tight">

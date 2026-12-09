@@ -16,7 +16,32 @@ from zxcrunet.sites.domain.site import Page, Site
 
 Kind = Literal["business", "personal"]
 Status = Literal["draft", "published", "suspended"]
-Style = Literal["neon", "gothic"]
+Style = Literal["neon", "gothic", "editorial"]
+ParticleMode = Literal["none", "flashes", "bokeh", "rain", "champagne", "stars", "fireflies"]
+
+
+class ThemeEffectsIn(BaseModel):
+    particles: ParticleMode | None = None
+    cursor_spotlight: bool | None = None
+    music_enabled: bool | None = None
+    music_prompt: str | None = Field(default=None, max_length=80)
+    music_title: str | None = Field(default=None, max_length=80)
+    music_artist: str | None = Field(default=None, max_length=80)
+    music_audio_id: str | None = Field(default=None, max_length=64)
+    music_audio_url: str | None = Field(default=None, max_length=300)
+    music_accent: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class ThemeEffectsOut(BaseModel):
+    particles: ParticleMode = "none"
+    cursor_spotlight: bool = False
+    music_enabled: bool = False
+    music_prompt: str = ""
+    music_title: str = ""
+    music_artist: str = ""
+    music_audio_id: str | None = None
+    music_audio_url: str | None = None
+    music_accent: str | None = None
 
 
 class CreateSiteIn(BaseModel):
@@ -34,6 +59,7 @@ class UpdateSiteIn(BaseModel):
     #: Empty string: the style's default font.
     heading_font: FontId | Literal[""] | None = None
     body_font: BodyFontId | Literal[""] | None = None
+    effects: ThemeEffectsIn | None = None
     seo_title: str | None = Field(default=None, max_length=200)
     seo_description: str | None = Field(default=None, max_length=400)
 
@@ -55,6 +81,7 @@ class ThemeOut(BaseModel):
     style: Style = "neon"
     heading_font: FontId | Literal[""] = ""
     body_font: BodyFontId | Literal[""] = ""
+    effects: ThemeEffectsOut = Field(default_factory=ThemeEffectsOut)
 
 
 class BlockOut(BaseModel):

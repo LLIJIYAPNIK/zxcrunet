@@ -48,6 +48,8 @@ from zxcrunet.moderation.domain.repository import (
 )
 from zxcrunet.plans.domain.plan import FREE_PLAN_CODE, Plan
 from zxcrunet.plans.domain.repository import PlanRepository
+from zxcrunet.questions.domain.question import QuestionStatus, QuestionThread
+from zxcrunet.questions.domain.repository import QuestionRepository
 from zxcrunet.shared.application.admin import AuditEntry, AuditTrail
 from zxcrunet.shared.application.clock import Clock
 from zxcrunet.shared.application.rate_limit import RateLimiter
@@ -676,6 +678,50 @@ class InMemoryViewStats:
         return [DayTotal(r.day, r.views, r.visitors) for r in sorted(rows, key=lambda r: r.day)]
 
 
+class InMemoryQuestions:
+    def __init__(self) -> None:
+        self.by_id: dict[UUID, QuestionThread] = {}
+
+    async def next_number(self, site_id: UUID) -> int:
+        nums = [t.number for t in self.by_id.values() if t.site_id == site_id]
+        return max(nums, default=0) + 1
+
+    async def add(self, thread: QuestionThread) -> None:
+        self.by_id[thread.id] = copy.deepcopy(thread)
+
+    async def get(self, thread_id: UUID) -> QuestionThread | None:
+        found = self.by_id.get(thread_id)
+        return copy.deepcopy(found) if found else None
+
+    async def save(self, thread: QuestionThread) -> None:
+        self.by_id[thread.id] = copy.deepcopy(thread)
+
+    async def delete(self, thread: QuestionThread) -> None:
+        self.by_id.pop(thread.id, None)
+
+    async def list_for_site(
+        self,
+        site_id: UUID,
+        *,
+        status: QuestionStatus | None = None,
+        limit: int = 100,
+    ) -> list[QuestionThread]:
+        items = [
+            copy.deepcopy(t)
+            for t in self.by_id.values()
+            if t.site_id == site_id and (status is None or t.status == status)
+        ]
+        items.sort(key=lambda t: (t.created_at, t.number), reverse=True)
+        return items[:limit]
+
+    async def count_by_status(self, site_id: UUID) -> dict[QuestionStatus, int]:
+        counts: dict[QuestionStatus, int] = defaultdict(int)
+        for t in self.by_id.values():
+            if t.site_id == site_id:
+                counts[t.status] += 1
+        return dict(counts)
+
+
 class Fakes:
     """One set of shared fakes for a test."""
 
@@ -707,6 +753,7 @@ class Fakes:
         self.audit = InMemoryAuditLog()
         self.view_counter = InMemoryViewCounter()
         self.view_stats = InMemoryViewStats()
+        self.questions = InMemoryQuestions()
 
 
 class FakesProvider(Provider):
@@ -825,3 +872,7 @@ class FakesProvider(Provider):
     @provide
     def view_stats(self) -> ViewStats:
         return self.fakes.view_stats
+
+    @provide
+    def questions(self) -> QuestionRepository:
+        return self.fakes.questions

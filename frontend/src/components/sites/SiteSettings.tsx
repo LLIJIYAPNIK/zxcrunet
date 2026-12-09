@@ -231,6 +231,9 @@ export function SiteSettings({ initial, emailVerified, domains }: SiteSettingsPr
           <ButtonLink href={`/app/sites/${site.id}/editor`} variant="secondary" arrow>
             {ru.builder.open}
           </ButtonLink>
+          <ButtonLink href={`/app/sites/${site.id}/questions`} variant="secondary">
+            {ru.builder.questions.nav}
+          </ButtonLink>
           {live && (
             <Button variant="secondary" onClick={unpublish} disabled={busy}>
               {t.publish.unpublish}

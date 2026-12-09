@@ -2,7 +2,10 @@
 
 import type { CSSProperties } from "react";
 
+import { MediaField, SelectField, TextField, ToggleField } from "@/blocks/fields";
+import { PARTICLE_MODES } from "@/blocks/schemas";
 import { Pattern } from "@/components/public/Pattern";
+import { ColorPicker } from "@/components/theme/ColorPicker";
 import {
   PalettePicker,
   choiceFromColors,
@@ -61,7 +64,9 @@ function StyleCard({
         data-style={style}
         className="relative flex h-24 flex-col justify-end gap-1 bg-bg p-3 text-ink"
       >
-        <Pattern pattern={style === "gothic" ? "arches" : "rings"} />
+        <Pattern
+          pattern={style === "gothic" ? "arches" : style === "editorial" ? "stars" : "rings"}
+        />
         <span className="label relative">zxcrunet</span>
         <span
           className="relative text-[22px] leading-none font-semibold text-ink"
@@ -95,9 +100,24 @@ export function DesignPanel({
   const defaults = STYLES[style];
   const fonts = lookFonts(theme);
   const palette = choiceFromColors(theme.accent, theme.second);
+  const effects = theme.effects ?? {
+    particles: "none" as const,
+    cursor_spotlight: false,
+    music_enabled: false,
+    music_prompt: "",
+    music_title: "",
+    music_artist: "",
+    music_audio_id: null,
+    music_audio_url: null,
+    music_accent: null,
+  };
 
   function setPalette(choice: PaletteChoice) {
     onChange({ accent: choice.accent, second: choice.second ?? null });
+  }
+
+  function setEffects(patch: Partial<typeof effects>) {
+    onChange({ effects: { ...effects, ...patch } });
   }
 
   return (
@@ -115,7 +135,11 @@ export function DesignPanel({
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 text-sm font-medium text-ink-2">{t.style}</legend>
-        <div role="radiogroup" aria-label={t.style} className="grid grid-cols-2 gap-3">
+        <div
+          role="radiogroup"
+          aria-label={t.style}
+          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+        >
           {SITE_STYLES.map((s) => (
             <StyleCard
               key={s}
@@ -162,6 +186,78 @@ export function DesignPanel({
         </span>
         {t.sampleText}
       </p>
+
+      <div className="flex flex-col gap-4 border-t border-line pt-6">
+        <div className="flex flex-col gap-1">
+          <h3 className="font-display text-base font-medium">{t.effectsTitle}</h3>
+          <p className="text-xs text-muted">{t.effectsLead}</p>
+        </div>
+
+        <SelectField
+          label={t.particles}
+          value={effects.particles ?? "none"}
+          options={PARTICLE_MODES.map((m) => ({ value: m, label: t.particleModes[m] }))}
+          onChange={(particles) => setEffects({ particles })}
+        />
+
+        <ToggleField
+          label={t.cursorSpotlight}
+          checked={Boolean(effects.cursor_spotlight)}
+          onChange={(cursor_spotlight) => setEffects({ cursor_spotlight })}
+        />
+
+        <ToggleField
+          label={t.musicEnabled}
+          checked={Boolean(effects.music_enabled)}
+          onChange={(music_enabled) => setEffects({ music_enabled })}
+        />
+
+        {effects.music_enabled && (
+          <div className="flex flex-col gap-3 rounded-md border border-line bg-bg p-3.5">
+            <TextField
+              label={t.musicPrompt}
+              value={effects.music_prompt ?? ""}
+              max={80}
+              placeholder="Включи трек для атмосферы"
+              onChange={(music_prompt) => setEffects({ music_prompt })}
+            />
+            <TextField
+              label={t.musicTitle}
+              value={effects.music_title ?? ""}
+              max={80}
+              placeholder="Midnight Velvet"
+              onChange={(music_title) => setEffects({ music_title })}
+            />
+            <TextField
+              label={t.musicArtist}
+              value={effects.music_artist ?? ""}
+              max={80}
+              placeholder="ambient edition"
+              onChange={(music_artist) => setEffects({ music_artist })}
+            />
+            <MediaField
+              label={t.musicAudio}
+              purpose="audio"
+              value={
+                effects.music_audio_url && effects.music_audio_id
+                  ? { id: effects.music_audio_id, url: effects.music_audio_url }
+                  : null
+              }
+              onChange={(media) =>
+                setEffects({
+                  music_audio_id: media?.id ?? null,
+                  music_audio_url: media?.url ?? null,
+                })
+              }
+            />
+            <ColorPicker
+              label={t.musicAccent}
+              value={effects.music_accent ?? theme.accent}
+              onChange={(music_accent) => setEffects({ music_accent })}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

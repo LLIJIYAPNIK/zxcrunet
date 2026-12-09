@@ -6,6 +6,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { LoopVideo } from "@/components/public/LoopVideo";
+import { MoodboardView } from "@/components/public/MoodboardView";
 import { ProfileCard } from "@/components/public/ProfileCard";
 import { ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -15,6 +16,7 @@ import { cn } from "@/lib/cn";
 
 import { SectionFrame } from "./appearance";
 import { COLLAGE_RENDERERS } from "./collage";
+import { EDITORIAL_RENDERERS } from "./editorial";
 import { MEDIA_RENDERERS } from "./media";
 import { PERSONAL_RENDERERS } from "./personal";
 import { anchorId, isVideo, type AnyBlock, type ContactKind, type SettingsOf } from "./schemas";
@@ -484,6 +486,17 @@ function Resume({ id, settings: s }: Props<"resume">) {
   );
 }
 
+function Moodboard({ id, settings: s }: Props<"moodboard">) {
+  return (
+    <section id={id} className="scroll-mt-20 py-14 @3xl:py-18">
+      <div className={CWRAP}>
+        {(s.label || s.title) && <SectionHead label={s.label} title={s.title || undefined} />}
+        <MoodboardView data={s} />
+      </div>
+    </section>
+  );
+}
+
 const RENDERERS: { [T in AnyBlock["type"]]: (props: Props<T>) => ReactNode } = {
   hero: Hero,
   facts: Facts,
@@ -493,13 +506,16 @@ const RENDERERS: { [T in AnyBlock["type"]]: (props: Props<T>) => ReactNode } = {
   stack: StackBlock,
   contacts: Contacts,
   resume: Resume,
+  moodboard: Moodboard,
   ...PERSONAL_RENDERERS,
   ...MEDIA_RENDERERS,
   ...COLLAGE_RENDERERS,
+  ...EDITORIAL_RENDERERS,
 };
 
 /** Renders visible blocks; a block that fails to render never breaks the page. */
 export function Blocks({ blocks, ctx }: { blocks: readonly AnyBlock[]; ctx: RenderContext }) {
+  const fullCtx: RenderContext = { ...ctx, blocks };
   return (
     <>
       {blocks
@@ -508,7 +524,7 @@ export function Blocks({ blocks, ctx }: { blocks: readonly AnyBlock[]; ctx: Rend
           const Render = RENDERERS[block.type] as (props: Props<typeof block.type>) => ReactNode;
           return Render ? (
             <SectionFrame key={block.id} appearance={block.appearance}>
-              <Render id={anchorId(block)} settings={block.settings} ctx={ctx} />
+              <Render id={anchorId(block)} settings={block.settings} ctx={fullCtx} />
             </SectionFrame>
           ) : null;
         })}

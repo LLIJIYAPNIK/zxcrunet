@@ -327,8 +327,19 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
       "accent" in patch || "second" in patch
         ? { accent: site.theme.accent, second: site.theme.second, ...patch }
         : patch;
-    setSite((prev) => ({ ...prev, theme: { ...prev.theme, ...full } }));
-    themePatch.current = { ...themePatch.current, ...full };
+    setSite((prev) => ({
+      ...prev,
+      theme: {
+        ...prev.theme,
+        ...full,
+        ...(full.effects ? { effects: { ...prev.theme.effects, ...full.effects } } : {}),
+      },
+    }));
+    themePatch.current = {
+      ...themePatch.current,
+      ...full,
+      ...(full.effects ? { effects: { ...themePatch.current.effects, ...full.effects } } : {}),
+    };
     setSaveState("pending");
     setNotice(null);
     if (themeTimer.current) clearTimeout(themeTimer.current);

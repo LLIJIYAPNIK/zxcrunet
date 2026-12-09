@@ -4,6 +4,7 @@ import { CWRAP, Blocks } from "@/blocks/renderers";
 import { TitlePage } from "@/components/catalog/TitlePage";
 import { META, anchorId, type AnyBlock } from "@/blocks/schemas";
 import { MadeWith } from "@/components/brand/MadeWith";
+import { SiteEffectsOverlay } from "@/components/public/SiteEffectsOverlay";
 import { ReportButton, ViewBeacon } from "@/components/public/SiteEvents";
 import { SiteScope } from "@/components/public/SiteScope";
 import { SERVICE_DOMAIN } from "@/config/site";
@@ -162,6 +163,11 @@ export function PublicSite({
       </main>
 
       {live && <ViewBeacon />}
+      <SiteEffectsOverlay
+        effects={content.theme.effects}
+        accent={content.theme.accent}
+        preview={preview}
+      />
       <footer className="border-t border-line">
         <div
           className={cn(

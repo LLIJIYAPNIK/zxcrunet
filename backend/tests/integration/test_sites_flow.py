@@ -51,6 +51,17 @@ async def test_create_edit_publish_resolve_delete(
         "style": "neon",
         "heading_font": "",
         "body_font": "",
+        "effects": {
+            "particles": "none",
+            "cursor_spotlight": False,
+            "music_enabled": False,
+            "music_prompt": "",
+            "music_title": "",
+            "music_artist": "",
+            "music_audio_id": None,
+            "music_audio_url": None,
+            "music_accent": None,
+        },
     }
     assert [p["path"] for p in content["pages"]] == ["", "games"]
 

@@ -15,18 +15,24 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-full flex-1 flex-col bg-bg text-ink">
       <header className="zxc-rule-bottom bg-[var(--ui-header-bg)] backdrop-blur-md">
-        <div className="wrap flex h-16 items-center justify-between gap-4 sm:h-[76px]">
-          <span className="flex items-center gap-4">
-            <Link href="/admin" aria-label={t.title} className="zxc-blood-link no-underline">
+        <div className="wrap flex h-16 items-center justify-between gap-2 sm:h-[76px] sm:gap-4">
+          <span className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <Link
+              href="/admin"
+              aria-label={t.title}
+              className="zxc-blood-link shrink-0 no-underline"
+            >
               <Wordmark blood />
             </Link>
-            <Chip variant="accent">{t.title}</Chip>
+            <Chip variant="accent" className="hidden sm:inline-flex">
+              {t.title}
+            </Chip>
           </span>
-          <div className="flex items-center gap-4 sm:gap-6">
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-6">
             <UiThemeSwitcher compact />
             <Link
               href="/app"
-              className="zxc-blood-text zxc-blood-link font-display text-[15px] tracking-[0.1em] uppercase no-underline"
+              className="zxc-blood-text zxc-blood-link font-display text-xs tracking-[0.06em] whitespace-nowrap uppercase no-underline sm:text-[15px] sm:tracking-[0.1em]"
             >
               {t.toCabinet}
             </Link>

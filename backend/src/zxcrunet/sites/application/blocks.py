@@ -58,14 +58,14 @@ class InvalidBlockError(InvalidInputError):
 #: Mirror of `sites.domain.site.FONTS` (a unit test keeps them equal).
 FontId = Literal[
     "onest", "inter", "manrope", "golos", "unbounded", "russo", "dela-gothic", "tektur",
-    "cormorant", "playfair", "eb-garamond", "lora", "pt-serif", "old-standard", "yeseva",
-    "prata", "ruslan", "monomakh", "rubik-glitch", "rubik-wet-paint", "caveat", "marck",
-    "jetbrains", "ibm-plex-mono", "press-start", "pixelify", "poiret",
+    "cormorant", "cormorant-unicase", "playfair", "eb-garamond", "lora", "pt-serif",
+    "old-standard", "yeseva", "prata", "ruslan", "monomakh", "rubik-glitch", "rubik-wet-paint",
+    "caveat", "marck", "jetbrains", "ibm-plex-mono", "press-start", "pixelify", "poiret",
 ]  # fmt: skip
 #: Mirror of `sites.domain.site.BODY_FONTS`.
 BodyFontId = Literal[
-    "onest", "inter", "manrope", "golos", "cormorant", "eb-garamond", "lora", "pt-serif",
-    "old-standard", "jetbrains", "ibm-plex-mono",
+    "onest", "inter", "manrope", "golos", "cormorant", "cormorant-unicase", "eb-garamond",
+    "lora", "pt-serif", "old-standard", "jetbrains", "ibm-plex-mono",
 ]  # fmt: skip
 Hex = Annotated[
     str, StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^#[0-9a-fA-F]{6}$")
@@ -264,6 +264,7 @@ class Project(_Model):
 
 
 class ProjectsSettings(_Model):
+    layout: Literal["grid", "zxc", "list"] = "grid"
     label: Short = ""
     title: Line = ""
     all_link: Link | None = None
@@ -310,8 +311,11 @@ class Contact(_Model):
 
 
 class ContactsSettings(_Model):
+    layout: Literal["cards", "zxc"] = "cards"
+    eyebrow: Short = ""
     title: Line
     title_muted: Short = ""
+    background: MediaRef | None = None
     items: list[Contact] = Field(min_length=1, max_length=8)
 
 
@@ -329,11 +333,20 @@ Required = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
 
 
 class ProfileSettings(_Model):
+    layout: Literal["banner", "zxc"] = "banner"
     cover: MediaRef | None = None
     avatar: MediaRef | None = None
+    eyebrow: Short = ""
+    index_text: Short = ""
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+    role_line: Short = ""
     lead: Text = ""
     mood: Short = ""
+    side_note: Short = ""
+    art_left: MediaRef | None = None
+    art_right: MediaRef | None = None
+    mirror_right: bool = True
+    cta: Link | None = None
     pattern: Pattern = "glow"
 
 
@@ -347,12 +360,16 @@ class NowSettings(_Model):
     limit: int = Field(default=3, ge=1, le=6)
 
 
-ShelfStyle = Literal["cards", "bento", "spines", "tickets", "tracker"]
+ShelfStyle = Literal[
+    "cards", "bento", "spines", "tickets", "tracker", "zxc", "magazine", "strip", "ledger"
+]
 
 
 class ShelfSettings(_Model):
     kind: TitleKind
     style: ShelfStyle = "cards"
+    #: Number of columns for the `cards` style.
+    columns: Literal[2, 3, 4] = 4
     label: Short = ""
     title: Line = ""
     lead: Text = ""
@@ -387,25 +404,42 @@ class Quote(_Model):
 
 
 class QuotesSettings(_Model):
+    layout: Literal["cards", "editorial"] = "cards"
     label: Short = ""
     title: Line = ""
     items: list[Quote] = Field(min_length=1, max_length=20)
+
+
+PlaylistLayout = Literal["deck", "vinyl", "list"]
 
 
 class PlaylistTrack(_Model):
     track: Required
     artist: Short = ""
     title_id: UUID | None = None
+    cover: MediaRef | None = None
     url: Url | None = None
     audio: AudioRef | None = None
+    audio_url: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = (
+        None
+    )
+    duration: Annotated[str, StringConstraints(strip_whitespace=True, max_length=16)] = ""
 
     @field_validator("url")
     @classmethod
     def _safe(cls, value: str | None) -> str | None:
         return safe_url(value) if value else None
 
+    @field_validator("audio_url")
+    @classmethod
+    def _audio_url_safe(cls, value: str | None) -> str | None:
+        if value is not None and not value.lower().startswith(("https://", "http://")):
+            raise ValueError("audio URL must use HTTP or HTTPS")
+        return value
+
 
 class PlaylistSettings(_Model):
+    layout: PlaylistLayout = "deck"
     label: Short = ""
     title: Line = ""
     lead: Text = ""
@@ -413,6 +447,7 @@ class PlaylistSettings(_Model):
 
 
 class PostsSettings(_Model):
+    layout: Literal["grid", "editorial", "list"] = "grid"
     label: Short = ""
     title: Line = ""
     kind: Literal["all", "review", "note"] = "all"
@@ -778,10 +813,14 @@ class GallerySettings(_Model):
 
 
 class SplitSettings(_Model):
-    layout: Literal["image-right", "image-left"] = "image-right"
+    layout: Literal["image-right", "image-left", "zxc-about"] = "image-right"
     kicker: Short = ""
     title: Line
+    lead: Text = ""
     body: Text = ""
+    quote: Text = ""
+    caption: Short = ""
+    tags: list[Short] = Field(default_factory=list, max_length=12)
     button: Link | None = None
     media: MediaRef | None = None
     aspect: CardAspect = "4:5"
@@ -981,6 +1020,7 @@ COMMON_BLOCKS = frozenset(
         "hero",
         "interests",
         "contacts",
+        "playlist",
         "video",
         "carousel",
         "collage",
@@ -995,7 +1035,7 @@ COMMON_BLOCKS = frozenset(
     }
 )
 PERSONAL_ONLY = frozenset(
-    {"profile", "now", "shelf", "characters", "top", "challenge", "quotes", "playlist", "posts"}
+    {"profile", "now", "shelf", "characters", "top", "challenge", "quotes", "posts"}
 )
 BUSINESS_ONLY = frozenset(SCHEMAS) - COMMON_BLOCKS - PERSONAL_ONLY
 

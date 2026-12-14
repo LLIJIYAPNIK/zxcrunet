@@ -448,6 +448,7 @@
                   "manrope",
                   "golos",
                   "cormorant",
+                  "cormorant-unicase",
                   "eb-garamond",
                   "lora",
                   "pt-serif",
@@ -507,6 +508,7 @@
                   "dela-gothic",
                   "tektur",
                   "cormorant",
+                  "cormorant-unicase",
                   "playfair",
                   "eb-garamond",
                   "lora",
@@ -3735,6 +3737,7 @@
                   "manrope",
                   "golos",
                   "cormorant",
+                  "cormorant-unicase",
                   "eb-garamond",
                   "lora",
                   "pt-serif",
@@ -3768,6 +3771,7 @@
                   "dela-gothic",
                   "tektur",
                   "cormorant",
+                  "cormorant-unicase",
                   "playfair",
                   "eb-garamond",
                   "lora",
@@ -3813,7 +3817,8 @@
             "enum": [
               "neon",
               "gothic",
-              "editorial"
+              "editorial",
+              "zxc"
             ],
             "title": "Style",
             "type": "string"
@@ -4260,6 +4265,7 @@
                   "manrope",
                   "golos",
                   "cormorant",
+                  "cormorant-unicase",
                   "eb-garamond",
                   "lora",
                   "pt-serif",
@@ -4302,6 +4308,7 @@
                   "dela-gothic",
                   "tektur",
                   "cormorant",
+                  "cormorant-unicase",
                   "playfair",
                   "eb-garamond",
                   "lora",
@@ -4387,7 +4394,8 @@
                 "enum": [
                   "neon",
                   "gothic",
-                  "editorial"
+                  "editorial",
+                  "zxc"
                 ],
                 "type": "string"
               },

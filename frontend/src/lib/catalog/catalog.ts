@@ -33,8 +33,9 @@ export function kindFromPath(segment: string): TitleKind | null {
   return found ?? null;
 }
 
-export function titleHref(title: Pick<Title, "kind" | "slug">): string {
-  return `/${KIND_PATH[title.kind]}/${title.slug}`;
+export function titleHref(title: Pick<Title, "kind" | "slug">, basePath = ""): string {
+  const prefix = basePath.replace(/\/+$/, "");
+  return `${prefix}/${KIND_PATH[title.kind]}/${title.slug}`;
 }
 
 export function statusText(kind: TitleKind, status: ShelfStatus): string {

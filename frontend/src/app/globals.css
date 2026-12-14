@@ -1,26 +1,161 @@
 @import "tailwindcss";
 
 /*
- * Дизайн-токены zxcrunet. Источник: design/Неоновые визитки — редизайн.html.
- * Цвета, зависящие от неона (--accent, --accent-ink, --second, --bg, --surface, --raised, --glow),
+ * Дизайн-токены zxcrunet в эстетике zxc.guru:
+ * pitch-black #000000, кровавый багрянец #bd1219 / #ef232b, пепельный текст в формах,
+ * фактура зерна и сканлайнов, острые углы и Cormorant Unicase для заголовков.
+ * Цвета, зависящие от палитры (--accent, --accent-ink, --second, --bg, --surface, --raised, --glow),
  * переопределяются inline-стилем из lib/theme/palette.ts на любом элементе-обёртке.
  */
 :root {
-  --board: #05070b;
-  --bg: #0a0d14;
-  --surface: #121722;
-  --raised: #1a2030;
-  --ink: #e9edf3;
-  --ink-2: rgba(233, 237, 243, 0.84);
-  --muted: #8f98a8;
-  --line: rgba(233, 237, 243, 0.1);
-  --line-2: rgba(233, 237, 243, 0.18);
-  --accent: #5ab9fc;
-  --accent-ink: #0a0d14;
-  --second: #ffb545;
-  --glow: rgba(90, 185, 252, 0.38);
+  --board: #000000;
+  --bg: #000000;
+  --surface: #090506;
+  --raised: #130a0c;
+  --ink: #dfc4c5;
+  --ink-2: rgba(217, 152, 156, 0.86);
+  --muted: #98565a;
+  --line: rgba(189, 18, 25, 0.24);
+  --line-2: rgba(189, 18, 25, 0.48);
+  --accent: #ef232b;
+  --accent-ink: #080405;
+  --second: #d94b52;
+  --glow: rgba(189, 18, 25, 0.36);
+
+  /* Фирменная кровавая палитра zxc.guru (три тона крови на чёрном) */
+  --zxc-black: #000000;
+  --zxc-ink: #bd1219;
+  --zxc-ink-rgb: 189 18 25;
+  --zxc-ink-hover: #e3242b;
+  --zxc-body: #d94b52;
+  --zxc-muted: #962b31;
+  --blood-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.9 -.74'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.68'/%3E%3C/svg%3E");
+  --blood-mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.65 -.66'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)' opacity='.46'/%3E%3C/svg%3E");
+  --blood-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' seed='23' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .38 .72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E");
+  --blood-display:
+    var(--blood-grain), var(--blood-mottle),
+    radial-gradient(40% 58% at 18% 22%, rgb(218 28 32 / 30%) 0%, transparent 60%),
+    radial-gradient(46% 66% at 44% 78%, rgb(56 2 7 / 66%) 0%, transparent 64%),
+    radial-gradient(38% 60% at 84% 70%, rgb(48 2 6 / 64%) 0%, transparent 62%),
+    linear-gradient(
+      168deg,
+      #d4161d 0%,
+      #ad0d14 24%,
+      #6b050a 46%,
+      #c21219 64%,
+      #8c080e 82%,
+      #570308 100%
+    );
+  --blood-text:
+    var(--blood-grain),
+    radial-gradient(48% 76% at 20% 18%, rgb(224 32 36 / 24%) 0%, transparent 60%),
+    radial-gradient(44% 72% at 76% 78%, rgb(74 4 9 / 48%) 0%, transparent 62%),
+    linear-gradient(168deg, #db1a21 0%, #ba1118 30%, #85080e 58%, #c9151c 78%, #6e050a 100%);
+  --blood-hover: var(--blood-grain), linear-gradient(170deg, #eb2b30 0%, #c4141b 50%, #85070d 100%);
+  --zxc-grain-overlay:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' seed='17' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='.48'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(
+      173deg,
+      transparent 0 35px,
+      rgb(var(--zxc-ink-rgb) / 8%) 36px,
+      transparent 37px 74px
+    );
+
+  /* Платформенные переменные оболочки (переопределяются в dark / light / zxc) */
+  --ui-display: var(--font-cormorant-unicase);
+  --ui-header-bg: rgba(0, 0, 0, 0.92);
+  --ui-card-inset: inset 0 1px 0 rgba(189, 18, 25, 0.14);
+  --ui-card-shadow: inset 0 1px 0 rgba(189, 18, 25, 0.18), 0 24px 60px rgba(0, 0, 0, 0.8);
+  --ui-card-hover-shadow: inset 0 1px 0 rgba(227, 36, 43, 0.24), 0 14px 36px rgba(0, 0, 0, 0.65);
 
   --gut: 16px;
+  color-scheme: dark;
+}
+
+/* Спокойная тёмная тема («нормисная» ночная): графит, чистый светлый текст, шрифт Onest. */
+:root[data-ui-theme="dark"] {
+  --board: #0b0e14;
+  --bg: #0c0f16;
+  --surface: #131822;
+  --raised: #1a2130;
+  --ink: #e9edf5;
+  --ink-2: rgba(233, 237, 245, 0.8);
+  --muted: #8b95a7;
+  --line: rgba(233, 237, 245, 0.1);
+  --line-2: rgba(233, 237, 245, 0.18);
+  --accent: #5ab9fc;
+  --accent-ink: #08101c;
+  --second: #ffb545;
+  --glow: rgba(90, 185, 252, 0.28);
+  --zxc-body: rgba(233, 237, 245, 0.8);
+  --zxc-muted: #8b95a7;
+  --ui-display: var(--font-onest);
+  --ui-header-bg: rgba(12, 15, 22, 0.88);
+  --ui-card-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --ui-card-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.65);
+  --ui-card-hover-shadow: 0 14px 36px -16px rgba(0, 0, 0, 0.55);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-btn: 10px;
+  color-scheme: dark;
+}
+
+/* Светлая тема («нормисная» дневная): чистый нейтральный фон, высокий контраст, шрифт Onest. */
+:root[data-ui-theme="light"] {
+  --board: #edf0f5;
+  --bg: #f6f7fa;
+  --surface: #ffffff;
+  --raised: #edf0f5;
+  --ink: #11151d;
+  --ink-2: #3b4456;
+  --muted: #667085;
+  --line: rgba(17, 21, 29, 0.1);
+  --line-2: rgba(17, 21, 29, 0.18);
+  --accent: #1d6bf3;
+  --accent-ink: #ffffff;
+  --second: #d97706;
+  --glow: rgba(29, 107, 243, 0.18);
+  --zxc-body: #3b4456;
+  --zxc-muted: #667085;
+  --ui-display: var(--font-onest);
+  --ui-header-bg: rgba(255, 255, 255, 0.88);
+  --ui-card-inset: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ui-card-shadow: 0 16px 40px -20px rgba(15, 23, 42, 0.14);
+  --ui-card-hover-shadow: 0 14px 32px -16px rgba(15, 23, 42, 0.16);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-btn: 10px;
+  color-scheme: light;
+}
+
+/* Явный контейнер ZXC (витрина /zxc, превью VCard, визитки стиля zxc) всегда сохраняет свою палитру. */
+[data-ui-theme="zxc"] {
+  --board: #000000;
+  --bg: #000000;
+  --surface: #090506;
+  --raised: #130a0c;
+  --ink: #dfc4c5;
+  --ink-2: rgba(217, 152, 156, 0.86);
+  --muted: #98565a;
+  --line: rgba(189, 18, 25, 0.24);
+  --line-2: rgba(189, 18, 25, 0.48);
+  --accent: #ef232b;
+  --accent-ink: #080405;
+  --second: #d94b52;
+  --glow: rgba(189, 18, 25, 0.36);
+  --zxc-body: #d94b52;
+  --zxc-muted: #962b31;
+  --ui-display: var(--font-cormorant-unicase);
+  --ui-header-bg: rgba(0, 0, 0, 0.92);
+  --ui-card-inset: inset 0 1px 0 rgba(189, 18, 25, 0.14);
+  --ui-card-shadow: inset 0 1px 0 rgba(189, 18, 25, 0.18), 0 24px 60px rgba(0, 0, 0, 0.8);
+  --ui-card-hover-shadow: inset 0 1px 0 rgba(227, 36, 43, 0.24), 0 14px 36px rgba(0, 0, 0, 0.65);
+  --r-sm: 1px;
+  --r-md: 2px;
+  --r-lg: 2px;
+  --r-btn: 2px;
   color-scheme: dark;
 }
 
@@ -51,16 +186,18 @@
   --color-second: var(--second);
   --color-glow: var(--glow);
 
-  /* Cards override --site-display / --site-sans (SiteScope, sections); elsewhere it is Onest. */
-  --font-display: var(--site-display, var(--font-onest)), system-ui, sans-serif;
+  /* Platform headings follow --ui-display (Onest in calm themes, Cormorant Unicase in ZXC); cards override --site-display / --site-sans. */
+  --font-display:
+    var(--site-display, var(--ui-display, var(--font-cormorant-unicase))), "Times New Roman", serif;
+  --font-editorial: var(--font-cormorant-garamond), "Times New Roman", serif;
   --font-sans: var(--site-sans, var(--font-onest)), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, Consolas, monospace;
 
-  /* A card style may sharpen the corners (--r-*). */
-  --radius-sm: var(--r-sm, 8px);
-  --radius-md: var(--r-md, 12px);
-  --radius-lg: var(--r-lg, 20px);
-  --radius-btn: var(--r-btn, 10px);
+  /* Razor-sharp corners by default (zxc.guru); Neon cards override --r-*. */
+  --radius-sm: var(--r-sm, 1px);
+  --radius-md: var(--r-md, 2px);
+  --radius-lg: var(--r-lg, 2px);
+  --radius-btn: var(--r-btn, 2px);
 
   --ease-neon: cubic-bezier(0.2, 0.7, 0.2, 1);
 
@@ -126,7 +263,16 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--accent) 35%, transparent);
+    background: #8f050c;
+    color: #ffffff;
+    -webkit-text-fill-color: #ffffff;
+  }
+
+  :root[data-ui-theme="dark"] ::selection,
+  :root[data-ui-theme="light"] ::selection {
+    background: color-mix(in srgb, var(--accent) 26%, transparent);
+    color: var(--ink);
+    -webkit-text-fill-color: var(--ink);
   }
 }
 
@@ -140,10 +286,378 @@
   }
 
   .label {
-    font-size: var(--text-label);
-    line-height: var(--text-label--line-height);
+    font-size: 0.78rem;
+    line-height: 1.4;
     font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
     color: var(--muted);
+  }
+
+  /* Текстура кровавого шрифта zxc.guru: крупный display и обычный текст */
+  .zxc-blood-display {
+    background-image: var(--blood-display);
+    background-size:
+      160px 160px,
+      260px 260px,
+      100% 100%,
+      100% 100%,
+      100% 100%,
+      100% 100%;
+    background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    -webkit-mask-image: var(--blood-mask);
+    mask-image: var(--blood-mask);
+    -webkit-mask-size: 180px 180px;
+    mask-size: 180px 180px;
+    -webkit-mask-repeat: repeat;
+    mask-repeat: repeat;
+  }
+
+  .zxc-blood-text {
+    background-image: var(--blood-text);
+    background-size:
+      140px 140px,
+      100% 100%,
+      100% 100%,
+      100% 100%;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    -webkit-mask-image: var(--blood-mask);
+    mask-image: var(--blood-mask);
+    -webkit-mask-size: 160px 160px;
+    mask-size: 160px 160px;
+    -webkit-mask-repeat: repeat;
+    mask-repeat: repeat;
+  }
+
+  .zxc-blood-link:hover,
+  .zxc-blood-link:hover .zxc-blood-text,
+  .zxc-blood-link:hover .zxc-blood-display {
+    background-image: var(--blood-hover);
+    background-size:
+      140px 140px,
+      100% 100%;
+    background-repeat: repeat, no-repeat;
+  }
+
+  /* Когда пользователь меняет палитру на лендинге, градиент подстраивается под --accent */
+  [data-zxc-custom="true"] .zxc-blood-display,
+  [data-zxc-custom="true"] .zxc-blood-text {
+    background-image:
+      var(--blood-grain),
+      linear-gradient(
+        168deg,
+        var(--accent) 0%,
+        color-mix(in srgb, var(--accent) 78%, #000) 45%,
+        color-mix(in srgb, var(--accent) 92%, #fff) 75%,
+        color-mix(in srgb, var(--accent) 52%, #000) 100%
+      );
+    background-size:
+      160px 160px,
+      100% 100%;
+    background-repeat: repeat, no-repeat;
+  }
+
+  /* Полноэкранный оверлей шума и диагональных полос из zxc.guru */
+  .zxc-grain-stage {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .zxc-grain-stage::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    background-image: var(--zxc-grain-overlay);
+    background-size:
+      220px 220px,
+      100% 100%;
+    mix-blend-mode: screen;
+    opacity: 0.16;
+  }
+
+  .zxc-body-copy {
+    font-family: var(--font-editorial);
+    color: var(--zxc-body);
+  }
+
+  .zxc-muted-copy {
+    color: var(--zxc-muted);
+  }
+
+  [data-zxc-custom="true"] .zxc-body-copy {
+    color: color-mix(in srgb, var(--accent) 82%, #e8d8d8);
+  }
+
+  [data-zxc-custom="true"] .zxc-muted-copy {
+    color: color-mix(in srgb, var(--accent) 62%, #000);
+  }
+
+  .zxc-btn {
+    border: 1px solid rgb(var(--zxc-ink-rgb) / 62%);
+    background: rgb(var(--zxc-ink-rgb) / 14%);
+    color: #e83b43;
+    transition:
+      background-color 0.25s ease,
+      border-color 0.25s ease,
+      color 0.25s ease,
+      box-shadow 0.25s ease,
+      transform 0.2s ease;
+  }
+
+  .zxc-btn:hover {
+    border-color: var(--zxc-ink-hover);
+    background: rgb(var(--zxc-ink-rgb) / 26%);
+    color: #ff5b62;
+    box-shadow: 0 0 24px -6px rgb(var(--zxc-ink-rgb) / 55%);
+  }
+
+  [data-zxc-custom="true"] .zxc-btn {
+    border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
+  }
+
+  [data-zxc-custom="true"] .zxc-btn:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 26%, transparent);
+    color: color-mix(in srgb, var(--accent) 88%, #fff);
+  }
+
+  .zxc-rule-bottom {
+    border-bottom: 1px solid var(--zxc-ink);
+    border-image: linear-gradient(90deg, #b81319 0%, #87090e 55%, #4a0307 100%) 1;
+  }
+
+  [data-zxc-custom="true"] .zxc-rule-bottom {
+    border-bottom: 1px solid var(--accent);
+    border-image: linear-gradient(
+        90deg,
+        var(--accent) 0%,
+        color-mix(in srgb, var(--accent) 55%, #000) 60%,
+        transparent 100%
+      )
+      1;
+  }
+
+  .zxc-art-frame {
+    position: relative;
+    overflow: hidden;
+    background: #090707;
+  }
+
+  .zxc-art-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgb(0 0 0 / 26%), transparent 35%, rgb(0 0 0 / 34%));
+  }
+
+  .zxc-art-frame img {
+    filter: grayscale(1);
+    transition:
+      transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
+      filter 0.5s ease;
+  }
+
+  .zxc-art-frame:hover img,
+  .group:hover .zxc-art-frame img {
+    transform: scale(1.03);
+    filter: grayscale(0.55) contrast(1.05);
+  }
+
+  /* Спокойные темы платформы (dark / light): убираем кровавые текстуры, шум и красные кнопки
+     на оболочке сайта, сохраняя 100% оригинальный вид внутри витрины /zxc и [data-site]. */
+  .ui-landing-header {
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.94) 0%,
+      rgba(0, 0, 0, 0.72) 76%,
+      transparent 100%
+    );
+  }
+
+  :root[data-ui-theme="dark"] .ui-landing-header,
+  :root[data-ui-theme="light"] .ui-landing-header {
+    background: var(--ui-header-bg);
+    border-bottom: 1px solid var(--line);
+  }
+
+  :root[data-ui-theme="dark"] .zxc-grain-stage::before,
+  :root[data-ui-theme="light"] .zxc-grain-stage::before {
+    display: none;
+  }
+
+  :root[data-ui-theme="dark"] .zxc-blood-display,
+  :root[data-ui-theme="light"] .zxc-blood-display {
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    color: var(--ink);
+    -webkit-mask-image: none;
+    mask-image: none;
+    font-weight: 600;
+  }
+
+  :root[data-ui-theme="dark"] .zxc-blood-text,
+  :root[data-ui-theme="light"] .zxc-blood-text {
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    color: var(--ink-2);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  :root[data-ui-theme="dark"] .zxc-blood-link:hover,
+  :root[data-ui-theme="light"] .zxc-blood-link:hover,
+  :root[data-ui-theme="dark"] .zxc-blood-link:hover .zxc-blood-text,
+  :root[data-ui-theme="light"] .zxc-blood-link:hover .zxc-blood-text,
+  :root[data-ui-theme="dark"] .zxc-blood-link:hover .zxc-blood-display,
+  :root[data-ui-theme="light"] .zxc-blood-link:hover .zxc-blood-display {
+    background-image: none;
+    color: var(--accent);
+  }
+
+  :root[data-ui-theme="dark"] .zxc-body-copy,
+  :root[data-ui-theme="light"] .zxc-body-copy {
+    font-family: var(--font-sans);
+    color: var(--ink-2);
+  }
+
+  :root[data-ui-theme="dark"] .zxc-btn,
+  :root[data-ui-theme="light"] .zxc-btn {
+    border: 1px solid transparent;
+    border-radius: var(--r-btn);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 500;
+  }
+
+  :root[data-ui-theme="dark"] .zxc-btn:hover,
+  :root[data-ui-theme="light"] .zxc-btn:hover {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--accent) 88%, #fff);
+    color: var(--accent-ink);
+    box-shadow: 0 10px 28px -10px var(--glow);
+  }
+
+  :root[data-ui-theme="light"] .zxc-btn:hover {
+    background: color-mix(in srgb, var(--accent) 88%, #000);
+  }
+
+  :root[data-ui-theme="dark"] .zxc-rule-bottom,
+  :root[data-ui-theme="light"] .zxc-rule-bottom {
+    border-bottom: 1px solid var(--line);
+    border-image: none;
+  }
+
+  :root[data-ui-theme="dark"] .zxc-art-frame,
+  :root[data-ui-theme="light"] .zxc-art-frame {
+    background: var(--surface);
+    border-radius: var(--r-md);
+  }
+
+  :root[data-ui-theme="dark"] .zxc-art-frame img,
+  :root[data-ui-theme="light"] .zxc-art-frame img {
+    filter: none;
+  }
+
+  /* Восстановление фирменного ZXC внутри [data-ui-theme="zxc"] и [data-site] (независимо от темы html). */
+  [data-ui-theme="zxc"].zxc-grain-stage::before,
+  [data-ui-theme="zxc"] .zxc-grain-stage::before {
+    display: block;
+  }
+
+  [data-ui-theme="zxc"] .zxc-blood-display,
+  [data-site][data-style="zxc"] .zxc-blood-display {
+    background-image: var(--blood-display);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    -webkit-mask-image: var(--blood-mask);
+    mask-image: var(--blood-mask);
+    font-weight: 300;
+  }
+
+  [data-ui-theme="zxc"] .zxc-blood-text,
+  [data-site][data-style="zxc"] .zxc-blood-text {
+    background-image: var(--blood-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    -webkit-mask-image: var(--blood-mask);
+    mask-image: var(--blood-mask);
+  }
+
+  [data-ui-theme="zxc"] .zxc-blood-link:hover,
+  [data-site][data-style="zxc"] .zxc-blood-link:hover,
+  [data-ui-theme="zxc"] .zxc-blood-link:hover .zxc-blood-text,
+  [data-site][data-style="zxc"] .zxc-blood-link:hover .zxc-blood-text,
+  [data-ui-theme="zxc"] .zxc-blood-link:hover .zxc-blood-display,
+  [data-site][data-style="zxc"] .zxc-blood-link:hover .zxc-blood-display {
+    background-image: var(--blood-hover);
+    color: transparent;
+  }
+
+  [data-ui-theme="zxc"] .zxc-body-copy,
+  [data-site][data-style="zxc"] .zxc-body-copy {
+    font-family: var(--font-editorial);
+    color: var(--zxc-body);
+  }
+
+  [data-ui-theme="zxc"] .zxc-btn,
+  [data-site][data-style="zxc"] .zxc-btn {
+    border: 1px solid rgb(var(--zxc-ink-rgb) / 62%);
+    border-radius: 0;
+    background: rgb(var(--zxc-ink-rgb) / 14%);
+    color: #e83b43;
+  }
+
+  [data-ui-theme="zxc"] .zxc-btn:hover,
+  [data-site][data-style="zxc"] .zxc-btn:hover {
+    border-color: var(--zxc-ink-hover);
+    background: rgb(var(--zxc-ink-rgb) / 26%);
+    color: #ff5b62;
+    box-shadow: 0 0 24px -6px rgb(var(--zxc-ink-rgb) / 55%);
+  }
+
+  [data-ui-theme="zxc"] .zxc-rule-bottom,
+  [data-site][data-style="zxc"] .zxc-rule-bottom {
+    border-bottom: 1px solid var(--zxc-ink);
+    border-image: linear-gradient(90deg, #b81319 0%, #87090e 55%, #4a0307 100%) 1;
+  }
+
+  [data-ui-theme="zxc"] .zxc-art-frame,
+  [data-site][data-style="zxc"] .zxc-art-frame {
+    background: #090707;
+    border-radius: 0;
+  }
+
+  [data-ui-theme="zxc"] .zxc-art-frame img,
+  [data-site][data-style="zxc"] .zxc-art-frame img {
+    filter: grayscale(1);
+  }
+
+  [data-ui-theme="zxc"] .zxc-art-frame:hover img,
+  [data-ui-theme="zxc"] .group:hover .zxc-art-frame img,
+  [data-site][data-style="zxc"] .zxc-art-frame:hover img,
+  [data-site][data-style="zxc"] .group:hover .zxc-art-frame img {
+    filter: grayscale(0.55) contrast(1.05);
   }
 
   /* Появление первого экрана: дети элемента с data-enter въезжают по очереди. */
@@ -175,6 +689,37 @@
   }
 }
 
+/* Переопределения фонового арта лендинга для спокойных тем (вне @layer, сильнее утилит Tailwind). */
+:root[data-ui-theme="dark"] .zxc-hero-art,
+:root[data-ui-theme="dark"] .zxc-claim-art {
+  opacity: 0.14;
+}
+
+:root[data-ui-theme="light"] .zxc-hero-art,
+:root[data-ui-theme="light"] .zxc-claim-art,
+:root[data-ui-theme="light"] .zxc-hero-scrim,
+:root[data-ui-theme="light"] .zxc-claim-scrim {
+  display: none;
+}
+
+:root[data-ui-theme="dark"] .zxc-hero-scrim {
+  background: linear-gradient(
+    90deg,
+    var(--bg) 0%,
+    color-mix(in srgb, var(--bg) 88%, transparent) 45%,
+    color-mix(in srgb, var(--bg) 68%, transparent) 100%
+  );
+}
+
+:root[data-ui-theme="dark"] .zxc-claim-scrim {
+  background: linear-gradient(
+    90deg,
+    var(--bg) 25%,
+    color-mix(in srgb, var(--bg) 85%, transparent) 60%,
+    color-mix(in srgb, var(--bg) 55%, transparent) 100%
+  );
+}
+
 /*
  * Опубликованные визитки (SiteScope): шрифты из lib/theme/site-fonts.ts и стили визиток.
  * Правила вне слоёв: стиль визитки сильнее утилит Tailwind внутри неё.
@@ -182,7 +727,23 @@
 [data-site] {
   --ff-onest: var(--font-onest);
   --ff-jetbrains: var(--font-jetbrains-mono);
+  --ff-cormorant: var(--font-cormorant-garamond);
+  --ff-cormorant-unicase: var(--font-cormorant-unicase);
+  color-scheme: dark;
   font-family: var(--site-sans, var(--font-onest)), system-ui, sans-serif;
+}
+
+/* Неон: сохраняет классические мягкие радиусы и холодный светлый текст для визиток в стиле «Неон». */
+[data-style="neon"] {
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --r-btn: 10px;
+  --ink: #e9edf3;
+  --ink-2: rgba(233, 237, 243, 0.84);
+  --muted: #8f98a8;
+  --line: rgba(233, 237, 243, 0.1);
+  --line-2: rgba(233, 237, 243, 0.18);
 }
 
 /* Декоративные шрифты бывают одного начертания: не рисуем им фальшивый полужирный. */
@@ -250,6 +811,88 @@
 [data-style="editorial"] :is(h1, h2) {
   font-weight: 400;
   letter-spacing: -0.025em;
+}
+
+/* ZXC (в духе zxc.guru): абсолютно чёрный фон, три тона крови, Cormorant Unicase + Garamond, ч/б арты. */
+[data-style="zxc"] {
+  --r-sm: 0px;
+  --r-md: 1px;
+  --r-lg: 2px;
+  --r-btn: 0px;
+  --track-k: 0.15;
+  --ink: #e02a32;
+  --ink-2: #d94b52;
+  --muted: #962b31;
+  --line: rgba(189, 18, 25, 0.34);
+  --line-2: rgba(189, 18, 25, 0.56);
+  position: relative;
+  isolation: isolate;
+  background-color: #000000;
+  font-weight: 400;
+  font-size: 18px;
+  overflow-x: clip;
+}
+
+[data-style="zxc"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background-image: var(--zxc-grain-overlay);
+  background-size:
+    220px 220px,
+    100% 100%;
+  mix-blend-mode: screen;
+  opacity: 0.14;
+}
+
+[data-style="zxc"] .label {
+  font-family: var(--site-display, var(--font-cormorant-unicase)), "Times New Roman", serif;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.85rem;
+  color: var(--zxc-ink);
+}
+
+[data-style="zxc"] :is(h1, h2, h3) {
+  font-weight: 300;
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+  background-image: var(--blood-display);
+  background-size:
+    160px 160px,
+    260px 260px,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%;
+  background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-mask-image: var(--blood-mask);
+  mask-image: var(--blood-mask);
+  -webkit-mask-size: 180px 180px;
+  mask-size: 180px 180px;
+}
+
+[data-style="zxc"] img {
+  filter: grayscale(1);
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
+    filter 0.5s ease;
+}
+
+[data-style="zxc"] img:hover {
+  filter: grayscale(0.55);
+}
+
+[data-style="zxc"] ::selection {
+  background: #8f050c;
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
 }
 
 /* --- Фотокарточки и рамки (PhotoFrame.tsx) --- */

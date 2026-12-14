@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { MediaGallery } from "@/components/catalog/MediaGallery";
 import { CoverArt, Segments, Thumb, TitleCard } from "@/components/catalog/pieces";
 import { ShelfBrowser } from "@/components/catalog/ShelfBrowser";
-import { TrackPlayButton } from "@/components/catalog/TrackPlayer";
+import { SoundtrackPlayer, type SoundtrackTrack } from "@/components/catalog/SoundtrackPlayer";
 import { Pattern } from "@/components/public/Pattern";
 import { Chip } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
@@ -69,15 +69,17 @@ function EmptyHint({ id, label }: { id: string; label: string }) {
 
 function TitleAnchor({
   title,
+  basePath = "",
   className,
   children,
 }: {
   title: Title;
+  basePath?: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <a href={titleHref(title)} className={className}>
+    <a href={titleHref(title, basePath)} className={className}>
       {children}
     </a>
   );
@@ -86,6 +88,107 @@ function TitleAnchor({
 // --- profile ---------------------------------------------------------------------------
 
 function Profile({ id, settings: s, ctx }: Props<"profile">) {
+  if (s.layout === "zxc") {
+    const leftArt = s.art_left ?? s.cover;
+    const rightArt = s.art_right ?? s.cover;
+    return (
+      <header
+        id={id}
+        className="relative isolate grid min-h-[min(86svh,980px)] grid-cols-1 overflow-hidden border-b border-line bg-black @3xl:grid-cols-2"
+      >
+        {leftArt && (
+          <div className="pointer-events-none absolute top-0 left-[-6%] -z-20 h-full w-[56%] @max-3xl:top-[6%] @max-3xl:left-[-18%] @max-3xl:h-auto @max-3xl:w-[78cqi] @max-3xl:aspect-square">
+            <Image
+              src={leftArt.url}
+              alt=""
+              fill
+              unoptimized
+              sizes="56vw"
+              className="object-cover object-center opacity-85"
+            />
+          </div>
+        )}
+        {rightArt && (
+          <div
+            className={cn(
+              "pointer-events-none absolute top-0 right-[-6%] -z-20 h-full w-[56%] @max-3xl:top-[10%] @max-3xl:right-[-18%] @max-3xl:h-auto @max-3xl:w-[78cqi] @max-3xl:aspect-square",
+              s.mirror_right && "-scale-x-100",
+            )}
+          >
+            <Image
+              src={rightArt.url}
+              alt=""
+              fill
+              unoptimized
+              sizes="56vw"
+              className="object-cover object-center opacity-85"
+            />
+          </div>
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,#000_0%,rgb(0_0_0/78%)_38%,rgb(0_0_0/18%)_74%,rgb(0_0_0/42%)_100%)] @max-3xl:bg-[linear-gradient(180deg,rgb(0_0_0/42%)_0%,#000_56%,#000_100%)]"
+        />
+
+        {s.index_text && (
+          <p className="zxc-blood-display pointer-events-none absolute top-[10%] left-4 m-0 font-display text-[clamp(18px,2.1cqi,36px)] tracking-[0.05em] @3xl:left-10 @7xl:left-20">
+            {s.index_text}
+          </p>
+        )}
+
+        <div
+          data-enter
+          className={cn(
+            CWRAP,
+            "col-span-full flex flex-col justify-end py-20 pt-28 @3xl:col-span-1 @3xl:justify-center @3xl:py-28",
+          )}
+        >
+          {s.eyebrow && (
+            <p className="zxc-blood-text mb-4 font-display text-[clamp(13px,1.2cqi,20px)] tracking-[0.12em] uppercase">
+              {s.eyebrow}
+            </p>
+          )}
+          <h1 className="zxc-blood-display m-0 font-display text-[clamp(44px,8cqi,148px)] leading-[0.84] font-light tracking-[-0.025em] whitespace-pre-line">
+            {s.title}
+          </h1>
+          {s.role_line && (
+            <p className="zxc-blood-text mt-6 font-display text-[clamp(18px,2cqi,34px)] tracking-[0.04em]">
+              {s.role_line}
+            </p>
+          )}
+          {s.lead && (
+            <p className="mt-4 max-w-[36em] font-editorial text-[19px] leading-[1.6] whitespace-pre-line text-ink-2">
+              {s.lead}
+            </p>
+          )}
+          <div className="mt-8 flex flex-wrap items-center gap-6">
+            {s.cta?.label && (
+              <SmartLink
+                link={s.cta}
+                className="zxc-blood-text zxc-blood-link zxc-rule-bottom inline-flex items-center gap-3 pb-1 font-display text-[clamp(15px,1.3cqi,22px)] tracking-[0.08em] uppercase"
+              />
+            )}
+            {s.mood && (
+              <span className="inline-flex h-9 items-center gap-2 border border-line-2 bg-black/80 px-3.5 font-mono text-xs tracking-[0.08em] text-accent uppercase">
+                <i className="size-1.5 bg-accent" aria-hidden="true" />
+                {s.mood}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {s.side_note && (
+          <p
+            aria-hidden="true"
+            className="zxc-blood-text pointer-events-none absolute right-4 bottom-6 m-0 hidden font-display text-xs tracking-[0.16em] uppercase [writing-mode:vertical-rl] @3xl:block @7xl:right-8"
+          >
+            {s.side_note}
+          </p>
+        )}
+      </header>
+    );
+  }
+
   return (
     <header id={id}>
       <div className="relative h-[180px] overflow-hidden bg-raised @3xl:h-[300px]">
@@ -146,6 +249,7 @@ function Now({ id, settings: s, ctx }: Props<"now">) {
             <TitleAnchor
               key={t.id}
               title={t}
+              basePath={ctx.basePath}
               className={cn(CARD, LIFT, "flex items-center gap-4 p-5 @lg:p-6")}
             >
               {t.cover && <Thumb title={t} className="h-[76px] w-[56px]" />}
@@ -182,7 +286,15 @@ function ShelfHead({ s, kindTitle }: { s: Props<"shelf">["settings"]; kindTitle:
   );
 }
 
-function Bento({ items, index }: { items: Title[]; index: CatalogIndex }) {
+function Bento({
+  items,
+  index,
+  basePath = "",
+}: {
+  items: Title[];
+  index: CatalogIndex;
+  basePath?: string;
+}) {
   // The biggest series first, as a tall card with its parts; then what is in progress.
   const seriesIds = [...new Set(items.map((t) => t.series_id).filter(Boolean))] as string[];
   const series = seriesIds
@@ -201,6 +313,7 @@ function Bento({ items, index }: { items: Title[]; index: CatalogIndex }) {
       {series && (
         <TitleAnchor
           title={series}
+          basePath={basePath}
           className={cn(cell, LIFT, "col-span-2 row-span-2 min-h-[376px]")}
         >
           <span className="relative -mx-6 -mt-6 mb-4 min-h-[180px] flex-1 overflow-hidden">
@@ -222,7 +335,11 @@ function Bento({ items, index }: { items: Title[]; index: CatalogIndex }) {
         </TitleAnchor>
       )}
       {active && (
-        <TitleAnchor title={active} className={cn(cell, LIFT, "group/b col-span-2")}>
+        <TitleAnchor
+          title={active}
+          basePath={basePath}
+          className={cn(cell, LIFT, "group/b col-span-2")}
+        >
           {active.cover && (
             <>
               <CoverArt
@@ -256,7 +373,7 @@ function Bento({ items, index }: { items: Title[]; index: CatalogIndex }) {
         </TitleAnchor>
       )}
       {rest.slice(0, 4).map((t) => (
-        <TitleAnchor key={t.id} title={t} className={cn(cell, LIFT, "group/b")}>
+        <TitleAnchor key={t.id} title={t} basePath={basePath} className={cn(cell, LIFT, "group/b")}>
           {t.cover && (
             <>
               <CoverArt
@@ -325,7 +442,7 @@ export function spineSize(t: Title): { height: number; width: number } {
   return { height: 220 + (hash % 80), width: SPINE_MIN_WIDTH + ((hash >>> 8) % 26) };
 }
 
-function Spines({ items }: { items: Title[] }) {
+function Spines({ items, basePath = "" }: { items: Title[]; basePath?: string }) {
   return (
     <div className="flex h-[300px] items-end gap-1.5 overflow-x-auto border-b-[3px] border-line-2">
       {items.map((t) => {
@@ -334,6 +451,7 @@ function Spines({ items }: { items: Title[] }) {
           <TitleAnchor
             key={t.id}
             title={t}
+            basePath={basePath}
             className={cn(
               "flex shrink-0 items-center justify-center rounded-t-[4px] border border-b-0 border-line bg-raised transition-transform duration-200 ease-neon hover:-translate-y-1.5",
               t.entry?.favorite && "border-t-4 border-t-accent",
@@ -356,7 +474,7 @@ function Spines({ items }: { items: Title[] }) {
   );
 }
 
-function Tickets({ items }: { items: Title[] }) {
+function Tickets({ items, basePath = "" }: { items: Title[]; basePath?: string }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-2 @3xl:gap-6">
       {items.map((t) => {
@@ -365,6 +483,7 @@ function Tickets({ items }: { items: Title[] }) {
           <TitleAnchor
             key={t.id}
             title={t}
+            basePath={basePath}
             className="group/tk grid min-h-[168px] grid-cols-[minmax(0,1fr)_96px] overflow-hidden rounded-lg border border-line bg-surface transition-[transform,border-color] duration-200 ease-neon hover:-translate-y-0.5 hover:border-line-2 @lg:grid-cols-[minmax(0,1fr)_120px]"
           >
             <span
@@ -406,7 +525,7 @@ function Tickets({ items }: { items: Title[] }) {
   );
 }
 
-function Tracker({ items }: { items: Title[] }) {
+function Tracker({ items, basePath = "" }: { items: Title[]; basePath?: string }) {
   return (
     <div className="flex flex-col gap-4">
       {items.map((t) => {
@@ -416,6 +535,7 @@ function Tracker({ items }: { items: Title[] }) {
           <TitleAnchor
             key={t.id}
             title={t}
+            basePath={basePath}
             className={cn(CARD, LIFT, "flex items-center gap-4 p-5 @lg:p-6")}
           >
             {t.cover && <Thumb title={t} className="h-[76px] w-[54px]" />}
@@ -437,6 +557,404 @@ function Tracker({ items }: { items: Title[] }) {
   );
 }
 
+function ZxcShelf({ items, basePath = "" }: { items: Title[]; basePath?: string }) {
+  return (
+    <div className="grid grid-cols-1 items-start gap-x-[6%] gap-y-14 @3xl:grid-cols-2 @3xl:gap-y-20">
+      {items.map((t, idx) => {
+        const offset = idx % 2 === 1;
+        const aspect = idx === 0 ? "aspect-[1.06]" : offset ? "aspect-[1.18]" : "aspect-[1.22]";
+        const metric =
+          t.kind === "game" && t.entry?.hours
+            ? `${t.entry.hours.toLocaleString("ru-RU")} ч`
+            : progressText(t) || yearsText(t);
+        const rating = t.entry?.rating ? `${t.entry.rating} / 10` : "";
+        const status = t.entry ? statusText(t.kind, t.entry.status) : "";
+
+        return (
+          <article key={t.id} className={cn("group flex min-w-0 flex-col", offset && "@3xl:mt-16")}>
+            <TitleAnchor
+              title={t}
+              basePath={basePath}
+              className="block w-full text-left no-underline"
+            >
+              <div className={cn("zxc-art-frame w-full border border-line", aspect)}>
+                <CoverArt title={t} bare sizes="(min-width: 1024px) 46vw, 100vw" />
+                {rating && (
+                  <span className="absolute top-3.5 right-3.5 z-10 border border-line-2 bg-black/85 px-2.5 py-1 font-mono text-xs tracking-[0.08em] text-accent">
+                    {rating}
+                  </span>
+                )}
+                {status && (
+                  <span className="absolute bottom-3.5 left-3.5 z-10 border border-line bg-black/80 px-2.5 py-1 font-display text-xs tracking-[0.12em] text-accent uppercase">
+                    {status}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-4 font-display text-sm tracking-[0.06em] uppercase">
+                <span className="zxc-blood-text">
+                  {[t.creator, yearsText(t)].filter(Boolean).join(" · ")}
+                </span>
+                {metric && <span className="font-mono text-xs text-accent/90">{metric}</span>}
+              </div>
+
+              <h3 className="zxc-blood-display zxc-blood-link mt-2.5 font-display text-[clamp(1.9rem,3.6cqi,3.6rem)] leading-[0.94] font-light break-words">
+                {t.name}
+              </h3>
+            </TitleAnchor>
+
+            {t.description && (
+              <p className="mt-3 max-w-[34em] font-editorial text-[19px] leading-[1.6] text-ink-2">
+                {t.description}
+              </p>
+            )}
+
+            {t.genres.length > 0 && (
+              <div className="mt-3.5 flex flex-wrap items-center gap-y-1 font-display text-xs tracking-[0.1em] uppercase">
+                {t.genres.map((g, gi) => (
+                  <span key={g} className="inline-flex items-center">
+                    <span className="zxc-blood-text opacity-85">{g}</span>
+                    {gi < t.genres.length - 1 && (
+                      <span aria-hidden="true" className="mx-2 text-accent/55">
+                        /
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-4 border-t border-line/70 pt-3.5">
+              <TitleAnchor
+                title={t}
+                basePath={basePath}
+                className="zxc-blood-text zxc-blood-link zxc-rule-bottom inline-flex items-center gap-2 pb-1 font-display text-base tracking-[0.08em] uppercase"
+              >
+                Читать отзыв автора
+                <span
+                  aria-hidden="true"
+                  className="transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-0.5"
+                >
+                  ↗
+                </span>
+              </TitleAnchor>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+function titleMetric(t: Title): string {
+  if (t.kind === "game" && t.entry?.hours) {
+    return `${t.entry.hours.toLocaleString("ru-RU")} ч`;
+  }
+  return progressText(t) || yearsText(t);
+}
+
+function MagazineShelf({ items, basePath = "" }: { items: Title[]; basePath?: string }) {
+  const [lead, ...rest] = items;
+  if (!lead) return null;
+  const leadRating = lead.entry?.rating ? `${lead.entry.rating} / 10` : "";
+  const leadStatus = lead.entry ? statusText(lead.kind, lead.entry.status) : "";
+  const leadMetric = titleMetric(lead);
+  const restGrid =
+    rest.length <= 2
+      ? "grid-cols-1 @2xl:grid-cols-2"
+      : rest.length === 3
+        ? "grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3"
+        : "grid-cols-2 @3xl:grid-cols-2 @5xl:grid-cols-4";
+
+  return (
+    <div className="flex flex-col gap-6 @3xl:gap-8">
+      <article className="group grid grid-cols-1 overflow-hidden rounded-lg border border-line bg-surface @4xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
+        <TitleAnchor
+          title={lead}
+          basePath={basePath}
+          className="zxc-art-frame relative block aspect-[16/10] w-full overflow-hidden bg-raised no-underline @4xl:aspect-auto @4xl:min-h-[380px]"
+        >
+          <CoverArt title={lead} bare sizes="(min-width: 1024px) 52vw, 100vw" />
+          <span className="absolute top-3.5 left-3.5 z-10 border border-line bg-black/80 px-2.5 py-1 font-mono text-xs tracking-[0.14em] text-accent">
+            01
+          </span>
+          {leadRating && (
+            <span className="absolute top-3.5 right-3.5 z-10 border border-line-2 bg-black/85 px-2.5 py-1 font-mono text-xs tracking-[0.08em] text-accent">
+              {leadRating}
+            </span>
+          )}
+          {leadStatus && (
+            <span className="absolute bottom-3.5 left-3.5 z-10 border border-line bg-black/80 px-2.5 py-1 font-display text-xs tracking-[0.12em] text-accent uppercase">
+              {leadStatus}
+            </span>
+          )}
+        </TitleAnchor>
+
+        <div className="flex min-w-0 flex-col justify-between gap-5 p-6 @3xl:p-9">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-display text-xs tracking-[0.1em] uppercase">
+              <span className="text-muted">
+                {[lead.creator, yearsText(lead)].filter(Boolean).join(" · ")}
+              </span>
+              {leadMetric && <span className="font-mono text-xs text-accent">{leadMetric}</span>}
+            </div>
+
+            <TitleAnchor title={lead} basePath={basePath} className="block no-underline">
+              <h3 className="font-display text-[clamp(2rem,3.6cqi,3.4rem)] leading-[0.94] font-light break-words transition-opacity group-hover:opacity-90">
+                {lead.name}
+              </h3>
+            </TitleAnchor>
+
+            {lead.description && (
+              <p className="max-w-[34em] font-editorial text-[19px] leading-[1.6] text-ink-2">
+                {lead.description}
+              </p>
+            )}
+
+            {lead.genres.length > 0 && (
+              <div className="mt-1 flex flex-wrap items-center gap-y-1 font-display text-xs tracking-[0.1em] text-muted uppercase">
+                {lead.genres.map((g, gi) => (
+                  <span key={g} className="inline-flex items-center">
+                    <span>{g}</span>
+                    {gi < lead.genres.length - 1 && (
+                      <span aria-hidden="true" className="mx-2 text-accent/55">
+                        /
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="border-t border-line pt-4">
+            <TitleAnchor
+              title={lead}
+              basePath={basePath}
+              className="zxc-rule-bottom inline-flex items-center gap-2 pb-1 font-display text-base tracking-[0.08em] text-accent uppercase no-underline"
+            >
+              Читать отзыв автора
+              <span
+                aria-hidden="true"
+                className="transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-0.5"
+              >
+                ↗
+              </span>
+            </TitleAnchor>
+          </div>
+        </div>
+      </article>
+
+      {rest.length > 0 && (
+        <div className={cn("grid gap-4 @3xl:gap-6", restGrid)}>
+          {rest.map((t, idx) => {
+            const rating = t.entry?.rating ? `${t.entry.rating} / 10` : "";
+            const status = t.entry ? statusText(t.kind, t.entry.status) : "";
+            return (
+              <article
+                key={t.id}
+                className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-line-2"
+              >
+                <TitleAnchor
+                  title={t}
+                  basePath={basePath}
+                  className="zxc-art-frame relative block aspect-[3/4] w-full overflow-hidden bg-raised no-underline"
+                >
+                  <CoverArt title={t} bare sizes="(min-width: 1024px) 24vw, 50vw" />
+                  <span className="absolute top-3 left-3 z-10 border border-line bg-black/80 px-2 py-0.5 font-mono text-[11px] tracking-[0.12em] text-accent">
+                    {String(idx + 2).padStart(2, "0")}
+                  </span>
+                  {rating && (
+                    <span className="absolute top-3 right-3 z-10 border border-line-2 bg-black/85 px-2 py-0.5 font-mono text-[11px] text-accent">
+                      {rating}
+                    </span>
+                  )}
+                  {status && (
+                    <span className="absolute bottom-3 left-3 z-10 border border-line bg-black/80 px-2 py-0.5 font-display text-[11px] tracking-[0.1em] text-accent uppercase">
+                      {status}
+                    </span>
+                  )}
+                </TitleAnchor>
+
+                <div className="flex min-w-0 flex-1 flex-col gap-2 p-4 @3xl:p-5">
+                  <span className="truncate font-display text-xs tracking-[0.08em] text-muted uppercase">
+                    {[t.creator, yearsText(t)].filter(Boolean).join(" · ")}
+                  </span>
+                  <TitleAnchor title={t} basePath={basePath} className="block no-underline">
+                    <h3 className="font-display text-[clamp(1.3rem,1.9cqi,1.75rem)] leading-[1.02] font-light break-words">
+                      {t.name}
+                    </h3>
+                  </TitleAnchor>
+                  {t.description && (
+                    <p className="line-clamp-3 font-editorial text-[16px] leading-[1.55] text-ink-2">
+                      {t.description}
+                    </p>
+                  )}
+                  <div className="mt-auto border-t border-line/70 pt-3">
+                    <TitleAnchor
+                      title={t}
+                      basePath={basePath}
+                      className="inline-flex items-center gap-1.5 font-display text-xs tracking-[0.1em] text-accent uppercase no-underline"
+                    >
+                      Разбор
+                      <span
+                        aria-hidden="true"
+                        className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      >
+                        ↗
+                      </span>
+                    </TitleAnchor>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StripShelf({ items, basePath = "" }: { items: Title[]; basePath?: string }) {
+  return (
+    <div className="grid grid-cols-1 gap-6 @3xl:grid-cols-2 @3xl:gap-8">
+      {items.map((t, idx) => {
+        const rating = t.entry?.rating ? `${t.entry.rating} / 10` : "";
+        const status = t.entry ? statusText(t.kind, t.entry.status) : "";
+        const metric = titleMetric(t);
+        return (
+          <article
+            key={t.id}
+            className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-line-2"
+          >
+            <TitleAnchor
+              title={t}
+              basePath={basePath}
+              className="zxc-art-frame relative block aspect-[16/9] w-full overflow-hidden bg-raised no-underline"
+            >
+              <CoverArt title={t} bare sizes="(min-width: 1024px) 48vw, 100vw" />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/92 via-black/42 to-black/18"
+              />
+              <span className="absolute top-3.5 left-3.5 z-10 border border-line bg-black/80 px-2.5 py-0.5 font-mono text-xs tracking-[0.14em] text-accent">
+                {String(idx + 1).padStart(2, "0")}
+              </span>
+              {rating && (
+                <span className="absolute top-3.5 right-3.5 z-10 border border-line-2 bg-black/85 px-2.5 py-0.5 font-mono text-xs tracking-[0.08em] text-accent">
+                  {rating}
+                </span>
+              )}
+              <span className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-4 p-4 @3xl:p-5">
+                <span className="min-w-0">
+                  <span className="block truncate font-mono text-[11px] tracking-[0.1em] text-accent/90 uppercase">
+                    {[status, t.creator, yearsText(t)].filter(Boolean).join(" · ")}
+                  </span>
+                  <h3 className="mt-1 font-display text-[clamp(1.5rem,2.5cqi,2.35rem)] leading-[0.98] font-light break-words">
+                    {t.name}
+                  </h3>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 font-display text-xl text-accent transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-0.5"
+                >
+                  ↗
+                </span>
+              </span>
+            </TitleAnchor>
+
+            <div className="flex min-w-0 flex-1 flex-col gap-3 border-t border-line p-4 @3xl:p-5">
+              {t.description && (
+                <p className="line-clamp-2 font-editorial text-[17px] leading-[1.58] text-ink-2">
+                  {t.description}
+                </p>
+              )}
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+                {t.genres.length > 0 ? (
+                  <span className="font-display tracking-[0.1em] text-muted uppercase">
+                    {t.genres.join(" / ")}
+                  </span>
+                ) : (
+                  <span />
+                )}
+                {metric && <span className="font-mono text-accent/85">{metric}</span>}
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+function LedgerShelf({ items, basePath = "" }: { items: Title[]; basePath?: string }) {
+  return (
+    <ol className="border-t border-line">
+      {items.map((t, idx) => {
+        const rating = t.entry?.rating ? `${t.entry.rating} / 10` : "—";
+        const status = t.entry ? statusText(t.kind, t.entry.status) : "";
+        const metric = titleMetric(t);
+        return (
+          <li key={t.id} className="border-b border-line">
+            <TitleAnchor
+              title={t}
+              basePath={basePath}
+              className="group grid grid-cols-[32px_52px_minmax(0,1fr)_auto] items-center gap-3.5 py-4 no-underline transition-colors hover:bg-surface/60 @3xl:grid-cols-[48px_64px_minmax(0,1.5fr)_minmax(0,0.75fr)_auto_auto] @3xl:gap-6 @3xl:px-2 @3xl:py-5"
+            >
+              <span className="font-mono text-xs tracking-[0.14em] text-accent">
+                {String(idx + 1).padStart(2, "0")}
+              </span>
+              <span className="zxc-art-frame block h-[68px] w-[52px] shrink-0 border border-line @3xl:h-[82px] @3xl:w-[64px]">
+                {t.cover ? (
+                  <CoverArt title={t} bare sizes="64px" />
+                ) : (
+                  <Thumb title={t} className="size-full rounded-none" />
+                )}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate font-display text-xs tracking-[0.08em] text-muted uppercase">
+                  {[t.creator, yearsText(t)].filter(Boolean).join(" · ")}
+                </span>
+                <h3 className="mt-1 font-display text-[clamp(1.35rem,2.2cqi,2rem)] leading-[1.02] font-light break-words">
+                  {t.name}
+                </h3>
+                {t.description && (
+                  <span className="mt-1 hidden line-clamp-1 font-editorial text-[16px] text-ink-2 @3xl:block">
+                    {t.description}
+                  </span>
+                )}
+              </span>
+              <span className="hidden min-w-0 flex-col items-start gap-1 @3xl:flex">
+                {status && (
+                  <span className="font-display text-xs tracking-[0.1em] text-accent uppercase">
+                    {status}
+                  </span>
+                )}
+                {metric && <span className="font-mono text-xs text-muted">{metric}</span>}
+              </span>
+              <span className="shrink-0 font-mono text-xs tracking-[0.08em] text-accent @3xl:text-sm">
+                {rating}
+              </span>
+              <span
+                aria-hidden="true"
+                className="hidden shrink-0 font-display text-xl text-accent transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-0.5 @3xl:inline"
+              >
+                ↗
+              </span>
+            </TitleAnchor>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+const CARD_GRID_COLS: Record<2 | 3 | 4, string> = {
+  2: "grid-cols-1 @2xl:grid-cols-2",
+  3: "grid-cols-2 @3xl:grid-cols-3",
+  4: "grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4",
+};
+
 function Shelf({ id, settings: s, ctx }: Props<"shelf">) {
   const kindTitle = c.kinds[s.kind];
   const all = shelfOf(ctx.catalog, s.kind);
@@ -457,21 +975,31 @@ function Shelf({ id, settings: s, ctx }: Props<"shelf">) {
         titles={all}
         series={series}
         storageKey={`zxc-shelf:${ctx.address}:${id}`}
+        basePath={ctx.basePath}
       />
     );
+  } else if (s.style === "zxc") {
+    body = <ZxcShelf items={items} basePath={ctx.basePath} />;
+  } else if (s.style === "magazine") {
+    body = <MagazineShelf items={items} basePath={ctx.basePath} />;
+  } else if (s.style === "strip") {
+    body = <StripShelf items={items} basePath={ctx.basePath} />;
+  } else if (s.style === "ledger") {
+    body = <LedgerShelf items={items} basePath={ctx.basePath} />;
   } else if (s.style === "bento") {
-    body = <Bento items={items} index={ctx.catalog} />;
+    body = <Bento items={items} index={ctx.catalog} basePath={ctx.basePath} />;
   } else if (s.style === "spines") {
-    body = <Spines items={items} />;
+    body = <Spines items={items} basePath={ctx.basePath} />;
   } else if (s.style === "tickets") {
-    body = <Tickets items={items} />;
+    body = <Tickets items={items} basePath={ctx.basePath} />;
   } else if (s.style === "tracker") {
-    body = <Tracker items={items} />;
+    body = <Tracker items={items} basePath={ctx.basePath} />;
   } else {
+    const cols = CARD_GRID_COLS[s.columns ?? 4];
     body = (
-      <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-3 @3xl:gap-6 @5xl:grid-cols-4">
+      <div className={cn("grid gap-4 @3xl:gap-6", cols)}>
         {items.map((t) => (
-          <TitleCard key={t.id} title={t} />
+          <TitleCard key={t.id} title={t} href={titleHref(t, ctx.basePath)} />
         ))}
       </div>
     );
@@ -500,6 +1028,7 @@ function Characters({ id, settings: s, ctx }: Props<"characters">) {
           <TitleAnchor
             key={`${p.title.id}-${p.name}`}
             title={p.title}
+            basePath={ctx.basePath}
             className="group/r flex flex-col items-center gap-1.5 text-center"
           >
             <span
@@ -545,6 +1074,7 @@ function Top({ id, settings: s, ctx }: Props<"top">) {
           <li key={t.id}>
             <TitleAnchor
               title={t}
+              basePath={ctx.basePath}
               className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-4 border-b border-line py-5 transition-[padding] duration-200 ease-neon hover:pl-2 @3xl:grid-cols-[120px_minmax(0,1fr)_auto] @3xl:gap-6"
             >
               <span className="font-display text-[40px] leading-none font-medium tracking-[-0.04em] text-accent @3xl:text-[64px]">
@@ -618,6 +1148,48 @@ function Challenge({ id, settings: s, ctx }: Props<"challenge">) {
 // --- quotes ----------------------------------------------------------------------------
 
 function Quotes({ id, settings: s, ctx }: Props<"quotes">) {
+  if (s.layout === "editorial") {
+    return (
+      <section id={id} aria-label={s.title || "Цитаты"} className={cn(CWRAP, SECTION)}>
+        {(s.label || s.title) && <SectionHead label={s.label} title={s.title} />}
+        <div className="divide-y divide-line border-y border-line">
+          {s.items.map((q, i) => {
+            const title = ctx.catalog.get(q.title_id);
+            return (
+              <figure key={i} className="flex flex-col gap-5 py-10 @3xl:py-14">
+                <blockquote className="max-w-[28em] font-display text-[clamp(1.75rem,3.4cqi,3.1rem)] leading-[1.15] font-light tracking-[-0.02em] whitespace-pre-line text-ink">
+                  <span aria-hidden="true" className="mr-2 text-accent">
+                    «
+                  </span>
+                  {q.text}
+                  <span aria-hidden="true" className="ml-1 text-accent">
+                    »
+                  </span>
+                </blockquote>
+                {(q.source || title) && (
+                  <figcaption className="flex flex-wrap items-center gap-3 font-mono text-xs tracking-[0.14em] text-muted uppercase">
+                    <span aria-hidden="true" className="inline-block h-px w-8 bg-accent/60" />
+                    {title ? (
+                      <TitleAnchor
+                        title={title}
+                        basePath={ctx.basePath}
+                        className="text-accent no-underline transition-opacity hover:opacity-80"
+                      >
+                        {q.source || title.name} ↗
+                      </TitleAnchor>
+                    ) : (
+                      <span>{q.source}</span>
+                    )}
+                  </figcaption>
+                )}
+              </figure>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section id={id} aria-label={s.title || "Цитаты"} className={cn(CWRAP, SECTION)}>
       <SectionHead label={s.label} title={s.title} />
@@ -638,7 +1210,7 @@ function Quotes({ id, settings: s, ctx }: Props<"quotes">) {
               {(q.source || title) && (
                 <figcaption className="mt-4 text-[15px] text-muted italic">
                   {title ? (
-                    <TitleAnchor title={title} className="hover:text-ink">
+                    <TitleAnchor title={title} basePath={ctx.basePath} className="hover:text-ink">
                       {q.source || title.name}
                     </TitleAnchor>
                   ) : (
@@ -657,71 +1229,42 @@ function Quotes({ id, settings: s, ctx }: Props<"quotes">) {
 // --- playlist --------------------------------------------------------------------------
 
 function Playlist({ id, settings: s, ctx }: Props<"playlist">) {
-  return (
-    <section id={id} aria-label={s.title || "Плейлист"} className={cn(CWRAP, SECTION)}>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 @4xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] @4xl:gap-6">
-        <div>
-          {s.label && <span className="label">{s.label}</span>}
-          {s.title && <h2 className="mt-3 font-display text-ch2 font-medium">{s.title}</h2>}
-          {s.lead && <p className="mt-4 text-ink-2">{s.lead}</p>}
+  const layout = s.layout ?? "deck";
+  const tracks: SoundtrackTrack[] = s.items.map((t, i) => {
+    const title = ctx.catalog.get(t.title_id);
+    return {
+      id: `${id}-${i}`,
+      track: t.track,
+      artist: t.artist,
+      src: t.audio?.url ?? t.audio_url ?? null,
+      coverUrl: t.cover?.url ?? title?.cover?.url ?? null,
+      duration: t.duration,
+      externalUrl: t.url,
+      titleName: title?.name ?? null,
+      titleHref: title ? titleHref(title, ctx.basePath) : null,
+    };
+  });
+
+  if (layout === "list") {
+    return (
+      <section id={id} aria-label={s.title || "Плейлист"} className={cn(CWRAP, SECTION)}>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 @4xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] @4xl:gap-6">
+          <div>
+            {s.label && <span className="label">{s.label}</span>}
+            {s.title && <h2 className="mt-3 font-display text-ch2 font-medium">{s.title}</h2>}
+            {s.lead && <p className="mt-4 text-ink-2">{s.lead}</p>}
+          </div>
+          <SoundtrackPlayer tracks={tracks} layout="list" />
         </div>
-        <ol className="border-t border-line">
-          {s.items.map((t, i) => {
-            const title = ctx.catalog.get(t.title_id);
-            const play =
-              "grid size-11 shrink-0 place-items-center rounded-full border border-line-2 transition-[border-color,color,transform] duration-200 ease-neon";
-            return (
-              <li
-                key={i}
-                className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-x-4 gap-y-2 border-b border-line py-3 @lg:grid-cols-[44px_minmax(0,1fr)_auto]"
-              >
-                {t.audio ? (
-                  <TrackPlayButton src={t.audio.url} title={t.track} />
-                ) : t.url ? (
-                  <a
-                    href={t.url}
-                    {...externalProps(t.url)}
-                    aria-label={c.blocks.listen.replace("{track}", t.track)}
-                    className={cn(play, "hover:border-accent hover:text-accent active:scale-95")}
-                  >
-                    <Icon name="play" size={16} />
-                  </a>
-                ) : (
-                  <span className={cn(play, "font-mono text-[13px] text-muted")}>
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                )}
-                <span className="min-w-0">
-                  <b className="block truncate font-medium">{t.track}</b>
-                  {t.artist && <span className="text-muted">{t.artist}</span>}
-                </span>
-                {(title || (t.audio && t.url)) && (
-                  <span className="col-start-2 flex flex-wrap items-center gap-2 @lg:col-start-auto">
-                    {title && (
-                      <TitleAnchor
-                        title={title}
-                        className="flex h-8 w-max items-center rounded-full border border-line-2 px-3.5 text-sm text-ink-2 transition-colors hover:border-accent"
-                      >
-                        {title.name}
-                      </TitleAnchor>
-                    )}
-                    {t.audio && t.url && (
-                      <a
-                        href={t.url}
-                        {...externalProps(t.url)}
-                        aria-label={c.blocks.listen.replace("{track}", t.track)}
-                        className="grid size-8 place-items-center rounded-full border border-line-2 text-muted transition-colors hover:border-accent hover:text-accent"
-                      >
-                        <Icon name="external" size={14} />
-                      </a>
-                    )}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+      </section>
+    );
+  }
+
+  return (
+    <section id={id} aria-label={s.title || "Плеер саундтреков"} className={cn(CWRAP, SECTION)}>
+      {(s.label || s.title) && <SectionHead label={s.label} title={s.title} />}
+      {s.lead && <p className="-mt-4 mb-8 max-w-[38em] text-[17px] text-ink-2">{s.lead}</p>}
+      <SoundtrackPlayer tracks={tracks} layout={layout} />
     </section>
   );
 }
@@ -733,12 +1276,123 @@ function Posts({ id, settings: s, ctx }: Props<"posts">) {
     .filter((p) => s.kind === "all" || p.kind === s.kind)
     .slice(0, s.limit);
   if (!posts.length) return ctx.preview ? <EmptyHint id={id} label={s.title || c.posts} /> : null;
+
+  if (s.layout === "editorial") {
+    const [lead, ...rest] = posts;
+    return (
+      <section id={id} className={cn(CWRAP, SECTION, "pb-16")}>
+        <SectionHead label={s.label} title={s.title} />
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 @4xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @4xl:gap-8">
+          <PostCard
+            post={lead}
+            title={ctx.catalog.get(lead.title_id)}
+            large
+            basePath={ctx.basePath}
+          />
+          {rest.length > 0 && (
+            <div className="flex flex-col border-t border-line">
+              {rest.map((p) => {
+                const title = ctx.catalog.get(p.title_id);
+                return (
+                  <article key={p.id} className="flex flex-col gap-2.5 border-b border-line py-5">
+                    <span className="label">
+                      <b className="font-medium text-accent">{c.postKinds[p.kind]}</b> ·{" "}
+                      {formatDate(p.published_on)}
+                    </span>
+                    <h3 className="font-display text-[clamp(1.3rem,1.9cqi,1.75rem)] leading-[1.08] font-medium">
+                      {p.heading}
+                    </h3>
+                    {p.body && (
+                      <p className="line-clamp-3 font-editorial text-[17px] leading-[1.58] whitespace-pre-line text-ink-2">
+                        {p.body}
+                      </p>
+                    )}
+                    {title && (
+                      <TitleAnchor
+                        title={title}
+                        basePath={ctx.basePath}
+                        className="group mt-1 inline-flex w-max max-w-full items-center gap-2.5 font-display text-sm tracking-[0.08em] text-accent uppercase no-underline"
+                      >
+                        <span className="truncate">{title.name}</span>
+                        <span
+                          aria-hidden="true"
+                          className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        >
+                          ↗
+                        </span>
+                      </TitleAnchor>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  if (s.layout === "list") {
+    return (
+      <section id={id} className={cn(CWRAP, SECTION, "pb-16")}>
+        <SectionHead label={s.label} title={s.title} />
+        <div className="border-t border-line">
+          {posts.map((p) => {
+            const title = ctx.catalog.get(p.title_id);
+            return (
+              <article
+                key={p.id}
+                className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 border-b border-line py-6 @3xl:grid-cols-[160px_minmax(0,1fr)_auto] @3xl:gap-8"
+              >
+                <span className="label pt-1">
+                  <b className="font-medium text-accent">{c.postKinds[p.kind]}</b>
+                  <span className="block text-muted">{formatDate(p.published_on)}</span>
+                </span>
+                <div className="min-w-0">
+                  <h3 className="font-display text-2xl leading-tight font-medium">{p.heading}</h3>
+                  {p.body && (
+                    <p className="mt-2 font-editorial text-[17px] leading-[1.6] whitespace-pre-line text-ink-2">
+                      {p.body}
+                    </p>
+                  )}
+                </div>
+                {title && (
+                  <TitleAnchor
+                    title={title}
+                    basePath={ctx.basePath}
+                    className="group mt-1 inline-flex shrink-0 items-center gap-2.5 rounded-md border border-line bg-surface px-3.5 py-2 text-sm no-underline transition-colors hover:border-line-2"
+                  >
+                    <Thumb title={title} className="size-8" />
+                    <span className="max-w-[160px] truncate font-medium text-ink">
+                      {title.name}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-accent transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    >
+                      ↗
+                    </span>
+                  </TitleAnchor>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section id={id} className={cn(CWRAP, SECTION, "pb-16")}>
       <SectionHead label={s.label} title={s.title} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @4xl:grid-cols-2 @4xl:gap-6">
         {posts.map((p) => (
-          <PostCard key={p.id} post={p} title={ctx.catalog.get(p.title_id)} />
+          <PostCard
+            key={p.id}
+            post={p}
+            title={ctx.catalog.get(p.title_id)}
+            basePath={ctx.basePath}
+          />
         ))}
       </div>
     </section>
@@ -749,6 +1403,7 @@ export function PostCard({
   post,
   title,
   large = false,
+  basePath = "",
 }: {
   post: {
     kind: "review" | "note";
@@ -759,6 +1414,7 @@ export function PostCard({
   };
   title?: Title;
   large?: boolean;
+  basePath?: string;
 }) {
   return (
     <article className={cn(CARD, "flex flex-col gap-3 p-6 @lg:p-8")}>
@@ -780,6 +1436,7 @@ export function PostCard({
       {title && (
         <TitleAnchor
           title={title}
+          basePath={basePath}
           className="mt-3 flex items-center gap-3.5 rounded-md border border-line bg-raised p-2.5 transition-colors hover:border-line-2"
         >
           <Thumb title={title} className="size-14" />

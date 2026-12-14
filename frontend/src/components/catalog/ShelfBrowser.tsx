@@ -94,9 +94,10 @@ type Props = {
   /** Their series, by id. */
   series: Record<string, Title>;
   storageKey: string;
+  basePath?: string;
 };
 
-export function ShelfBrowser({ kind, titles, series, storageKey }: Props) {
+export function ShelfBrowser({ kind, titles, series, storageKey, basePath = "" }: Props) {
   const [choice, update] = useChoice(storageKey);
   const index = useMemo(
     () => new CatalogIndex({ titles: [...titles, ...Object.values(series)], posts: [] }),
@@ -116,9 +117,9 @@ export function ShelfBrowser({ kind, titles, series, storageKey }: Props) {
       </p>
     );
   } else if (choice.view === "grid") {
-    body = <Cards items={list} />;
+    body = <Cards items={list} basePath={basePath} />;
   } else if (choice.view === "timeline") {
-    body = <Timeline items={list} />;
+    body = <Timeline items={list} basePath={basePath} />;
   } else {
     body = (
       <div className="flex flex-col gap-12">
@@ -131,7 +132,7 @@ export function ShelfBrowser({ kind, titles, series, storageKey }: Props) {
                 <span className="label">{group.series ? t.series : t.singleKind}</span>
                 {group.series ? (
                   <a
-                    href={titleHref(group.series)}
+                    href={titleHref(group.series, basePath)}
                     className="font-display text-2xl font-medium hover:text-accent"
                   >
                     {group.series.name}
@@ -147,7 +148,7 @@ export function ShelfBrowser({ kind, titles, series, storageKey }: Props) {
                     : t.pieces.replace("{n}", String(group.items.length))}
                 </span>
               </div>
-              <Cards items={group.items} />
+              <Cards items={group.items} basePath={basePath} />
             </section>
           );
         })}
@@ -239,17 +240,17 @@ export function ShelfBrowser({ kind, titles, series, storageKey }: Props) {
   );
 }
 
-function Cards({ items }: { items: Title[] }) {
+function Cards({ items, basePath = "" }: { items: Title[]; basePath?: string }) {
   return (
     <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-3 @3xl:gap-6 @5xl:grid-cols-4">
       {items.map((x) => (
-        <TitleCard key={x.id} title={x} />
+        <TitleCard key={x.id} title={x} href={titleHref(x, basePath)} />
       ))}
     </div>
   );
 }
 
-function Timeline({ items }: { items: Title[] }) {
+function Timeline({ items, basePath = "" }: { items: Title[]; basePath?: string }) {
   const years = new Map<number, Title[]>();
   for (const x of items) {
     const year = x.year ?? 0;
@@ -270,7 +271,7 @@ function Timeline({ items }: { items: Title[] }) {
             {years.get(year)!.map((x) => (
               <a
                 key={x.id}
-                href={titleHref(x)}
+                href={titleHref(x, basePath)}
                 className="flex h-14 items-center gap-3 rounded-md border border-line bg-surface pr-5 pl-2 transition-[border-color,transform] duration-200 ease-neon hover:-translate-y-0.5 hover:border-line-2"
               >
                 <Thumb title={x} className="size-10" />

@@ -244,20 +244,22 @@ function ExperienceEditor({ value: v, onChange }: EditorProps<"experience">) {
 }
 
 function ProjectsEditor({ value: v, onChange }: EditorProps<"projects">) {
+  const set = (patch: Partial<SettingsOf<"projects">>) => onChange({ ...v, ...patch });
   return (
     <Stack>
-      <TextField
-        label={f.label}
-        value={v.label}
-        max={80}
-        onChange={(label) => onChange({ ...v, label })}
+      <Segmented
+        label="Сетка проектов"
+        value={v.layout ?? "grid"}
+        onChange={(layout) => set({ layout })}
+        options={[
+          { value: "grid", label: "Сетка" },
+          { value: "zxc", label: "ZXC" },
+          { value: "list", label: "Список" },
+        ]}
       />
-      <TextField label={f.title} value={v.title} onChange={(title) => onChange({ ...v, title })} />
-      <LinkField
-        label={f.allLink}
-        value={v.all_link}
-        onChange={(all_link) => onChange({ ...v, all_link })}
-      />
+      <TextField label={f.label} value={v.label} max={80} onChange={(label) => set({ label })} />
+      <TextField label={f.title} value={v.title} onChange={(title) => set({ title })} />
+      <LinkField label={f.allLink} value={v.all_link} onChange={(all_link) => set({ all_link })} />
       <ListField
         label={f.items}
         items={v.items}
@@ -392,14 +394,41 @@ const URL_HINT: Record<ContactKind, (value: string) => string> = {
 
 function ContactsEditor({ value: v, onChange }: EditorProps<"contacts">) {
   const kinds = ru.builder.contactKinds;
+  const set = (patch: Partial<SettingsOf<"contacts">>) => onChange({ ...v, ...patch });
   return (
     <Stack>
-      <TextField label={f.title} value={v.title} onChange={(title) => onChange({ ...v, title })} />
+      <Segmented
+        label="Раскладка контактов"
+        value={v.layout ?? "cards"}
+        onChange={(layout) => set({ layout })}
+        options={[
+          { value: "cards", label: "Карточки" },
+          { value: "zxc", label: "ZXC-экран" },
+        ]}
+      />
+      {v.layout === "zxc" && (
+        <>
+          <TextField
+            label="Надзаголовок"
+            value={v.eyebrow ?? ""}
+            max={80}
+            placeholder="Я абсолют"
+            onChange={(eyebrow) => set({ eyebrow })}
+          />
+          <MediaField
+            label="Фоновый ч/б арт справа"
+            purpose="image"
+            value={v.background ?? null}
+            onChange={(background) => set({ background })}
+          />
+        </>
+      )}
+      <TextField label={f.title} value={v.title} onChange={(title) => set({ title })} />
       <TextField
         label={f.titleMuted}
         value={v.title_muted}
         max={80}
-        onChange={(title_muted) => onChange({ ...v, title_muted })}
+        onChange={(title_muted) => set({ title_muted })}
       />
       <ListField
         label={f.items}
@@ -500,35 +529,112 @@ function Heading<T extends { label: string; title: string }>({
 
 function ProfileEditor({ value: v, onChange }: EditorProps<"profile">) {
   const set = (patch: Partial<SettingsOf<"profile">>) => onChange({ ...v, ...patch });
+  const isZxc = v.layout === "zxc";
   return (
     <Stack>
-      <MediaField
-        label={pf.cover}
-        purpose="image"
-        value={v.cover}
-        onChange={(cover) => set({ cover })}
+      <Segmented
+        label="Раскладка шапки"
+        value={v.layout ?? "banner"}
+        onChange={(layout) => set({ layout })}
+        options={[
+          { value: "banner", label: "Баннер" },
+          { value: "zxc", label: "ZXC (двойной арт)" },
+        ]}
       />
-      <PatternField
-        label={f.coverPattern}
-        hint={f.coverPatternHint}
-        value={v.pattern}
-        onChange={(pattern) => set({ pattern })}
-      />
-      <MediaField
-        label={f.avatar}
-        purpose="image"
-        value={v.avatar}
-        onChange={(avatar) => set({ avatar })}
-      />
-      <TextField label={f.title} value={v.title} onChange={(title) => set({ title })} />
-      <TextField
-        label={f.lead}
-        value={v.lead}
-        max={1200}
-        multiline
-        onChange={(lead) => set({ lead })}
-      />
-      <TextField label={pf.mood} value={v.mood} max={80} onChange={(mood) => set({ mood })} />
+      {isZxc ? (
+        <>
+          <MediaField
+            label="Левый фоновый арт"
+            purpose="image"
+            value={v.art_left ?? null}
+            onChange={(art_left) => set({ art_left })}
+          />
+          <MediaField
+            label="Правый фоновый арт"
+            purpose="image"
+            value={v.art_right ?? null}
+            onChange={(art_right) => set({ art_right })}
+          />
+          <ToggleField
+            label="Отразить правый арт по горизонтали"
+            checked={v.mirror_right ?? true}
+            onChange={(mirror_right) => set({ mirror_right })}
+          />
+          <TextField
+            label="Индекс сверху (например, 0/13/0 SF MID)"
+            value={v.index_text ?? ""}
+            max={80}
+            onChange={(index_text) => set({ index_text })}
+          />
+          <TextField
+            label="Надзаголовок"
+            value={v.eyebrow ?? ""}
+            max={80}
+            onChange={(eyebrow) => set({ eyebrow })}
+          />
+          <TextField
+            label={f.title}
+            value={v.title}
+            multiline
+            onChange={(title) => set({ title })}
+          />
+          <TextField
+            label="Строка роли / ника"
+            value={v.role_line ?? ""}
+            max={80}
+            onChange={(role_line) => set({ role_line })}
+          />
+          <TextField
+            label={f.lead}
+            value={v.lead}
+            max={1200}
+            multiline
+            onChange={(lead) => set({ lead })}
+          />
+          <TextField
+            label="Вертикальная подпись справа"
+            value={v.side_note ?? ""}
+            max={80}
+            onChange={(side_note) => set({ side_note })}
+          />
+          <LinkField
+            label="Ссылка-действие (например, Открыть полки ↓)"
+            value={v.cta ?? null}
+            onChange={(cta) => set({ cta })}
+          />
+          <TextField label={pf.mood} value={v.mood} max={80} onChange={(mood) => set({ mood })} />
+        </>
+      ) : (
+        <>
+          <MediaField
+            label={pf.cover}
+            purpose="image"
+            value={v.cover}
+            onChange={(cover) => set({ cover })}
+          />
+          <PatternField
+            label={f.coverPattern}
+            hint={f.coverPatternHint}
+            value={v.pattern}
+            onChange={(pattern) => set({ pattern })}
+          />
+          <MediaField
+            label={f.avatar}
+            purpose="image"
+            value={v.avatar}
+            onChange={(avatar) => set({ avatar })}
+          />
+          <TextField label={f.title} value={v.title} onChange={(title) => set({ title })} />
+          <TextField
+            label={f.lead}
+            value={v.lead}
+            max={1200}
+            multiline
+            onChange={(lead) => set({ lead })}
+          />
+          <TextField label={pf.mood} value={v.mood} max={80} onChange={(mood) => set({ mood })} />
+        </>
+      )}
     </Stack>
   );
 }
@@ -587,6 +693,18 @@ function ShelfEditor({ value: v, onChange }: EditorProps<"shelf">) {
         options={SHELF_STYLES.map((s) => ({ value: s, label: STYLE_TITLES[s] }))}
         onChange={(style) => set({ style })}
       />
+      {v.style === "cards" && !v.controls && (
+        <Segmented
+          label="Колонки сетки"
+          value={String(v.columns ?? 4)}
+          onChange={(cols) => set({ columns: Number(cols) as 2 | 3 | 4 })}
+          options={[
+            { value: "2", label: "2 колонки" },
+            { value: "3", label: "3 колонки" },
+            { value: "4", label: "4 колонки" },
+          ]}
+        />
+      )}
       <ToggleField
         label={pf.controls}
         checked={v.controls}
@@ -726,8 +844,18 @@ function ChallengeEditor({ value: v, onChange }: EditorProps<"challenge">) {
 }
 
 function QuotesEditor({ value: v, onChange }: EditorProps<"quotes">) {
+  const set = (patch: Partial<SettingsOf<"quotes">>) => onChange({ ...v, ...patch });
   return (
     <Stack>
+      <Segmented
+        label="Раскладка цитат"
+        value={v.layout ?? "cards"}
+        onChange={(layout) => set({ layout })}
+        options={[
+          { value: "cards", label: "Карточки" },
+          { value: "editorial", label: "Журнал" },
+        ]}
+      />
       <Heading value={v} onChange={onChange} />
       <ListField
         label={f.items}
@@ -764,23 +892,45 @@ function QuotesEditor({ value: v, onChange }: EditorProps<"quotes">) {
 }
 
 function PlaylistEditor({ value: v, onChange }: EditorProps<"playlist">) {
+  const index = useCatalog();
+  const hasCatalog = index.catalog.titles.length > 0;
+  const set = (patch: Partial<SettingsOf<"playlist">>) => onChange({ ...v, ...patch });
   return (
     <Stack>
+      <Segmented
+        label="Режим плеера"
+        value={v.layout ?? "deck"}
+        onChange={(layout) => set({ layout })}
+        options={[
+          { value: "deck", label: "Дека" },
+          { value: "vinyl", label: "Винил" },
+          { value: "list", label: "Список" },
+        ]}
+      />
       <Heading value={v} onChange={onChange} />
       <TextField
         label={f.lead}
         value={v.lead}
         max={1200}
         multiline
-        onChange={(lead) => onChange({ ...v, lead })}
+        onChange={(lead) => set({ lead })}
       />
       <ListField
         label={pf.tracks}
         items={v.items}
         max={30}
-        make={() => ({ track: "", artist: "", title_id: null, url: null, audio: null })}
+        make={() => ({
+          track: "",
+          artist: "",
+          title_id: null,
+          cover: null,
+          url: null,
+          audio: null,
+          audio_url: null,
+          duration: "",
+        })}
         title={(t) => t.track || "—"}
-        onChange={(items) => onChange({ ...v, items })}
+        onChange={(items) => set({ items })}
       >
         {(t, update) => (
           <>
@@ -796,10 +946,23 @@ function PlaylistEditor({ value: v, onChange }: EditorProps<"playlist">) {
               max={80}
               onChange={(artist) => update({ ...t, artist })}
             />
-            <TitlePicker
-              label={pf.title}
-              value={t.title_id}
-              onChange={(title_id) => update({ ...t, title_id })}
+            <TextField
+              label="Длительность (опционально)"
+              value={t.duration ?? ""}
+              max={16}
+              placeholder="3:42"
+              onChange={(duration) => update({ ...t, duration })}
+            />
+            <MediaField
+              label="Обложка трека"
+              purpose="image"
+              hint={
+                hasCatalog
+                  ? "Если не задана, подтянется обложка привязанного тайтла."
+                  : "Показывается на деке или в центре пластинки."
+              }
+              value={t.cover ?? null}
+              onChange={(cover) => update({ ...t, cover })}
             />
             <MediaField
               label={cf.trackAudio}
@@ -811,7 +974,21 @@ function PlaylistEditor({ value: v, onChange }: EditorProps<"playlist">) {
               }
             />
             <TextField
-              label={cf.listen}
+              label="Прямая ссылка на аудио (HTTPS)"
+              value={t.audio_url ?? ""}
+              max={500}
+              placeholder="https://example.com/track.mp3"
+              onChange={(audio_url) => update({ ...t, audio_url: audio_url.trim() || null })}
+            />
+            {hasCatalog && (
+              <TitlePicker
+                label={pf.title}
+                value={t.title_id}
+                onChange={(title_id) => update({ ...t, title_id })}
+              />
+            )}
+            <TextField
+              label="Ссылка на стриминг (Яндекс / Spotify)"
               value={t.url ?? ""}
               max={500}
               placeholder="https://"
@@ -825,8 +1002,19 @@ function PlaylistEditor({ value: v, onChange }: EditorProps<"playlist">) {
 }
 
 function PostsEditor({ value: v, onChange }: EditorProps<"posts">) {
+  const set = (patch: Partial<SettingsOf<"posts">>) => onChange({ ...v, ...patch });
   return (
     <Stack>
+      <Segmented
+        label="Сетка постов"
+        value={v.layout ?? "grid"}
+        onChange={(layout) => set({ layout })}
+        options={[
+          { value: "grid", label: "Сетка" },
+          { value: "editorial", label: "Главная + лента" },
+          { value: "list", label: "Строки" },
+        ]}
+      />
       <Heading value={v} onChange={onChange} />
       <SelectField
         label={pf.postKind}
@@ -836,7 +1024,7 @@ function PostsEditor({ value: v, onChange }: EditorProps<"posts">) {
           { value: "review", label: ru.catalog.postKinds.review },
           { value: "note", label: ru.catalog.postKinds.note },
         ]}
-        onChange={(kind) => onChange({ ...v, kind })}
+        onChange={(kind) => set({ kind })}
       />
       <NumberField
         label={pf.limit}
@@ -844,7 +1032,7 @@ function PostsEditor({ value: v, onChange }: EditorProps<"posts">) {
         min={1}
         max={24}
         fallback={6}
-        onChange={(limit) => onChange({ ...v, limit })}
+        onChange={(limit) => set({ limit })}
       />
       <p className="text-sm text-muted">{pf.postsHint}</p>
     </Stack>

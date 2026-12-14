@@ -16,7 +16,7 @@ from zxcrunet.sites.domain.site import Page, Site
 
 Kind = Literal["business", "personal"]
 Status = Literal["draft", "published", "suspended"]
-Style = Literal["neon", "gothic", "editorial"]
+Style = Literal["neon", "gothic", "editorial", "zxc"]
 ParticleMode = Literal["none", "flashes", "bokeh", "rain", "champagne", "stars", "fireflies"]
 
 

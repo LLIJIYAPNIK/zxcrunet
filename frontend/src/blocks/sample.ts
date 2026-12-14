@@ -73,6 +73,7 @@ export const SAMPLE_BUSINESS_BLOCKS: AnyBlock[] = [
     version: 1,
     hidden: false,
     settings: {
+      layout: "grid",
       label: "Проекты",
       title: "Работы, которые можно открыть",
       all_link: { label: "Все работы на Behance", url: "https://www.behance.net/" },
@@ -135,6 +136,9 @@ export const SAMPLE_BUSINESS_BLOCKS: AnyBlock[] = [
     version: 1,
     hidden: false,
     settings: {
+      layout: "cards",
+      eyebrow: "",
+      background: null,
       title: "Есть задача?",
       title_muted: "Напишите.",
       items: [

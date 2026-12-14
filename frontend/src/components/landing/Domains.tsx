@@ -20,29 +20,37 @@ export function Domains() {
     >
       <SectionHead id="domains-title" label={t.label} title={t.title} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <Card className="flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-4">
+        <Card className="flex flex-col gap-4 border-line-2 bg-surface">
+          <div className="flex items-center justify-between gap-4 border-b border-line pb-3">
             <Icon name="globe" className="text-accent" />
             <Chip variant="accent">{t.free.badge}</Chip>
           </div>
-          <h3 className="font-display text-h3 font-medium">{t.free.title}</h3>
-          <p className="text-ink-2">{t.free.text}</p>
-          <span className="mt-auto rounded-md border border-line bg-bg px-4 py-3.5 font-mono text-[15px] text-accent">
+          <h3 className="zxc-blood-display font-display text-[clamp(1.8rem,2.6vw,2.6rem)] leading-[0.95] font-light">
+            {t.free.title}
+          </h3>
+          <p className="zxc-blood-text font-display text-lg leading-[1.45] font-light">
+            {t.free.text}
+          </p>
+          <span className="mt-auto border border-line-2 bg-bg px-4 py-3.5 font-mono text-[14px] text-accent">
             https://{t.free.example}
           </span>
         </Card>
 
-        <Card className="flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-4">
+        <Card className="flex flex-col gap-4 border-line-2 bg-surface">
+          <div className="flex items-center justify-between gap-4 border-b border-line pb-3">
             <Icon name="link" className="text-accent" />
             <Chip>{t.own.badge}</Chip>
           </div>
-          <h3 className="font-display text-h3 font-medium">{t.own.title}</h3>
-          <p className="text-ink-2">{t.own.text}</p>
-          <div className="mt-auto rounded-md border border-line bg-bg">
+          <h3 className="zxc-blood-display font-display text-[clamp(1.8rem,2.6vw,2.6rem)] leading-[0.95] font-light">
+            {t.own.title}
+          </h3>
+          <p className="zxc-blood-text font-display text-lg leading-[1.45] font-light">
+            {t.own.text}
+          </p>
+          <div className="mt-auto border border-line bg-bg">
             <div
               aria-hidden="true"
-              className="hidden grid-cols-[56px_minmax(0,1fr)_minmax(0,1fr)] gap-4 border-b border-line px-4 py-3 font-mono text-[13px] text-muted sm:grid"
+              className="hidden grid-cols-[56px_minmax(0,1fr)_minmax(0,1fr)] gap-4 border-b border-line px-4 py-3 font-mono text-[12px] tracking-[0.08em] text-accent/75 uppercase sm:grid"
             >
               <span>{t.own.recordType}</span>
               <span>{t.own.recordName}</span>
@@ -58,11 +66,11 @@ export function Domains() {
                     <span className="sr-only">{t.own.recordType} </span>
                     {r.type}
                   </dt>
-                  <dd className="font-mono text-[13px] break-all text-ink">
+                  <dd className="font-mono text-[13px] break-all text-ink-2">
                     <span className="sr-only">{t.own.recordName}: </span>
                     {r.name}
                   </dd>
-                  <dd className="col-start-2 text-sm text-ink-2 sm:col-start-auto">
+                  <dd className="zxc-body-copy col-start-2 text-[16px] sm:col-start-auto">
                     <span className="sr-only">{t.own.recordValue}: </span>
                     {r.value}
                   </dd>

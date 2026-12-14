@@ -222,6 +222,9 @@ export const SAMPLE_GOTHIC_BLOCKS: AnyBlock[] = [
     version: 1,
     hidden: false,
     settings: {
+      layout: "cards",
+      eyebrow: "",
+      background: null,
       title: "Есть идея?",
       title_muted: "Расскажите её ночью.",
       items: [

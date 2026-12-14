@@ -28,6 +28,7 @@ export type Theme = Schemas["ThemeOut"];
 const FACES = {
   "--ff-onest": "var(--font-onest)",
   "--ff-jetbrains": "var(--font-jetbrains-mono)",
+  "--ff-cormorant-unicase": "var(--font-cormorant-unicase)",
 } as CSSProperties;
 
 /** A small card drawn in the style itself: ground, corners, heading face, label. */
@@ -65,7 +66,15 @@ function StyleCard({
         className="relative flex h-24 flex-col justify-end gap-1 bg-bg p-3 text-ink"
       >
         <Pattern
-          pattern={style === "gothic" ? "arches" : style === "editorial" ? "stars" : "rings"}
+          pattern={
+            style === "gothic"
+              ? "arches"
+              : style === "editorial"
+                ? "stars"
+                : style === "zxc"
+                  ? "diagonal"
+                  : "rings"
+          }
         />
         <span className="label relative">zxcrunet</span>
         <span
@@ -138,7 +147,7 @@ export function DesignPanel({
         <div
           role="radiogroup"
           aria-label={t.style}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
         >
           {SITE_STYLES.map((s) => (
             <StyleCard

@@ -32,6 +32,11 @@ export const STYLES = {
     body: "inter",
     presets: ["velvet-rose", "champagne", "amber-451", "noir-silver", "emerald-study"],
   },
+  zxc: {
+    heading: "cormorant-unicase",
+    body: "cormorant",
+    presets: ["zxc-blood", "blood", "bone", "scarlet", "mono"],
+  },
 } as const satisfies Record<SiteStyle, StyleInfo>;
 
 export const SITE_STYLES = Object.keys(STYLES) as SiteStyle[];

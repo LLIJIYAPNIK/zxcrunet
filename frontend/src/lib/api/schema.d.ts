@@ -1189,7 +1189,7 @@ export interface components {
              * Body Font
              * @default
              */
-            body_font: ("onest" | "inter" | "manrope" | "golos" | "cormorant" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "jetbrains" | "ibm-plex-mono") | "";
+            body_font: ("onest" | "inter" | "manrope" | "golos" | "cormorant" | "cormorant-unicase" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "jetbrains" | "ibm-plex-mono") | "";
             /**
              * Color
              * @default #121722
@@ -1215,7 +1215,7 @@ export interface components {
              * Heading Font
              * @default
              */
-            heading_font: ("onest" | "inter" | "manrope" | "golos" | "unbounded" | "russo" | "dela-gothic" | "tektur" | "cormorant" | "playfair" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "yeseva" | "prata" | "ruslan" | "monomakh" | "rubik-glitch" | "rubik-wet-paint" | "caveat" | "marck" | "jetbrains" | "ibm-plex-mono" | "press-start" | "pixelify" | "poiret") | "";
+            heading_font: ("onest" | "inter" | "manrope" | "golos" | "unbounded" | "russo" | "dela-gothic" | "tektur" | "cormorant" | "cormorant-unicase" | "playfair" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "yeseva" | "prata" | "ruslan" | "monomakh" | "rubik-glitch" | "rubik-wet-paint" | "caveat" | "marck" | "jetbrains" | "ibm-plex-mono" | "press-start" | "pixelify" | "poiret") | "";
             image?: components["schemas"]["MediaRef"] | null;
             /**
              * Pattern
@@ -2447,13 +2447,13 @@ export interface components {
              * Body Font
              * @default
              */
-            body_font: ("onest" | "inter" | "manrope" | "golos" | "cormorant" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "jetbrains" | "ibm-plex-mono") | "";
+            body_font: ("onest" | "inter" | "manrope" | "golos" | "cormorant" | "cormorant-unicase" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "jetbrains" | "ibm-plex-mono") | "";
             effects?: components["schemas"]["ThemeEffectsOut"];
             /**
              * Heading Font
              * @default
              */
-            heading_font: ("onest" | "inter" | "manrope" | "golos" | "unbounded" | "russo" | "dela-gothic" | "tektur" | "cormorant" | "playfair" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "yeseva" | "prata" | "ruslan" | "monomakh" | "rubik-glitch" | "rubik-wet-paint" | "caveat" | "marck" | "jetbrains" | "ibm-plex-mono" | "press-start" | "pixelify" | "poiret") | "";
+            heading_font: ("onest" | "inter" | "manrope" | "golos" | "unbounded" | "russo" | "dela-gothic" | "tektur" | "cormorant" | "cormorant-unicase" | "playfair" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "yeseva" | "prata" | "ruslan" | "monomakh" | "rubik-glitch" | "rubik-wet-paint" | "caveat" | "marck" | "jetbrains" | "ibm-plex-mono" | "press-start" | "pixelify" | "poiret") | "";
             /** Second */
             second: string | null;
             /**
@@ -2461,7 +2461,7 @@ export interface components {
              * @default neon
              * @enum {string}
              */
-            style: "neon" | "gothic" | "editorial";
+            style: "neon" | "gothic" | "editorial" | "zxc";
         };
         /** TitleIn */
         TitleIn: {
@@ -2607,10 +2607,10 @@ export interface components {
             /** Accent */
             accent?: string | null;
             /** Body Font */
-            body_font?: ("onest" | "inter" | "manrope" | "golos" | "cormorant" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "jetbrains" | "ibm-plex-mono") | "" | null;
+            body_font?: ("onest" | "inter" | "manrope" | "golos" | "cormorant" | "cormorant-unicase" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "jetbrains" | "ibm-plex-mono") | "" | null;
             effects?: components["schemas"]["ThemeEffectsIn"] | null;
             /** Heading Font */
-            heading_font?: ("onest" | "inter" | "manrope" | "golos" | "unbounded" | "russo" | "dela-gothic" | "tektur" | "cormorant" | "playfair" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "yeseva" | "prata" | "ruslan" | "monomakh" | "rubik-glitch" | "rubik-wet-paint" | "caveat" | "marck" | "jetbrains" | "ibm-plex-mono" | "press-start" | "pixelify" | "poiret") | "" | null;
+            heading_font?: ("onest" | "inter" | "manrope" | "golos" | "unbounded" | "russo" | "dela-gothic" | "tektur" | "cormorant" | "cormorant-unicase" | "playfair" | "eb-garamond" | "lora" | "pt-serif" | "old-standard" | "yeseva" | "prata" | "ruslan" | "monomakh" | "rubik-glitch" | "rubik-wet-paint" | "caveat" | "marck" | "jetbrains" | "ibm-plex-mono" | "press-start" | "pixelify" | "poiret") | "" | null;
             /** Second */
             second?: string | null;
             /** Seo Description */
@@ -2620,7 +2620,7 @@ export interface components {
             /** Slug */
             slug?: string | null;
             /** Style */
-            style?: ("neon" | "gothic" | "editorial") | null;
+            style?: ("neon" | "gothic" | "editorial" | "zxc") | null;
             /** Title */
             title?: string | null;
         };

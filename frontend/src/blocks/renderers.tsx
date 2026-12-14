@@ -22,6 +22,7 @@ import { PERSONAL_RENDERERS } from "./personal";
 import { anchorId, isVideo, type AnyBlock, type ContactKind, type SettingsOf } from "./schemas";
 import {
   CWRAP,
+  Cover,
   SectionHead,
   SmartLink,
   accentLink,
@@ -305,6 +306,121 @@ function Experience({ id, settings: s }: Props<"experience">) {
 }
 
 function Projects({ id, settings: s }: Props<"projects">) {
+  if (s.layout === "zxc") {
+    return (
+      <section id={id} className={cn(CWRAP, "scroll-mt-20 pt-10 pb-16 @3xl:pb-20")}>
+        <SectionHead
+          label={s.label}
+          title={s.title}
+          aside={s.all_link ? <SmartLink link={s.all_link} className={accentLink} /> : undefined}
+        />
+        <div className="grid grid-cols-1 items-start gap-x-[6%] gap-y-12 @3xl:grid-cols-2 @3xl:gap-y-16">
+          {s.items.map((p, i) => {
+            const offset = i % 2 === 1;
+            return (
+              <article
+                key={i}
+                className={cn(
+                  "group flex min-w-0 flex-col gap-4 border-t border-line pt-6",
+                  offset && "@3xl:mt-14",
+                )}
+              >
+                <div className="flex items-center justify-between gap-2 font-mono text-xs tracking-[0.12em] uppercase">
+                  <span className="text-accent">{String(i + 1).padStart(2, "0")}</span>
+                  {p.label && <span className="text-muted">{p.label}</span>}
+                </div>
+                <h3 className="font-display text-[clamp(1.85rem,3cqi,2.85rem)] leading-[0.96] font-light break-words">
+                  {p.title}
+                </h3>
+                {p.text && (
+                  <p className="max-w-[34em] font-editorial text-[18px] leading-[1.6] whitespace-pre-line text-ink-2">
+                    {p.text}
+                  </p>
+                )}
+                {p.tags.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-y-1 font-display text-xs tracking-[0.1em] text-muted uppercase">
+                    {p.tags.map((tag, t) => (
+                      <span key={`${tag}-${t}`} className="inline-flex items-center">
+                        <span>{tag}</span>
+                        {t < p.tags.length - 1 && (
+                          <span aria-hidden="true" className="mx-2 text-accent/55">
+                            /
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {p.link && (
+                  <div className="pt-2">
+                    <a
+                      href={p.link.url}
+                      {...externalProps(p.link.url)}
+                      className="zxc-rule-bottom inline-flex items-center gap-2 pb-1 font-display text-base tracking-[0.08em] text-accent uppercase no-underline"
+                    >
+                      {p.link.label}
+                      <span
+                        aria-hidden="true"
+                        className="transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-0.5"
+                      >
+                        ↗
+                      </span>
+                    </a>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
+  if (s.layout === "list") {
+    return (
+      <section id={id} className={cn(CWRAP, "scroll-mt-20 pt-6 pb-14 @3xl:pb-18")}>
+        <SectionHead
+          label={s.label}
+          title={s.title}
+          aside={s.all_link ? <SmartLink link={s.all_link} className={accentLink} /> : undefined}
+        />
+        <ol className="border-t border-line">
+          {s.items.map((p, i) => (
+            <li
+              key={i}
+              className="group grid grid-cols-[minmax(0,1fr)] items-baseline gap-3 border-b border-line py-5 @3xl:grid-cols-[48px_minmax(0,1fr)_minmax(0,1.2fr)_auto] @3xl:gap-6"
+            >
+              <span className="font-mono text-xs tracking-[0.14em] text-accent">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div className="min-w-0">
+                {p.label && <span className="label block">{p.label}</span>}
+                <h3 className="font-display text-2xl leading-tight font-medium">{p.title}</h3>
+              </div>
+              <div className="flex min-w-0 flex-col gap-2">
+                {p.text && <p className="whitespace-pre-line text-ink-2">{p.text}</p>}
+                {p.tags.length > 0 && (
+                  <span className="font-mono text-xs tracking-[0.08em] text-muted uppercase">
+                    {p.tags.join(" · ")}
+                  </span>
+                )}
+              </div>
+              {p.link && (
+                <a
+                  href={p.link.url}
+                  {...externalProps(p.link.url)}
+                  className={cn(accentLink, "shrink-0 whitespace-nowrap")}
+                >
+                  {p.link.label} ↗
+                </a>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+  }
+
   return (
     <section id={id} className={cn(CWRAP, "scroll-mt-20 pt-6 pb-14 @3xl:pb-18")}>
       <SectionHead
@@ -437,6 +553,55 @@ const CONTACT_ICON: Record<ContactKind, IconName> = {
 };
 
 function Contacts({ id, settings: s }: Props<"contacts">) {
+  if (s.layout === "zxc") {
+    return (
+      <section
+        id={id}
+        className="relative isolate flex min-h-[min(78svh,880px)] scroll-mt-20 flex-col justify-center overflow-hidden border-t border-line py-20 @3xl:py-28"
+      >
+        {s.background && (
+          <div className="pointer-events-none absolute top-0 right-[-7%] -z-20 h-full w-[54%] opacity-75 @max-3xl:top-auto @max-3xl:right-[-18%] @max-3xl:bottom-0 @max-3xl:h-[72%] @max-3xl:w-[84%] @max-3xl:opacity-60">
+            <Cover media={s.background} sizes="54vw" className="object-[50%_25%]" />
+          </div>
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,#000_18%,rgb(0_0_0/74%)_50%,rgb(0_0_0/22%)_100%)] @max-3xl:bg-[linear-gradient(180deg,#000_10%,rgb(0_0_0/76%)_48%,rgb(0_0_0/26%)_100%)]"
+        />
+        <div className={cn(CWRAP, "relative z-10")}>
+          {s.eyebrow && (
+            <p className="zxc-blood-text mb-4 font-display text-[clamp(14px,1.2cqi,20px)] tracking-[0.12em] uppercase">
+              {s.eyebrow}
+            </p>
+          )}
+          <h2 className="zxc-blood-display m-0 font-display text-[clamp(52px,9cqi,164px)] leading-[0.86] font-light tracking-[-0.03em] whitespace-pre-line">
+            {s.title}
+            {s.title_muted && <span className="opacity-70"> {s.title_muted}</span>}
+          </h2>
+          <div className="mt-12 flex flex-col gap-6 @3xl:mt-20">
+            {s.items.map((c, i) => (
+              <a
+                key={i}
+                href={c.url}
+                {...externalProps(c.url)}
+                className="zxc-rule-bottom group/c flex w-max max-w-full flex-wrap items-baseline gap-x-6 gap-y-2 pb-2.5 font-display text-[clamp(18px,2cqi,34px)] no-underline"
+              >
+                <span className="zxc-blood-text zxc-blood-link">{c.label}</span>
+                <span className="zxc-blood-text zxc-blood-link uppercase">{c.value}</span>
+                <span
+                  aria-hidden="true"
+                  className="zxc-blood-text transition-transform group-hover/c:translate-x-1 group-hover/c:-translate-y-1"
+                >
+                  ↗
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section id={id} className={cn(CWRAP, "scroll-mt-20 pt-20 pb-16 @3xl:pt-24 @3xl:pb-18")}>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-10 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] @4xl:gap-16">

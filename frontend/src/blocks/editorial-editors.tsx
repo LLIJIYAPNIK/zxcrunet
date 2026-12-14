@@ -411,16 +411,18 @@ export function GalleryEditor({ value: v, onChange }: EditorProps<"gallery">) {
 
 export function SplitEditor({ value: v, onChange }: EditorProps<"split">) {
   const set = (patch: Partial<SettingsOf<"split">>) => onChange({ ...v, ...patch });
+  const isZxcAbout = v.layout === "zxc-about";
 
   return (
     <Stack>
       <Segmented
-        label="Расположение фото"
+        label="Расположение"
         value={v.layout}
         onChange={(layout) => set({ layout })}
         options={[
           { value: "image-right", label: "Фото справа" },
           { value: "image-left", label: "Фото слева" },
+          { value: "zxc-about", label: "ZXC «О себе»" },
         ]}
       />
       <TextField
@@ -430,10 +432,20 @@ export function SplitEditor({ value: v, onChange }: EditorProps<"split">) {
         onChange={(kicker) => set({ kicker })}
       />
       <TextField
-        label="Заголовок (*курсив акцент*)"
+        label={isZxcAbout ? "Заголовок" : "Заголовок (*курсив акцент*)"}
         value={v.title}
+        multiline={isZxcAbout}
         onChange={(title) => set({ title })}
       />
+      {isZxcAbout && (
+        <TextField
+          label="Крупный вводный абзац"
+          value={v.lead ?? ""}
+          max={1200}
+          multiline
+          onChange={(lead) => set({ lead })}
+        />
+      )}
       <TextField
         label="Текст"
         value={v.body}
@@ -441,6 +453,29 @@ export function SplitEditor({ value: v, onChange }: EditorProps<"split">) {
         multiline
         onChange={(body) => set({ body })}
       />
+      {isZxcAbout && (
+        <>
+          <TextField
+            label="Цитата (прописными)"
+            value={v.quote ?? ""}
+            max={1200}
+            multiline
+            onChange={(quote) => set({ quote })}
+          />
+          <TextField
+            label="Подпись в углу фото (например, моя вайфу)"
+            value={v.caption ?? ""}
+            max={80}
+            onChange={(caption) => set({ caption })}
+          />
+          <ChipsField
+            label="Полоса разделов через /"
+            value={v.tags ?? []}
+            max={12}
+            onChange={(tags) => set({ tags })}
+          />
+        </>
+      )}
       <LinkField label="Кнопка" value={v.button} onChange={(button) => set({ button })} />
       <MediaField
         label="Фото"
@@ -448,56 +483,62 @@ export function SplitEditor({ value: v, onChange }: EditorProps<"split">) {
         value={v.media}
         onChange={(media) => set({ media })}
       />
-      <SelectField
-        label="Пропорции фото"
-        value={v.aspect}
-        options={CARD_ASPECTS.map((a) => ({ value: a, label: a }))}
-        onChange={(aspect) => set({ aspect })}
-      />
-      <FrameStyleFields
-        value={{
-          frame_style: v.frame_style,
-          frame_color: v.frame_color,
-          frame_bg: v.frame_bg,
-          frame_width: v.frame_width,
-          shape: v.shape,
-          fastener: v.fastener,
-          fastener_color: v.fastener_color,
-        }}
-        showCaption={false}
-        showRotation={false}
-        onChange={(patch) =>
-          set({
-            ...(patch.frame_style ? { frame_style: patch.frame_style } : {}),
-            ...(patch.frame_color !== undefined ? { frame_color: patch.frame_color } : {}),
-            ...(patch.frame_bg !== undefined ? { frame_bg: patch.frame_bg } : {}),
-            ...(patch.frame_width !== undefined ? { frame_width: patch.frame_width } : {}),
-            ...(patch.shape ? { shape: patch.shape } : {}),
-            ...(patch.fastener ? { fastener: patch.fastener } : {}),
-            ...(patch.fastener_color !== undefined ? { fastener_color: patch.fastener_color } : {}),
-          })
-        }
-      />
-      <ToggleField
-        label="Видоискатель HUD при наведении"
-        checked={v.show_hud}
-        onChange={(show_hud) => set({ show_hud })}
-      />
-      {v.show_hud && (
-        <div className="grid grid-cols-2 gap-3">
-          <TextField
-            label="HUD слева"
-            value={v.hud_left}
-            max={40}
-            onChange={(hud_left) => set({ hud_left })}
+      {!isZxcAbout && (
+        <>
+          <SelectField
+            label="Пропорции фото"
+            value={v.aspect}
+            options={CARD_ASPECTS.map((a) => ({ value: a, label: a }))}
+            onChange={(aspect) => set({ aspect })}
           />
-          <TextField
-            label="HUD справа"
-            value={v.hud_right}
-            max={40}
-            onChange={(hud_right) => set({ hud_right })}
+          <FrameStyleFields
+            value={{
+              frame_style: v.frame_style,
+              frame_color: v.frame_color,
+              frame_bg: v.frame_bg,
+              frame_width: v.frame_width,
+              shape: v.shape,
+              fastener: v.fastener,
+              fastener_color: v.fastener_color,
+            }}
+            showCaption={false}
+            showRotation={false}
+            onChange={(patch) =>
+              set({
+                ...(patch.frame_style ? { frame_style: patch.frame_style } : {}),
+                ...(patch.frame_color !== undefined ? { frame_color: patch.frame_color } : {}),
+                ...(patch.frame_bg !== undefined ? { frame_bg: patch.frame_bg } : {}),
+                ...(patch.frame_width !== undefined ? { frame_width: patch.frame_width } : {}),
+                ...(patch.shape ? { shape: patch.shape } : {}),
+                ...(patch.fastener ? { fastener: patch.fastener } : {}),
+                ...(patch.fastener_color !== undefined
+                  ? { fastener_color: patch.fastener_color }
+                  : {}),
+              })
+            }
           />
-        </div>
+          <ToggleField
+            label="Видоискатель HUD при наведении"
+            checked={v.show_hud}
+            onChange={(show_hud) => set({ show_hud })}
+          />
+          {v.show_hud && (
+            <div className="grid grid-cols-2 gap-3">
+              <TextField
+                label="HUD слева"
+                value={v.hud_left}
+                max={40}
+                onChange={(hud_left) => set({ hud_left })}
+              />
+              <TextField
+                label="HUD справа"
+                value={v.hud_right}
+                max={40}
+                onChange={(hud_right) => set({ hud_right })}
+              />
+            </div>
+          )}
+        </>
       )}
     </Stack>
   );

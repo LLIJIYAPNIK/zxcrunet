@@ -616,3 +616,167 @@ def test_editorial_style_and_theme_effects() -> None:
         ThemeEffects.parse({"particles": "fireworks"})
     with pytest.raises(InvalidThemeError):
         ThemeEffects.parse({"music_audio_url": "https://evil.example/a.mp3"})
+
+
+def test_zxc_style_and_cormorant_unicase_font() -> None:
+    from zxcrunet.sites.domain.site import SiteStyle, Theme  # noqa: PLC0415
+
+    theme = Theme.parse("#e3242b", "#f0e6e6").with_look(
+        SiteStyle.ZXC, "cormorant-unicase", "cormorant-unicase"
+    )
+    data = theme.as_dict()
+    assert data["style"] == "zxc"
+    assert data["heading_font"] == "cormorant-unicase"
+    assert data["body_font"] == "cormorant-unicase"
+
+
+def test_zxc_block_layouts_validate() -> None:
+    media = {"id": "0195f3c0-0000-7000-b000-000000000050", "url": "/media/2026/12/art.png"}
+    validated = validate_blocks(
+        [
+            block(
+                "profile",
+                {
+                    "layout": "zxc",
+                    "eyebrow": "Игры · Аниме",
+                    "index_text": "0/13/0 SF MID",
+                    "title": "Александр Кулебякин",
+                    "role_line": "LLIJIYAPNIK / ZXC",
+                    "side_note": "МАСТЕР СВОЕГО ПИТОНА",
+                    "art_left": media,
+                    "art_right": media,
+                    "mirror_right": True,
+                    "cta": {"label": "Открыть полки", "url": "#games"},
+                },
+            ),
+            block(
+                "split",
+                {
+                    "layout": "zxc-about",
+                    "kicker": "1000-7",
+                    "title": "Я люблю DxD",
+                    "lead": "Собираю полки.",
+                    "body": "Здесь всё, что остаётся со мной после кода.",
+                    "quote": "Как дотер не состоялся, зато коллекцию собрал",
+                    "caption": "моя вайфу",
+                    "tags": ["Игры", "Аниме", "Фильмы", "Сериалы"],
+                    "media": media,
+                },
+            ),
+            block("shelf", {"kind": "game", "style": "zxc", "title": "Игры"}),
+            block(
+                "contacts",
+                {
+                    "layout": "zxc",
+                    "eyebrow": "Я абсолют",
+                    "title": "1000-7 гуль дединсайд?",
+                    "background": media,
+                    "items": [
+                        {
+                            "kind": "github",
+                            "label": "GitHub",
+                            "value": "github.com/LLIJIYAPNIK",
+                            "url": "https://github.com/LLIJIYAPNIK",
+                        }
+                    ],
+                },
+            ),
+        ],
+        site_kind=SiteKind.PERSONAL,
+    )
+    assert [b["type"] for b in validated] == ["profile", "split", "shelf", "contacts"]
+    assert validated[0]["settings"]["layout"] == "zxc"
+    assert validated[1]["settings"]["layout"] == "zxc-about"
+    assert validated[2]["settings"]["style"] == "zxc"
+    assert validated[3]["settings"]["layout"] == "zxc"
+
+
+def test_grid_layout_variants_validate() -> None:
+    personal = validate_blocks(
+        [
+            block("shelf", {"kind": "anime", "style": "magazine"}),
+            block("shelf", {"kind": "film", "style": "strip"}),
+            block("shelf", {"kind": "series", "style": "ledger"}),
+            block("shelf", {"kind": "book", "style": "cards", "columns": 3}),
+            block("posts", {"layout": "editorial", "kind": "all"}),
+            block("posts", {"layout": "list", "kind": "review"}),
+            block("quotes", {"layout": "editorial", "items": [{"text": "1000-7"}]}),
+        ],
+        site_kind=SiteKind.PERSONAL,
+    )
+    assert [b["settings"]["style"] for b in personal[:4]] == [
+        "magazine",
+        "strip",
+        "ledger",
+        "cards",
+    ]
+    assert personal[3]["settings"]["columns"] == 3
+    assert personal[4]["settings"]["layout"] == "editorial"
+    assert personal[5]["settings"]["layout"] == "list"
+    assert personal[6]["settings"]["layout"] == "editorial"
+
+    business = validate_blocks(
+        [
+            block("projects", {"layout": "zxc", "items": [{"title": "libsocial-sdk"}]}),
+            block("projects", {"layout": "list", "items": [{"title": "anipy.ru"}]}),
+        ],
+        site_kind=SiteKind.BUSINESS,
+    )
+    assert [b["settings"]["layout"] for b in business] == ["zxc", "list"]
+
+    with pytest.raises(InvalidBlockError):
+        validate_blocks(
+            [block("shelf", {"kind": "game", "style": "cards", "columns": 5})], "personal"
+        )
+    with pytest.raises(InvalidBlockError):
+        validate_blocks([block("posts", {"layout": "masonry"})], "personal")
+    with pytest.raises(InvalidBlockError):
+        validate_blocks(
+            [block("projects", {"layout": "masonry", "items": [{"title": "x"}]})], "business"
+        )
+
+
+def test_playlist_soundtrack_player_validates_for_both_site_kinds() -> None:
+    audio_file = {"id": "0195f3a0-0000-7000-8000-000000000003", "url": "/media/2026/12/ost.mp3"}
+    for kind in (SiteKind.BUSINESS, SiteKind.PERSONAL):
+        validated = validate_blocks(
+            [
+                block(
+                    "playlist",
+                    {
+                        "layout": "vinyl",
+                        "label": "OST",
+                        "title": "Саундтрек ночи",
+                        "items": [
+                            {
+                                "track": "Slave Knight Gael",
+                                "artist": "Yuka Kitamura",
+                                "cover": PICTURE,
+                                "audio": audio_file,
+                                "duration": "0:16",
+                                "url": "https://music.yandex.ru/",
+                            },
+                            {
+                                "track": "Nightcall",
+                                "artist": "Kavinsky",
+                                "audio_url": "https://cdn.example/nightcall.mp3",
+                            },
+                        ],
+                    },
+                )
+            ],
+            site_kind=kind,
+        )
+        assert validated[0]["settings"]["layout"] == "vinyl"
+        assert media_ids(validated) == {UUID(PICTURE["id"]), UUID(audio_file["id"])}
+
+    with pytest.raises(InvalidBlockError):
+        validate_blocks(
+            [
+                block(
+                    "playlist",
+                    {"items": [{"track": "x", "audio_url": "javascript:alert(1)"}]},
+                )
+            ],
+            site_kind=SiteKind.PERSONAL,
+        )

@@ -59,7 +59,7 @@ function Kv({ items }: { items: [string, string][] }) {
   );
 }
 
-function PartCard({ part }: { part: Title }) {
+function PartCard({ part, basePath = "" }: { part: Title; basePath?: string }) {
   const extras = details(part).extras;
   return (
     <article
@@ -70,7 +70,7 @@ function PartCard({ part }: { part: Title }) {
     >
       {part.cover && (
         <a
-          href={titleHref(part)}
+          href={titleHref(part, basePath)}
           aria-label={part.name}
           className="relative -mx-6 -mt-6 mb-1 block h-44 overflow-hidden bg-raised @lg:-mx-8 @lg:-mt-8"
         >
@@ -91,7 +91,7 @@ function PartCard({ part }: { part: Title }) {
         <StatusBadge title={part} />
       </div>
       <h3 className="font-display text-2xl font-medium">
-        <a href={titleHref(part)} className="hover:text-accent">
+        <a href={titleHref(part, basePath)} className="hover:text-accent">
           {part.name}
         </a>
       </h3>
@@ -118,7 +118,15 @@ function PartCard({ part }: { part: Title }) {
   );
 }
 
-export function TitlePage({ title, index }: { title: Title; index: CatalogIndex }) {
+export function TitlePage({
+  title,
+  index,
+  basePath = "",
+}: {
+  title: Title;
+  index: CatalogIndex;
+  basePath?: string;
+}) {
   const d = details(title);
   const stats = seriesStats(index, title);
   const parent = index.series(title);
@@ -190,7 +198,7 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
         <div className={cn(CWRAP, "flex flex-col gap-5 pt-10 @3xl:pt-14")} data-enter>
           <span className="label text-ink-2">
             {parent ? (
-              <a href={titleHref(parent)} className="hover:text-ink">
+              <a href={titleHref(parent, basePath)} className="hover:text-ink">
                 {parent.name}
                 {title.part_label && ` · ${title.part_label}`}
               </a>
@@ -253,7 +261,7 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
           <h2 className="mb-8 font-display text-ch2 font-medium @3xl:mb-12">{p.parts}</h2>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-2 @3xl:gap-6 @5xl:grid-cols-3">
             {stats.parts.map((part) => (
-              <PartCard key={part.id} part={part} />
+              <PartCard key={part.id} part={part} basePath={basePath} />
             ))}
           </div>
         </section>
@@ -261,7 +269,7 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
       {!title.is_series && d.extras.length > 0 && (
         <section aria-label={p.extras} className={SECTION}>
           <div className="max-w-md">
-            <PartCard part={title} />
+            <PartCard part={title} basePath={basePath} />
           </div>
         </section>
       )}
@@ -492,7 +500,7 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
           <div className="grid grid-cols-[minmax(0,1fr)] gap-12 @4xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] @4xl:gap-6">
             <div className="flex flex-col gap-6">
               {posts.map((post) => (
-                <PostCard key={post.id} post={post} large />
+                <PostCard key={post.id} post={post} large basePath={basePath} />
               ))}
               {title.entry?.notes && (
                 <div className={cn(CARD, "p-6 @lg:p-8")}>
@@ -529,7 +537,7 @@ export function TitlePage({ title, index }: { title: Title; index: CatalogIndex 
                     const box =
                       "flex items-center gap-4 rounded-md border border-line bg-surface p-3";
                     return linked ? (
-                      <a key={i} href={titleHref(linked)} className={cn(box, LIFT)}>
+                      <a key={i} href={titleHref(linked, basePath)} className={cn(box, LIFT)}>
                         {inner}
                       </a>
                     ) : (

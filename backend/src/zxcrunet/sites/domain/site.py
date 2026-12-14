@@ -44,6 +44,7 @@ class SiteStyle(StrEnum):
     NEON = "neon"
     GOTHIC = "gothic"
     EDITORIAL = "editorial"
+    ZXC = "zxc"
 
 
 PARTICLE_MODES: frozenset[str] = frozenset(
@@ -55,14 +56,14 @@ LOCAL_AUDIO_RE = re.compile(r"^/media/[A-Za-z0-9/_.-]+\.(?:mp3|wav|ogg|flac|m4a)
 #: Curated fonts with Cyrillic, served by the frontend (mirror: `frontend/src/lib/theme/fonts.ts`).
 FONTS: tuple[str, ...] = (
     "onest", "inter", "manrope", "golos", "unbounded", "russo", "dela-gothic", "tektur",
-    "cormorant", "playfair", "eb-garamond", "lora", "pt-serif", "old-standard", "yeseva",
-    "prata", "ruslan", "monomakh", "rubik-glitch", "rubik-wet-paint", "caveat", "marck",
-    "jetbrains", "ibm-plex-mono", "press-start", "pixelify", "poiret",
+    "cormorant", "cormorant-unicase", "playfair", "eb-garamond", "lora", "pt-serif",
+    "old-standard", "yeseva", "prata", "ruslan", "monomakh", "rubik-glitch", "rubik-wet-paint",
+    "caveat", "marck", "jetbrains", "ibm-plex-mono", "press-start", "pixelify", "poiret",
 )  # fmt: skip
 #: Fonts readable at body size; display faces are for headings only.
 BODY_FONTS: frozenset[str] = frozenset(
-    {"onest", "inter", "manrope", "golos", "cormorant", "eb-garamond", "lora", "pt-serif",
-     "old-standard", "jetbrains", "ibm-plex-mono"}
+    {"onest", "inter", "manrope", "golos", "cormorant", "cormorant-unicase", "eb-garamond",
+     "lora", "pt-serif", "old-standard", "jetbrains", "ibm-plex-mono"}
 )  # fmt: skip
 
 

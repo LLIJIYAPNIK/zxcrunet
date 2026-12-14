@@ -1,15 +1,19 @@
 /**
- * Fills an existing account with three ready cards built from the showcase samples:
- * a business card (/ui/sample), a personal card with shelves, the Dark Souls series
- * and posts (/ui/sample/personal), and a gothic card with a fog-loop hero, a collage and
- * a running strip (/ui/sample/gothic; its files from public/demo are uploaded).
+ * Fills an existing account with ready cards built from the showcase samples:
+ * - business card (/ui/sample, slug `anna`),
+ * - personal card (/ui/sample/personal, slug `sasha`),
+ * - gothic card (/ui/sample/gothic, slug `mira`),
+ * - ZXC personal card (/ui/sample/zxc, slug `guru`, use `--only zxc` on a 3-site free plan
+ *   or `--with-zxc` on a higher plan).
  * Goes through the public API like the cabinet does.
  *
  *   node scripts/seed-demo.mjs --email test@zxc.local --password test-password-123
+ *   node scripts/seed-demo.mjs --email test@zxc.local --password test-password-123 --only zxc
  *
  * Options: --api http://localhost:8000, --origin http://localhost:3000,
- * --business anna, --personal sasha, --gothic mira (slugs). Re-running recreates the sites;
- * catalog titles and posts are matched by name and not duplicated.
+ * --business anna, --personal sasha, --gothic mira, --zxc guru (slugs),
+ * --only zxc (seed only the ZXC personal card), --with-zxc (also seed ZXC alongside the 3 defaults).
+ * Re-running recreates the sites; catalog titles and posts are matched by name and not duplicated.
  * Needs Node 22.18+ (imports the TypeScript samples with type stripping).
  */
 import { readFile } from "node:fs/promises";
@@ -27,6 +31,13 @@ import {
   SAMPLE_GAMES_BLOCKS,
   SAMPLE_PERSONAL_BLOCKS,
 } from "../src/blocks/sample-personal.ts";
+import {
+  SAMPLE_ZXC_BLOCKS,
+  SAMPLE_ZXC_CATALOG,
+  SAMPLE_ZXC_THEME,
+  ZXC_DEMO_FILES,
+  zxcAsset,
+} from "../src/blocks/sample-zxc.ts";
 
 const { values: opts } = parseArgs({
   options: {
@@ -37,6 +48,9 @@ const { values: opts } = parseArgs({
     business: { type: "string", default: "anna" },
     personal: { type: "string", default: "sasha" },
     gothic: { type: "string", default: "mira" },
+    zxc: { type: "string", default: "guru" },
+    only: { type: "string", default: "" },
+    "with-zxc": { type: "boolean", default: false },
   },
 });
 
@@ -75,22 +89,34 @@ function omit(value, ...keys) {
   return copy;
 }
 
-/** Replaces sample title ids (in blocks, entries, posts) with the ids the API gave. */
-function remap(blocks, ids) {
-  let json = JSON.stringify(blocks);
-  for (const [from, to] of ids) json = json.replaceAll(from, to);
+/** Replaces sample ids/urls (in blocks, entries, posts) with the values the API gave. */
+function remap(value, pairs) {
+  let json = JSON.stringify(value);
+  for (const [from, to] of pairs) json = json.replaceAll(from, to);
   return JSON.parse(json);
 }
 
-/** Uploads the gothic demo files; returns [sample id or url, uploaded id or url] pairs. */
-async function uploadDemoFiles() {
+function mimeOf(file) {
+  if (file.endsWith(".mp3")) return "audio/mpeg";
+  if (file.endsWith(".wav")) return "audio/wav";
+  if (file.endsWith(".ogg")) return "audio/ogg";
+  if (file.endsWith(".mp4")) return "video/mp4";
+  if (file.endsWith(".png")) return "image/png";
+  if (file.endsWith(".jpg") || file.endsWith(".jpeg")) return "image/jpeg";
+  return "image/webp";
+}
+
+/** Uploads files from `public/<dir>/`; returns [sample id or url, uploaded id or url] pairs. */
+async function uploadFiles(dir, entries, resolveSample) {
   const pairs = [];
-  for (const [name, { file }] of Object.entries(DEMO_FILES)) {
+  for (const [name, { file }] of Object.entries(entries)) {
+    const audio = /\.(mp3|wav|ogg|flac|m4a)$/i.test(file);
     const video = file.endsWith(".mp4");
     const form = new FormData();
-    const bytes = await readFile(new URL(`../public/demo/${file}`, import.meta.url));
-    form.append("file", new Blob([bytes], { type: video ? "video/mp4" : "image/webp" }), file);
-    form.append("purpose", video ? "video" : "image");
+    const bytes = await readFile(new URL(`../public/${dir}/${file}`, import.meta.url));
+    const uploadName = file.split("/").pop() || file;
+    form.append("file", new Blob([bytes], { type: mimeOf(file) }), uploadName);
+    form.append("purpose", audio ? "audio" : video ? "video" : "image");
     const response = await fetch(`${opts.api}/api/media`, {
       method: "POST",
       headers: { Origin: opts.origin, Cookie: cookie },
@@ -99,10 +125,10 @@ async function uploadDemoFiles() {
     const data = await response.json();
     if (!response.ok)
       throw new Error(`upload ${file} → ${response.status}: ${JSON.stringify(data)}`);
-    const sample = demo(name);
+    const sample = resolveSample(name);
     pairs.push([sample.id, data.id], [sample.url, data.url]);
   }
-  console.log(`  uploaded ${Object.keys(DEMO_FILES).length} demo files`);
+  console.log(`  uploaded ${Object.keys(entries).length} files from public/${dir}`);
   return pairs;
 }
 
@@ -116,16 +142,16 @@ async function recreateSite(kind, slug, title) {
   return call("POST", "/api/sites", { kind, slug, title });
 }
 
-async function seedCatalog() {
+async function seedCatalog(sourceCatalog, mediaPairs = []) {
   const existing = await call("GET", "/api/catalog");
   const byName = new Map(existing.titles.map((t) => [`${t.kind}:${t.name}`, t.id]));
   const ids = new Map();
 
   // Series first, so their parts can point at them.
-  const titles = [...SAMPLE_CATALOG.titles].sort(
+  const titles = [...sourceCatalog.titles].sort(
     (a, b) => Number(b.is_series) - Number(a.is_series),
   );
-  const bodyOf = (t) => remap(omit(t, "id", "updated_at"), ids);
+  const bodyOf = (t) => remap(omit(t, "id", "updated_at"), [...mediaPairs, ...ids]);
   let created = 0;
   const withLinks = [];
   for (const t of titles) {
@@ -150,17 +176,40 @@ async function seedCatalog() {
   }
 
   const headings = new Set(existing.posts.map((p) => p.heading));
-  for (const post of SAMPLE_CATALOG.posts) {
+  for (const post of sourceCatalog.posts) {
     if (headings.has(post.heading)) continue;
-    await call("POST", "/api/catalog/posts", remap(omit(post, "id"), ids));
+    await call("POST", "/api/catalog/posts", remap(omit(post, "id"), [...mediaPairs, ...ids]));
   }
   console.log(`  catalog: ${created} new titles, ${titles.length - created} already there`);
   return ids;
 }
 
+async function seedZxc() {
+  console.log("ZXC personal card");
+  const files = await uploadFiles("zxc", ZXC_DEMO_FILES, zxcAsset);
+  const ids = await seedCatalog(SAMPLE_ZXC_CATALOG, files);
+  const site = await recreateSite("personal", opts.zxc, "Александр Кулебякин · ZXC");
+  await call("PUT", `/api/sites/${site.id}/pages/${site.pages[0].id}/blocks`, {
+    blocks: remap(SAMPLE_ZXC_BLOCKS, [...files, ...ids]),
+  });
+  await call("PATCH", `/api/sites/${site.id}`, {
+    ...SAMPLE_ZXC_THEME,
+    seo_title: "Александр Кулебякин — ZXC медиа-архив",
+    seo_description:
+      "Dark Souls III, Cyberpunk 2077, Dota 2, аниме, фильмы и сериалы в стиле zxc.guru.",
+  });
+  await call("POST", `/api/sites/${site.id}/publish`);
+  console.log(`  published: ${site.host}`);
+}
+
 async function main() {
   await call("POST", "/api/auth/login", { email: opts.email, password: opts.password });
   console.log(`Signed in as ${opts.email}`);
+
+  if (opts.only === "zxc") {
+    await seedZxc();
+    return;
+  }
 
   console.log("Business card");
   const business = await recreateSite("business", opts.business, "Анна Волкова");
@@ -177,7 +226,7 @@ async function main() {
   console.log(`  published: ${business.host}`);
 
   console.log("Personal card");
-  const ids = await seedCatalog();
+  const ids = await seedCatalog(SAMPLE_CATALOG);
   const personal = await recreateSite("personal", opts.personal, "Саша Орлов");
   await call("PUT", `/api/sites/${personal.id}/pages/${personal.pages[0].id}/blocks`, {
     blocks: remap(SAMPLE_PERSONAL_BLOCKS, ids),
@@ -194,7 +243,7 @@ async function main() {
   console.log(`  published: ${personal.host}`);
 
   console.log("Gothic card");
-  const files = await uploadDemoFiles();
+  const files = await uploadFiles("demo", DEMO_FILES, demo);
   const gothic = await recreateSite("business", opts.gothic, "Мира Чернова");
   await call("PUT", `/api/sites/${gothic.id}/pages/${gothic.pages[0].id}/blocks`, {
     blocks: remap(SAMPLE_GOTHIC_BLOCKS, files),
@@ -205,6 +254,10 @@ async function main() {
   });
   await call("POST", `/api/sites/${gothic.id}/publish`);
   console.log(`  published: ${gothic.host}`);
+
+  if (opts["with-zxc"]) {
+    await seedZxc();
+  }
 }
 
 main().catch((error) => {

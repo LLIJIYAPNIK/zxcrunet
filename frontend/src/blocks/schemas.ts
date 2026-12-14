@@ -120,6 +120,7 @@ export const experienceSchema = z.object({
 });
 
 export const projectsSchema = z.object({
+  layout: z.enum(["grid", "zxc", "list"]).default("grid"),
   label: short.default(""),
   title: line.default(""),
   all_link: linkSchema.nullable().default(null),
@@ -174,8 +175,11 @@ export const CONTACT_KINDS = [
 export type ContactKind = (typeof CONTACT_KINDS)[number];
 
 export const contactsSchema = z.object({
+  layout: z.enum(["cards", "zxc"]).default("cards"),
+  eyebrow: short.default(""),
   title: line.min(1, "Введите заголовок"),
   title_muted: short.default(""),
+  background: mediaRefSchema.nullable().default(null),
   items: z
     .array(
       z.object({
@@ -202,11 +206,20 @@ const titleKind = z.enum(TITLE_KINDS);
 const uuid = z.string().uuid();
 
 export const profileSchema = z.object({
+  layout: z.enum(["banner", "zxc"]).default("banner"),
   cover: mediaRefSchema.nullable().default(null),
   avatar: mediaRefSchema.nullable().default(null),
+  eyebrow: short.default(""),
+  index_text: short.default(""),
   title: line.min(1, "Введите заголовок"),
+  role_line: short.default(""),
   lead: text.default(""),
   mood: short.default(""),
+  side_note: short.default(""),
+  art_left: mediaRefSchema.nullable().default(null),
+  art_right: mediaRefSchema.nullable().default(null),
+  mirror_right: z.boolean().default(true),
+  cta: linkSchema.nullable().default(null),
   pattern: z.enum(PATTERNS).default("glow"),
 });
 
@@ -220,12 +233,23 @@ export const nowSchema = z.object({
   limit: z.number().int().min(1).max(6).default(3),
 });
 
-export const SHELF_STYLES = ["cards", "bento", "spines", "tickets", "tracker"] as const;
+export const SHELF_STYLES = [
+  "cards",
+  "bento",
+  "spines",
+  "tickets",
+  "tracker",
+  "zxc",
+  "magazine",
+  "strip",
+  "ledger",
+] as const;
 export type ShelfStyle = (typeof SHELF_STYLES)[number];
 
 export const shelfSchema = z.object({
   kind: titleKind,
   style: z.enum(SHELF_STYLES).default("cards"),
+  columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).default(4),
   label: short.default(""),
   title: line.default(""),
   lead: text.default(""),
@@ -253,6 +277,7 @@ export const challengeSchema = z.object({
 });
 
 export const quotesSchema = z.object({
+  layout: z.enum(["cards", "editorial"]).default("cards"),
   label: short.default(""),
   title: line.default(""),
   items: z
@@ -272,7 +297,11 @@ export const audioRefSchema = mediaRefSchema.extend({
 });
 export type AudioRef = z.infer<typeof audioRefSchema>;
 
+export const PLAYLIST_LAYOUTS = ["deck", "vinyl", "list"] as const;
+export type PlaylistLayout = (typeof PLAYLIST_LAYOUTS)[number];
+
 export const playlistSchema = z.object({
+  layout: z.enum(PLAYLIST_LAYOUTS).default("deck"),
   label: short.default(""),
   title: line.default(""),
   lead: text.default(""),
@@ -282,8 +311,17 @@ export const playlistSchema = z.object({
         track: short.min(1, "Введите название трека"),
         artist: short.default(""),
         title_id: uuid.nullable().default(null),
+        cover: mediaRefSchema.nullable().default(null),
         url: linkSchema.shape.url.nullable().default(null),
         audio: audioRefSchema.nullable().default(null),
+        audio_url: z
+          .string()
+          .trim()
+          .max(500)
+          .regex(/^https?:\/\/[^\s<>"']+$/i, "Ссылка на аудио должна начинаться с https://")
+          .nullable()
+          .default(null),
+        duration: z.string().trim().max(16).default(""),
       }),
     )
     .min(1)
@@ -291,6 +329,7 @@ export const playlistSchema = z.object({
 });
 
 export const postsSchema = z.object({
+  layout: z.enum(["grid", "editorial", "list"]).default("grid"),
   label: short.default(""),
   title: line.default(""),
   kind: z.enum(["all", "review", "note"]).default("all"),
@@ -729,10 +768,14 @@ export const gallerySchema = z.object({
 });
 
 export const splitSchema = z.object({
-  layout: z.enum(["image-right", "image-left"]).default("image-right"),
+  layout: z.enum(["image-right", "image-left", "zxc-about"]).default("image-right"),
   kicker: short.default(""),
   title: line.min(1, "Введите заголовок"),
+  lead: text.default(""),
   body: text.default(""),
+  quote: text.default(""),
+  caption: short.default(""),
+  tags: z.array(short).max(12).default([]),
   button: linkSchema.nullable().default(null),
   media: mediaRefSchema.nullable().default(null),
   aspect: z.enum(CARD_ASPECTS).default("4:5"),
@@ -998,7 +1041,8 @@ export const META: { [T in BlockType]: BlockMeta & { type: T } } = {
   shelf: {
     type: "shelf",
     title: "Полка",
-    description: "Игры, книги, аниме, сериалы или фильмы: сетка, бенто, корешки, билеты, трекер.",
+    description:
+      "Игры, книги, аниме, сериалы или фильмы: сетка, бенто, корешки, билеты, трекер, журнал, кинокадры и реестр.",
     icon: "shelf",
     kinds: ["personal"],
     summary: (s: SettingsOf<"shelf">) =>
@@ -1041,11 +1085,17 @@ export const META: { [T in BlockType]: BlockMeta & { type: T } } = {
   },
   playlist: {
     type: "playlist",
-    title: "Плейлист",
-    description: "Саундтреки со всех полок, каждый ведёт на свой тайтл.",
+    title: "Плеер саундтреков",
+    description:
+      "Музыкальный плеер с декой, винилом или списком: загруженные треки, ссылки на аудио, обложки и привязка к тайтлам.",
     icon: "music",
-    kinds: ["personal"],
-    summary: (s: SettingsOf<"playlist">) => plural(s.items.length, "трек", "трека", "треков"),
+    kinds: ["business", "personal"],
+    summary: (s: SettingsOf<"playlist">) =>
+      [
+        plural(s.items.length, "трек", "трека", "треков"),
+        s.layout === "vinyl" ? "винил" : s.layout === "list" ? "список" : "дека",
+      ].join(" · "),
+    navLabel: (s: SettingsOf<"playlist">) => s.title || "Саундтреки",
   },
   posts: {
     type: "posts",
@@ -1191,6 +1241,10 @@ export const STYLE_TITLES: Record<ShelfStyle, string> = {
   spines: "корешки",
   tickets: "билеты",
   tracker: "трекер сезонов",
+  zxc: "ZXC (асимметрия)",
+  magazine: "журнальный фокус",
+  strip: "кинокадры 16:9",
+  ledger: "реестр-строки",
 };
 
 /** The style each shelf looks best in, as in the reference «Профиль · личное». */
@@ -1219,6 +1273,7 @@ export function defaultSettings<T extends BlockType>(type: T, siteTitle: string)
       items: [{ title: "Компания", text: "", current: true }],
     },
     projects: {
+      layout: "grid",
       label: "Проекты",
       title: "Что я сделал",
       all_link: null,
@@ -1252,12 +1307,29 @@ export function defaultSettings<T extends BlockType>(type: T, siteTitle: string)
       year: new Date().getFullYear(),
       goal: 12,
     }),
-    quotes: { label: "", title: "Цитатник", items: [{ text: "", source: "", title_id: null }] },
+    quotes: {
+      layout: "cards",
+      label: "",
+      title: "Цитатник",
+      items: [{ text: "", source: "", title_id: null }],
+    },
     playlist: {
-      label: "Саундтреки со всех полок",
-      title: "Плейлист",
-      lead: "Каждый трек ведёт на свой тайтл.",
-      items: [{ track: "", artist: "", title_id: null, url: null, audio: null }],
+      layout: "deck",
+      label: "Саундтреки",
+      title: "Плеер саундтреков",
+      lead: "Загрузите MP3/WAV/OGG или вставьте ссылку на трек.",
+      items: [
+        {
+          track: "",
+          artist: "",
+          title_id: null,
+          cover: null,
+          url: null,
+          audio: null,
+          audio_url: null,
+          duration: "",
+        },
+      ],
     },
     posts: postsSchema.parse({ label: "Лента", title: "Посты" }),
     video: videoSchema.parse({}),

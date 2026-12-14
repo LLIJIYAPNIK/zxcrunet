@@ -33,6 +33,96 @@ function Gallery({ id, settings }: Props<"gallery">) {
 }
 
 function Split({ id, settings: s }: Props<"split">) {
+  if (s.layout === "zxc-about") {
+    return (
+      <section id={id} className="scroll-mt-20 py-16 @3xl:py-28">
+        <div
+          className={cn(
+            CWRAP,
+            "grid grid-cols-1 items-start gap-y-10 @3xl:grid-cols-2 @3xl:gap-x-[8%] @3xl:gap-y-12",
+          )}
+        >
+          <div className="relative z-10 @3xl:col-start-1 @3xl:row-start-1">
+            {s.kicker && (
+              <p className="zxc-blood-text mb-4 font-display text-[clamp(14px,1.2cqi,20px)] tracking-[0.12em] uppercase">
+                {s.kicker}
+              </p>
+            )}
+            <h2 className="zxc-blood-display m-0 font-display text-[clamp(48px,7.8cqi,138px)] leading-[0.86] font-light tracking-[-0.03em] whitespace-pre-line">
+              {s.title}
+            </h2>
+          </div>
+
+          <div className="relative aspect-[4/5] w-full max-h-[620px] overflow-hidden bg-[#080506] @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1 @3xl:mt-4 @3xl:aspect-auto @3xl:h-[520px] @3xl:max-h-[780px]">
+            {s.media ? (
+              <Image
+                src={s.media.url}
+                alt={s.title}
+                fill
+                unoptimized
+                sizes="(min-width: 1024px) 46vw, 100vw"
+                className="object-cover object-[center_27%] opacity-90"
+              />
+            ) : (
+              <div className="grid size-full place-items-center text-sm text-muted">
+                Загрузите ч/б иллюстрацию
+              </div>
+            )}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,#000_0%,transparent_36%),linear-gradient(90deg,#000_0%,transparent_30%)]"
+            />
+            {s.caption && (
+              <span className="zxc-blood-display absolute right-[5%] bottom-[5%] z-10 font-display text-[clamp(18px,1.8cqi,32px)] tracking-[0.08em]">
+                {s.caption}
+              </span>
+            )}
+          </div>
+
+          <div className="max-w-[640px] @3xl:col-start-1 @3xl:row-start-2 @3xl:pt-4">
+            {s.lead && (
+              <p className="zxc-blood-display mb-6 font-display text-[clamp(26px,3cqi,50px)] leading-[1.08] font-light whitespace-pre-line">
+                {s.lead}
+              </p>
+            )}
+            {s.body && (
+              <p className="font-editorial text-[20px] leading-[1.66] whitespace-pre-line text-ink-2">
+                {s.body}
+              </p>
+            )}
+            {s.quote && (
+              <p className="zxc-blood-display mt-8 font-display text-[clamp(20px,2.2cqi,38px)] leading-[1.28] font-light whitespace-pre-line uppercase">
+                «{s.quote}»
+              </p>
+            )}
+            {s.button?.label && (
+              <div className="pt-6">
+                <ButtonLink href={s.button.url} arrow>
+                  {s.button.label}
+                </ButtonLink>
+              </div>
+            )}
+          </div>
+
+          {s.tags.length > 0 && (
+            <div className="col-span-full border-y border-line-2 py-4 font-display text-[clamp(18px,2cqi,34px)] leading-[1.35] tracking-[0.05em] uppercase">
+              {s.tags.map((tag, idx) => (
+                <span key={`${tag}-${idx}`} className="inline-flex items-center">
+                  <span className="zxc-blood-text">{tag}</span>
+                  {idx < s.tags.length - 1 && (
+                    <span aria-hidden="true" className="mx-[0.45em] text-accent/65">
+                      /
+                    </span>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
   const reversed = s.layout === "image-left";
   return (
     <section id={id} className="scroll-mt-20 py-14 @3xl:py-20">

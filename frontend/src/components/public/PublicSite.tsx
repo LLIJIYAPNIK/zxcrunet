@@ -35,18 +35,26 @@ type PublicSiteProps = {
   preview?: boolean;
   /** The live site at its public address: count views and offer «Пожаловаться». */
   live?: boolean;
+  /** Optional URL prefix for non-subdomain demos (e.g. `/ui/sample/zxc`). */
+  basePath?: string;
 };
 
-function href(path: string): string {
-  return path ? `/${path}` : "/";
+function href(path: string, basePath = ""): string {
+  const prefix = basePath.replace(/\/+$/, "");
+  return path ? `${prefix}/${path}` : prefix || "/";
 }
 
 type NavItem = { href: string; label: string; current?: boolean };
 
-function navItems(content: Content, page: PublicPage, blocks: readonly AnyBlock[]): NavItem[] {
+function navItems(
+  content: Content,
+  page: PublicPage,
+  blocks: readonly AnyBlock[],
+  basePath = "",
+): NavItem[] {
   if (content.pages.length > 1) {
     return content.pages.map((p) => ({
-      href: href(p.path),
+      href: href(p.path, basePath),
       label: p.title,
       current: p.path === page.path,
     }));
@@ -62,10 +70,12 @@ function navItems(content: Content, page: PublicPage, blocks: readonly AnyBlock[
 }
 
 /** On a title page: the section page of its kind (when the site has one) and the title. */
-function titleNav(content: Content, title: Title): NavItem[] {
+function titleNav(content: Content, title: Title, basePath = ""): NavItem[] {
   const section = content.pages.find((p) => p.path === KIND_PATH[title.kind]);
-  const items: NavItem[] = [{ href: "/", label: content.pages[0]?.title ?? content.title }];
-  if (section) items.push({ href: href(section.path), label: section.title });
+  const items: NavItem[] = [
+    { href: href("", basePath), label: content.pages[0]?.title ?? content.title },
+  ];
+  if (section) items.push({ href: href(section.path, basePath), label: section.title });
   items.push({ href: "#", label: title.name, current: true });
   return items;
 }
@@ -80,56 +90,89 @@ export function PublicSite({
   title,
   preview = false,
   live = false,
+  basePath = "",
 }: PublicSiteProps) {
   const t = ru.publicSite;
   const blocks = page.blocks as unknown as AnyBlock[];
   const visible = blocks.filter((b) => !b.hidden);
-  const nav = title ? titleNav(content, title) : navItems(content, page, blocks);
+  const nav = title
+    ? titleNav(content, title, basePath)
+    : navItems(content, page, blocks, basePath);
   const address = `${slug}.${SERVICE_DOMAIN}`;
   const index = new CatalogIndex(catalog);
+  const isZxc = content.theme.style === "zxc";
 
   return (
     <SiteScope
       theme={content.theme}
-      className="@container flex min-h-full flex-1 flex-col bg-bg text-ink"
+      className="@container relative flex min-h-full flex-1 flex-col bg-bg text-ink"
     >
-      <header className="border-b border-line">
+      <header
+        className={cn(
+          isZxc
+            ? title
+              ? "zxc-rule-bottom sticky top-0 z-30 bg-black/90 backdrop-blur-md"
+              : "absolute top-0 right-0 left-0 z-30 bg-[linear-gradient(180deg,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.45)_68%,transparent_100%)]"
+            : "border-b border-line",
+        )}
+      >
         <div
           className={cn(
             CWRAP,
-            "flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3 @3xl:min-h-[72px]",
+            "flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3 @3xl:min-h-[76px]",
           )}
         >
-          <Link href="/" className="flex items-center gap-2.5 font-mono text-[15px] font-medium">
-            <span
-              aria-hidden="true"
-              className="grid size-7 place-items-center rounded-sm border-[1.5px] border-accent"
+          {isZxc ? (
+            <Link
+              href={href("", basePath)}
+              className="zxc-blood-display zxc-blood-link font-display text-[clamp(20px,2vw,32px)] leading-none font-light tracking-[0.06em] uppercase no-underline"
             >
-              <svg viewBox="0 0 24 24" className="size-4" fill="none">
-                <path
-                  d="M5 17a7 7 0 0 1 14 0"
-                  stroke="var(--accent)"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-            <span>
-              {slug}
-              <span className="text-muted">.{SERVICE_DOMAIN}</span>
-            </span>
-          </Link>
+              {slug}.{SERVICE_DOMAIN}
+            </Link>
+          ) : (
+            <Link
+              href={href("", basePath)}
+              className="flex items-center gap-2.5 font-mono text-[15px] font-medium"
+            >
+              <span
+                aria-hidden="true"
+                className="grid size-7 place-items-center rounded-sm border-[1.5px] border-accent"
+              >
+                <svg viewBox="0 0 24 24" className="size-4" fill="none">
+                  <path
+                    d="M5 17a7 7 0 0 1 14 0"
+                    stroke="var(--accent)"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+              <span>
+                {slug}
+                <span className="text-muted">.{SERVICE_DOMAIN}</span>
+              </span>
+            </Link>
+          )}
           {nav.length > 0 && (
             <nav aria-label={content.title} className="@max-3xl:hidden">
-              <ul className="flex flex-wrap gap-x-7 gap-y-1">
+              <ul
+                className={cn("flex flex-wrap items-center gap-y-1", isZxc ? "gap-x-6" : "gap-x-7")}
+              >
                 {nav.map((item) => (
                   <li key={item.href}>
                     <a
                       href={item.href}
                       aria-current={item.current ? "page" : undefined}
                       className={cn(
-                        "relative py-2 text-[15px] font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 after:ease-neon hover:text-ink hover:after:scale-x-100",
-                        item.current ? "text-ink" : "text-ink-2",
+                        isZxc
+                          ? cn(
+                              "zxc-blood-text zxc-blood-link relative py-1.5 font-display text-[16px] tracking-[0.08em] uppercase no-underline after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 hover:after:scale-x-100",
+                              item.current && "zxc-rule-bottom opacity-100",
+                            )
+                          : cn(
+                              "relative py-2 text-[15px] font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 after:ease-neon hover:text-ink hover:after:scale-x-100",
+                              item.current ? "text-ink" : "text-ink-2",
+                            ),
                       )}
                     >
                       {item.label}
@@ -144,7 +187,7 @@ export function PublicSite({
 
       <main className={cn("flex flex-1 flex-col", preview && "[&_[data-enter]>*]:animate-none")}>
         {title ? (
-          <TitlePage title={title} index={index} />
+          <TitlePage title={title} index={index} basePath={basePath} />
         ) : visible.length === 0 ? (
           <div className={cn(CWRAP, "flex flex-col gap-4 py-16 @3xl:py-24")} data-enter>
             {page.path && <span className="label">{page.title}</span>}
@@ -157,7 +200,15 @@ export function PublicSite({
         ) : (
           <Blocks
             blocks={visible}
-            ctx={{ address, host, siteTitle: content.title, catalog: index, preview, live }}
+            ctx={{
+              address,
+              host,
+              siteTitle: content.title,
+              catalog: index,
+              preview,
+              live,
+              basePath,
+            }}
           />
         )}
       </main>

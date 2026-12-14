@@ -100,6 +100,8 @@ export type RenderContext = {
   host?: string;
   /** Sibling blocks on the current page (lets Showcase open linked moodboards). */
   blocks?: readonly AnyBlock[];
+  /** Optional URL prefix for hosted showcase demos (e.g. `/ui/sample/zxc`). */
+  basePath?: string;
 };
 
 export type BlockProps<T extends AnyBlock["type"]> = {

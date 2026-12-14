@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
+import { UiThemeSwitcher } from "@/components/theme/UiThemeSwitcher";
 import { Chip } from "@/components/ui/Chip";
 import { ru } from "@/i18n/ru";
 
@@ -12,18 +13,24 @@ const t = ru.admin;
 /** Header, section tabs and main of the admin panel; pages stream in under Suspense. */
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
-    <>
-      <header className="border-b border-line">
-        <div className="wrap flex h-16 items-center justify-between gap-4 sm:h-[72px]">
-          <span className="flex items-center gap-3">
-            <Link href="/admin" aria-label={t.title}>
-              <Wordmark />
+    <div className="flex min-h-full flex-1 flex-col bg-bg text-ink">
+      <header className="zxc-rule-bottom bg-[var(--ui-header-bg)] backdrop-blur-md">
+        <div className="wrap flex h-16 items-center justify-between gap-4 sm:h-[76px]">
+          <span className="flex items-center gap-4">
+            <Link href="/admin" aria-label={t.title} className="zxc-blood-link no-underline">
+              <Wordmark blood />
             </Link>
             <Chip variant="accent">{t.title}</Chip>
           </span>
-          <Link href="/app" className="text-sm text-ink-2 transition-colors hover:text-ink">
-            {t.toCabinet}
-          </Link>
+          <div className="flex items-center gap-4 sm:gap-6">
+            <UiThemeSwitcher compact />
+            <Link
+              href="/app"
+              className="zxc-blood-text zxc-blood-link font-display text-[15px] tracking-[0.1em] uppercase no-underline"
+            >
+              {t.toCabinet}
+            </Link>
+          </div>
         </div>
         <Suspense fallback={<NavTabs pathname="" />}>
           <AdminNav />
@@ -32,6 +39,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <main className="wrap flex-1 py-8 lg:py-12">
         <Suspense fallback={<p className="text-ink-2">{t.loading}</p>}>{children}</Suspense>
       </main>
-    </>
+    </div>
   );
 }

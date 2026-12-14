@@ -142,4 +142,17 @@ describe("renders", () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+
+  it.each(["zxc", "list"] as const)("renders projects in %s layout", (layout) => {
+    const base = SAMPLE_BUSINESS_BLOCKS.find((b) => b.type === "projects")!;
+    const block: AnyBlock = {
+      ...base,
+      settings: { ...base.settings, layout },
+    };
+    expect(validateBlock(block)).toBeNull();
+    render(<Blocks blocks={[block]} ctx={ctx} />);
+
+    expect(screen.getByRole("heading", { name: "Мобильный банк" })).toBeInTheDocument();
+    expect(screen.getByText("01")).toBeInTheDocument();
+  });
 });

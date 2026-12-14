@@ -1,10 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PRESETS } from "@/lib/theme/palette";
 
 import { NeonProvider, useNeon } from "./NeonProvider";
 import { PalettePicker } from "./PalettePicker";
+import { UI_THEME_STORAGE_KEY, UiThemeProvider, defaultUiThemeForPath } from "./UiThemeProvider";
+import { UiThemeSwitcher } from "./UiThemeSwitcher";
+
+let mockPathname = "/";
+vi.mock("next/navigation", () => ({
+  usePathname: () => mockPathname,
+}));
 
 function Harness() {
   const { choice, setChoice, palette } = useNeon();
@@ -68,5 +75,40 @@ describe("PalettePicker + NeonProvider", () => {
 
     expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByTestId("accent").textContent).toBe(before);
+  });
+});
+
+describe("UiThemeProvider + UiThemeSwitcher", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    delete document.documentElement.dataset.uiTheme;
+    mockPathname = "/";
+  });
+
+  it("defaults to zxc on landing and calm dark on workspace routes", () => {
+    expect(defaultUiThemeForPath("/")).toBe("zxc");
+    expect(defaultUiThemeForPath("/app")).toBe("dark");
+    expect(defaultUiThemeForPath("/app/sites/123/editor")).toBe("dark");
+    expect(defaultUiThemeForPath("/admin")).toBe("dark");
+  });
+
+  it("switches between dark, light and zxc and persists the explicit choice", () => {
+    mockPathname = "/app";
+    render(
+      <UiThemeProvider>
+        <UiThemeSwitcher />
+      </UiThemeProvider>,
+    );
+
+    expect(document.documentElement.dataset.uiTheme).toBe("dark");
+    expect(screen.getByRole("radio", { name: "Тёмная" })).toHaveAttribute("aria-checked", "true");
+
+    fireEvent.click(screen.getByRole("radio", { name: "Светлая" }));
+    expect(document.documentElement.dataset.uiTheme).toBe("light");
+    expect(window.localStorage.getItem(UI_THEME_STORAGE_KEY)).toBe("light");
+
+    fireEvent.click(screen.getByRole("radio", { name: "ZXC" }));
+    expect(document.documentElement.dataset.uiTheme).toBe("zxc");
+    expect(window.localStorage.getItem(UI_THEME_STORAGE_KEY)).toBe("zxc");
   });
 });

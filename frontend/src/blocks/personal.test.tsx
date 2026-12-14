@@ -6,8 +6,9 @@ import { CatalogIndex, EMPTY_CATALOG } from "@/lib/catalog/catalog";
 
 import { Blocks } from "./renderers";
 import { SAMPLE_CATALOG, SAMPLE_GAMES_BLOCKS, SAMPLE_PERSONAL_BLOCKS } from "./sample-personal";
+import { SAMPLE_ZXC_BLOCKS, SAMPLE_ZXC_CATALOG } from "./sample-zxc";
 import { SPINE_MIN_WIDTH, spineSize } from "./personal";
-import { validateBlock } from "./schemas";
+import { validateBlock, type AnyBlock } from "./schemas";
 
 const ctx = {
   address: "sasha.zxc.ru.net",
@@ -166,5 +167,148 @@ describe("book spines", () => {
       const { width } = spineSize({ id } as Parameters<typeof spineSize>[0]);
       expect(width, id).toBeGreaterThanOrEqual(SPINE_MIN_WIDTH);
     }
+  });
+});
+
+describe("shelf, posts, and quotes grid layouts", () => {
+  const zxcCtx = {
+    address: "zxc.ru.net",
+    siteTitle: "Александр Кулебякин",
+    catalog: new CatalogIndex(SAMPLE_ZXC_CATALOG),
+    basePath: "/ui/sample/zxc",
+  };
+
+  it("renders zxc sample with distinct shelf, quotes, and posts layouts", () => {
+    render(<Blocks blocks={SAMPLE_ZXC_BLOCKS} ctx={zxcCtx} />);
+
+    // ZXC games shelf, Magazine anime shelf, Strip films shelf, Ledger series shelf, Editorial quotes & posts
+    expect(screen.getByRole("heading", { name: "Dark Souls III" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tokyo Ghoul" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Бегущий по лезвию 2049" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Мистер Робот" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Умереть за правое дело — самое человечное, что мы можем сделать/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "Почему Dark Souls III — идеальная точка для всей трилогии",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("respects column counts on cards shelf and renders posts in list layout", () => {
+    const blocks: AnyBlock[] = [
+      {
+        id: "0195f3c0-0000-7000-a000-000000000091",
+        type: "shelf",
+        version: 1,
+        hidden: false,
+        settings: {
+          kind: "game",
+          style: "cards",
+          columns: 2,
+          label: "",
+          title: "Игры в 2 колонки",
+          lead: "",
+          controls: false,
+          limit: 6,
+          all_link: null,
+        },
+      },
+      {
+        id: "0195f3c0-0000-7000-a000-000000000092",
+        type: "posts",
+        version: 1,
+        hidden: false,
+        settings: {
+          layout: "list",
+          label: "Список",
+          title: "Заметки строками",
+          kind: "all",
+          limit: 4,
+        },
+      },
+    ];
+    for (const b of blocks) expect(validateBlock(b)).toBeNull();
+    const { container } = render(<Blocks blocks={blocks} ctx={zxcCtx} />);
+
+    expect(container.querySelector(".\\@2xl\\:grid-cols-2")).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Заметки строками" })).toBeInTheDocument();
+  });
+
+  it("renders soundtrack player in deck, vinyl, and list layouts with working controls", () => {
+    const playlistBlock = (layout: "deck" | "vinyl" | "list"): AnyBlock => ({
+      id: "0195f3c0-0000-7000-a000-000000000095",
+      type: "playlist",
+      version: 1,
+      hidden: false,
+      settings: {
+        layout,
+        label: "OST",
+        title: "Саундтреки",
+        lead: "",
+        items: [
+          {
+            track: "Track One",
+            artist: "Composer A",
+            title_id: null,
+            cover: null,
+            url: "https://music.yandex.ru/",
+            audio: { id: "0195f3c0-0000-7000-b000-000000000061", url: "/media/one.mp3" },
+            audio_url: null,
+            duration: "0:16",
+          },
+          {
+            track: "Track Two",
+            artist: "Composer B",
+            title_id: null,
+            cover: null,
+            url: null,
+            audio: null,
+            audio_url: "https://cdn.example/two.mp3",
+            duration: "0:20",
+          },
+        ],
+      },
+    });
+
+    for (const layout of ["deck", "vinyl", "list"] as const) {
+      const b = playlistBlock(layout);
+      expect(validateBlock(b)).toBeNull();
+    }
+
+    const { container, rerender } = render(
+      <Blocks blocks={[playlistBlock("deck")]} ctx={zxcCtx} />,
+    );
+    expect(container.querySelector('[data-playlist-layout="deck"]')).not.toBeNull();
+    expect(container.querySelector('audio[src="/media/one.mp3"]')).not.toBeNull();
+
+    // Switch to next track, toggle shuffle/repeat/mute
+    fireEvent.click(screen.getByRole("button", { name: "Следующий трек" }));
+    expect(container.querySelector('audio[src="https://cdn.example/two.mp3"]')).not.toBeNull();
+
+    const shuffle = screen.getByRole("button", { name: "Перемешать треки" });
+    fireEvent.click(shuffle);
+    expect(shuffle).toHaveAttribute("aria-pressed", "true");
+
+    const repeat = screen.getByRole("button", { name: "Повтор выключен" });
+    fireEvent.click(repeat);
+    expect(screen.getByRole("button", { name: "Повтор плейлиста" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    const mute = screen.getByRole("button", { name: "Выключить звук" });
+    fireEvent.click(mute);
+    expect(screen.getByRole("button", { name: "Включить звук" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    rerender(<Blocks blocks={[playlistBlock("vinyl")]} ctx={zxcCtx} />);
+    expect(container.querySelector('[data-playlist-layout="vinyl"]')).not.toBeNull();
+
+    rerender(<Blocks blocks={[playlistBlock("list")]} ctx={zxcCtx} />);
+    expect(container.querySelector('[data-playlist-layout="list"]')).not.toBeNull();
   });
 });

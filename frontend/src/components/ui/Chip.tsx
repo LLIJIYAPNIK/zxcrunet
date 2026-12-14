@@ -17,7 +17,7 @@ export function Chip({ variant = "default", className, ...rest }: ChipProps) {
   return (
     <span
       className={cn(
-        "inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap",
+        "inline-flex h-7 items-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium whitespace-nowrap",
         variants[variant],
         className,
       )}
@@ -29,9 +29,9 @@ export function Chip({ variant = "default", className, ...rest }: ChipProps) {
 type BadgeTone = "default" | "accent" | "done";
 
 const badgeTones: Record<BadgeTone, string> = {
-  default: "border-line-2 bg-[rgba(5,7,11,.72)] text-ink-2",
+  default: "border-line-2 bg-[rgba(0,0,0,.82)] text-ink-2",
   accent: "border-accent bg-accent text-accent-ink",
-  done: "border-[color-mix(in_srgb,var(--accent)_60%,transparent)] bg-[rgba(5,7,11,.72)] text-accent",
+  done: "border-[color-mix(in_srgb,var(--accent)_60%,transparent)] bg-[rgba(0,0,0,.82)] text-accent",
 };
 
 type BadgeProps = ComponentProps<"span"> & { tone?: BadgeTone };
@@ -41,7 +41,7 @@ export function Badge({ tone = "default", className, ...rest }: BadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex h-7 items-center rounded-full border px-3 text-[13px] font-medium whitespace-nowrap",
+        "inline-flex h-7 items-center rounded-sm border px-3 text-[13px] font-medium whitespace-nowrap",
         badgeTones[tone],
         className,
       )}

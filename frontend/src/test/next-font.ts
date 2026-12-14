@@ -8,6 +8,7 @@ function font(options: Options = {}) {
 
 export const Caveat = font;
 export const Cormorant_Garamond = font;
+export const Cormorant_Unicase = font;
 export const Dela_Gothic_One = font;
 export const EB_Garamond = font;
 export const Golos_Text = font;

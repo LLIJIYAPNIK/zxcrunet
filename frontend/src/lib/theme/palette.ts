@@ -12,6 +12,8 @@ export type PalettePreset = {
 };
 
 export const PRESETS: readonly PalettePreset[] = [
+  // ZXC signature: crimson blood on pure black (inspired by zxc.guru).
+  { id: "zxc-blood", name: "ZXC Кровь", accent: "#ef232b", second: "#d94b52" },
   { id: "sky", name: "Небесный", accent: "#5ab9fc", second: "#ffb545" },
   { id: "cyan", name: "Кибер-циан", accent: "#00e5ff", second: "#ff4f8b" },
   { id: "rose", name: "Неон-роза", accent: "#ff4f8b", second: "#29f0ff" },
@@ -81,11 +83,12 @@ function pickInk(accent: string): string {
   return contrast(accent, INK_DARK) >= contrast(accent, INK_LIGHT) ? INK_DARK : INK_LIGHT;
 }
 
-/** Background tints and glow strength per card style: gothic is darker and barely glows. */
+/** Background tints and glow strength per card style: zxc is pure pitch-black. */
 const GROUNDS = {
   neon: { bg: [28, 4.6], surface: [24, 8.4], raised: [20, 12], glow: 0.38 },
   gothic: { bg: [14, 3.6], surface: [12, 7.4], raised: [10, 10.8], glow: 0.2 },
   editorial: { bg: [18, 2.8], surface: [16, 6.2], raised: [14, 9.8], glow: 0.28 },
+  zxc: { bg: [0, 0], surface: [12, 4.2], raised: [12, 7.8], glow: 0.28 },
 } as const;
 
 export type PaletteStyle = keyof typeof GROUNDS;

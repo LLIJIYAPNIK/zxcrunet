@@ -31,6 +31,7 @@ export function SiteScope({
       look={style}
       data-site=""
       data-style={style}
+      data-ui-theme={style === "zxc" ? "zxc" : undefined}
       className={cn(SITE_FONT_VARIABLES, className)}
       style={
         {

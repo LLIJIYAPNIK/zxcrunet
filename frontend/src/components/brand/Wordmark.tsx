@@ -1,13 +1,13 @@
 import { BRAND } from "@/config/site";
 import { cn } from "@/lib/cn";
 
-/** The arc mark from the reference design: a neon horizon. */
+/** Sharp obsidian-and-crimson horizon mark in zxc.guru aesthetic. */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-[9px] bg-raised shadow-[inset_0_0_0_1px_var(--line-2)]",
+        "grid size-8 shrink-0 place-items-center rounded-sm border border-line-2 bg-black shadow-[0_0_16px_-4px_var(--glow)]",
         className,
       )}
     >
@@ -15,8 +15,8 @@ export function BrandMark({ className }: { className?: string }) {
         <path
           d="M5 17a7 7 0 0 1 14 0"
           stroke="var(--accent)"
-          strokeWidth="2.4"
-          strokeLinecap="round"
+          strokeWidth="2.2"
+          strokeLinecap="square"
         />
       </svg>
     </span>
@@ -25,14 +25,21 @@ export function BrandMark({ className }: { className?: string }) {
 
 type WordmarkProps = {
   className?: string;
+  /** Pure typographic blood-textured Cormorant Unicase wordmark like zxc.guru's header mark. */
+  blood?: boolean;
 };
 
-/** The zxcrunet label: arc mark plus lowercase wordmark. */
-export function Wordmark({ className }: WordmarkProps) {
+/** The zxcrunet label: clean typographic Cormorant Unicase wordmark (or mark + wordmark for showcase). */
+export function Wordmark({ className, blood = false }: WordmarkProps) {
   return (
     <span className={cn("inline-flex items-center gap-3", className)}>
-      <BrandMark />
-      <span className="font-display text-xl leading-none font-medium tracking-[-0.02em]">
+      {!blood && <BrandMark />}
+      <span
+        className={cn(
+          "font-display text-[28px] leading-none font-light tracking-[0.06em]",
+          blood && "zxc-blood-display text-[clamp(24px,2.1vw,34px)]",
+        )}
+      >
         {BRAND}
       </span>
     </span>

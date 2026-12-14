@@ -26,6 +26,7 @@ export const FONTS = {
   "dela-gothic": { name: "Dela Gothic One", group: "sans", body: false },
   tektur: { name: "Tektur", group: "sans", body: false },
   cormorant: { name: "Cormorant Garamond", group: "serif", body: true },
+  "cormorant-unicase": { name: "Cormorant Unicase", group: "serif", body: true },
   playfair: { name: "Playfair Display", group: "serif", body: false },
   "eb-garamond": { name: "EB Garamond", group: "serif", body: true },
   lora: { name: "Lora", group: "serif", body: true },

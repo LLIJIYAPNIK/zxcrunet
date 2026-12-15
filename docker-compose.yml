@@ -77,9 +77,9 @@ services:
           "-c",
           "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3)",
         ]
-      interval: 15s
-      timeout: 5s
-      start_period: 15s
+      interval: 30s
+      timeout: 10s
+      start_period: 25s
       retries: 5
     depends_on:
       postgres:

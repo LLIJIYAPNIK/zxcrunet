@@ -1,6 +1,7 @@
 """In-memory implementations of ports for unit and API tests."""
 
 import copy
+import re
 import secrets
 from collections import defaultdict
 from dataclasses import replace
@@ -28,6 +29,7 @@ from zxcrunet.domains.domain.errors import DomainTakenError
 from zxcrunet.domains.domain.repository import DomainFilter, DomainRepository
 from zxcrunet.identity.application.ports import (
     EmailMessage,
+    IssuedVerification,
     Mailer,
     OneTimeTokenStore,
     PasswordHasher,
@@ -164,8 +166,11 @@ class InMemorySessions:
 
 
 class InMemoryTokens:
+    MAX_FAILED_ATTEMPTS = 5
+
     def __init__(self) -> None:
         self.tokens: dict[tuple[TokenPurpose, str], UUID] = {}
+        self.verifications: dict[UUID, tuple[str, str, int]] = {}
 
     async def issue(self, purpose: TokenPurpose, user_id: UUID, ttl_seconds: int) -> str:
         token = secrets.token_urlsafe(16)
@@ -174,6 +179,40 @@ class InMemoryTokens:
 
     async def consume(self, purpose: TokenPurpose, token: str) -> UUID | None:
         return self.tokens.pop((purpose, token), None)
+
+    async def issue_verification(self, user_id: UUID, ttl_seconds: int) -> IssuedVerification:
+        previous = self.verifications.get(user_id)
+        if previous is not None:
+            self.tokens.pop((TokenPurpose.VERIFY_EMAIL, previous[0]), None)
+        token = secrets.token_urlsafe(16)
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        self.tokens[(TokenPurpose.VERIFY_EMAIL, token)] = user_id
+        self.verifications[user_id] = (token, code, 0)
+        return IssuedVerification(token=token, code=code)
+
+    async def consume_verification_token(self, token: str) -> UUID | None:
+        user_id = self.tokens.pop((TokenPurpose.VERIFY_EMAIL, token), None)
+        if user_id is None:
+            return None
+        current = self.verifications.get(user_id)
+        if current is not None and current[0] == token:
+            self.verifications.pop(user_id, None)
+        return user_id
+
+    async def consume_verification_code(self, user_id: UUID, code: str) -> bool:
+        clean = "".join(code.split())
+        current = self.verifications.get(user_id)
+        if current is None:
+            return False
+        token, expected, attempts = current
+        if attempts >= self.MAX_FAILED_ATTEMPTS:
+            return False
+        if clean == expected:
+            self.verifications.pop(user_id, None)
+            self.tokens.pop((TokenPurpose.VERIFY_EMAIL, token), None)
+            return True
+        self.verifications[user_id] = (token, expected, attempts + 1)
+        return False
 
 
 class CapturingMailer:
@@ -186,6 +225,12 @@ class CapturingMailer:
     def last_token(self) -> str:
         """Token from the link in the most recent email."""
         return self.sent[-1].text.split("token=")[1].split()[0]
+
+    def last_code(self) -> str:
+        """6-digit verification code from the most recent email."""
+        match = re.search(r"\b(\d{6})\b", self.sent[-1].text)
+        assert match is not None, f"no 6-digit code in: {self.sent[-1].text!r}"
+        return match.group(1)
 
 
 class InMemoryRateLimiter:

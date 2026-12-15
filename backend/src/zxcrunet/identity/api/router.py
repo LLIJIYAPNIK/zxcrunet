@@ -5,6 +5,7 @@ from fastapi import APIRouter, Request, Response
 
 from zxcrunet.identity.api.current import session_token
 from zxcrunet.identity.api.schemas import (
+    CodeIn,
     CredentialsIn,
     EmailIn,
     LimitsOut,
@@ -15,6 +16,7 @@ from zxcrunet.identity.api.schemas import (
 )
 from zxcrunet.identity.application.use_cases import (
     AuthPolicy,
+    CodeVerification,
     Credentials,
     GetCurrentUser,
     Login,
@@ -26,6 +28,7 @@ from zxcrunet.identity.application.use_cases import (
     ResendVerification,
     ResetPassword,
     VerifyEmail,
+    VerifyEmailCode,
 )
 from zxcrunet.plans.application.service import PlanService
 from zxcrunet.shared.config import Settings
@@ -114,6 +117,18 @@ async def me(
 @router.post("/verify-email")
 async def verify_email(body: TokenIn, use_case: FromDishka[VerifyEmail]) -> UserOut:
     return UserOut.of(await use_case(body.token))
+
+
+@router.post("/verify-email/code")
+async def verify_email_code(
+    body: CodeIn,
+    request: Request,
+    current: FromDishka[GetCurrentUser],
+    use_case: FromDishka[VerifyEmailCode],
+    settings: FromDishka[Settings],
+) -> UserOut:
+    user = await current(session_token(request, settings))
+    return UserOut.of(await use_case(CodeVerification(user, body.code, client_ip(request))))
 
 
 @router.post("/verify-email/resend", status_code=HTTPStatus.ACCEPTED)

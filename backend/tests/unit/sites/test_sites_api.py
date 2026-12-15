@@ -112,13 +112,12 @@ async def test_style_and_fonts(client: AsyncClient, fakes: Fakes) -> None:
         assert (await client.patch(f"/api/sites/{site_id}", json=body)).status_code == 422
 
 
-async def test_publish_without_verified_email_is_403(client: AsyncClient, fakes: Fakes) -> None:
+async def test_unverified_email_cannot_use_sites_api(client: AsyncClient, fakes: Fakes) -> None:
     await signed_in(client, fakes, verified=False)
-    site_id = (
-        await client.post("/api/sites", json={"kind": "personal", "slug": "anna", "title": "А"})
-    ).json()["id"]
 
-    response = await client.post(f"/api/sites/{site_id}/publish")
+    response = await client.post(
+        "/api/sites", json={"kind": "personal", "slug": "anna", "title": "А"}
+    )
 
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "email_not_verified"

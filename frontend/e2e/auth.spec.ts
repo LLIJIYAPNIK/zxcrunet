@@ -4,27 +4,35 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { FULL_STACK, PASSWORD, SKIP_REASON, fillCredentials, linkFromEmail } from "./helpers";
+import {
+  FULL_STACK,
+  PASSWORD,
+  SKIP_REASON,
+  codeFromEmail,
+  fillCredentials,
+  linkFromEmail,
+} from "./helpers";
 
 test.skip(!FULL_STACK, SKIP_REASON);
 
 test("register → verify email → logout → login → reset password", async ({ page }) => {
   const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
 
-  // Registration signs the user in and asks to confirm the email.
+  // Registration lands on the strict verification gate; /app redirects back until verified.
   await page.goto("/app/register");
   await fillCredentials(page, email, PASSWORD);
   await page.getByRole("button", { name: "Создать аккаунт" }).click();
-  await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(email);
-  await expect(page.getByText(/Подтвердите почту/)).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/verify-email/);
+  await expect(page.getByText(email)).toBeVisible();
+
+  await page.goto("/app");
+  await expect(page).toHaveURL(/\/app\/verify-email/);
 
   // The verification link from Mailpit confirms the address.
   await page.goto(await linkFromEmail(email, "Подтвердите почту"));
   await expect(page.getByText("Почта подтверждена.")).toBeVisible();
   await page.getByRole("link", { name: "Перейти в кабинет" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(email);
-  await expect(page.getByText(/Подтвердите почту/)).toHaveCount(0);
 
   // Logout protects the cabinet again.
   await page.getByRole("button", { name: "Выйти" }).click();
@@ -60,12 +68,26 @@ test("register → verify email → logout → login → reset password", async 
   await expect(page).toHaveURL(/\/app$/);
 });
 
+test("register and verify email with 6-digit code", async ({ page }) => {
+  const email = `e2e-code-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+  await page.goto("/app/register");
+  await fillCredentials(page, email, PASSWORD);
+  await page.getByRole("button", { name: "Создать аккаунт" }).click();
+  await expect(page).toHaveURL(/\/app\/verify-email/);
+
+  const code = await codeFromEmail(email, "Подтвердите почту");
+  await page.getByLabel("Код из письма").filter({ visible: true }).fill(code);
+  await page.getByRole("button", { name: "Подтвердить" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(email);
+});
+
 test("duplicate registration suggests signing in", async ({ page }) => {
   const email = `e2e-dup-${Date.now()}@example.com`;
   await page.goto("/app/register");
   await fillCredentials(page, email, PASSWORD);
   await page.getByRole("button", { name: "Создать аккаунт" }).click();
-  await expect(page).toHaveURL(/\/app$/);
+  await expect(page).toHaveURL(/\/app\/verify-email/);
 
   await page.context().clearCookies();
   await page.goto("/app/register");

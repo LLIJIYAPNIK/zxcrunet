@@ -32,16 +32,28 @@ export async function getMe(): Promise<Me | null> {
   return (await serverGet<Me>("/api/auth/me")).data;
 }
 
+function verifyUrl(next: string): string {
+  return next === "/app"
+    ? "/app/verify-email"
+    : `/app/verify-email?next=${encodeURIComponent(next)}`;
+}
+
 export async function requireMe(next = "/app"): Promise<Me> {
   const me = await getMe();
   if (!me) redirect(`/app/login?next=${encodeURIComponent(next)}`);
+  if (!me.user.email_verified) redirect(verifyUrl(next));
   return me;
 }
 
-/** GET on behalf of the user; redirects to login on 401/403, returns null on 404. */
+/** GET on behalf of the user; redirects unverified users to verification and guests to login. */
 export async function requireData<T>(path: string, next: string): Promise<T | null> {
   const result = await serverGet<T>(path);
-  if (result.status === 401 || result.status === 403) {
+  if (result.status === 401) {
+    redirect(`/app/login?next=${encodeURIComponent(next)}`);
+  }
+  if (result.status === 403) {
+    const me = await getMe();
+    if (me && !me.user.email_verified) redirect(verifyUrl(next));
     redirect(`/app/login?next=${encodeURIComponent(next)}`);
   }
   return result.data;

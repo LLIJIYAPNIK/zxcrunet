@@ -123,6 +123,29 @@ async def test_verify_email_flow(client: AsyncClient, fakes: Fakes) -> None:
     assert me.json()["user"]["email_verified"] is True
 
 
+async def test_verify_email_by_code_flow(client: AsyncClient, fakes: Fakes) -> None:
+    await client.post("/api/auth/register", json=BODY)
+    code = fakes.mailer.last_code()
+    wrong = "000000" if code != "000000" else "999999"
+
+    bad = await client.post("/api/auth/verify-email/code", json={"code": wrong})
+    assert bad.status_code == 422
+    assert bad.json()["error"]["code"] == "invalid_code"
+
+    good = await client.post("/api/auth/verify-email/code", json={"code": code})
+    assert good.status_code == 200
+    assert good.json()["email_verified"] is True
+
+
+async def test_unverified_user_cannot_access_cabinet_api(client: AsyncClient) -> None:
+    await client.post("/api/auth/register", json=BODY)
+
+    response = await client.get("/api/sites")
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "email_not_verified"
+
+
 async def test_password_reset_flow(client: AsyncClient, fakes: Fakes) -> None:
     await client.post("/api/auth/register", json=BODY)
 

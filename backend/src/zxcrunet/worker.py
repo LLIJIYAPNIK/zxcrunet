@@ -46,8 +46,8 @@ def _app() -> AsyncContainer:
 
 
 @broker.task(task_name="send_email", retry_on_error=True, max_retries=5)
-async def send_email(to: str, subject: str, text: str) -> None:
-    await SmtpEmailSender(settings).send(EmailMessage(to=to, subject=subject, text=text))
+async def send_email(to: str, subject: str, text: str, html: str | None = None) -> None:
+    await SmtpEmailSender(settings).send(EmailMessage(to=to, subject=subject, text=text, html=html))
 
 
 @broker.task(task_name="check_domain")

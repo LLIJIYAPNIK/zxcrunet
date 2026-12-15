@@ -26,6 +26,14 @@ class InvalidTokenError(InvalidInputError):
     code = "invalid_token"
 
 
+class InvalidCodeError(InvalidInputError):
+    code = "invalid_code"
+
+
+class EmailNotVerifiedError(ForbiddenError):
+    code = "email_not_verified"
+
+
 class UserBlockedError(ForbiddenError):
     code = "user_blocked"
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { safeNext } from "./next";
-import { credentialsSchema, errorText, loginSchema } from "./schemas";
+import { credentialsSchema, errorText, loginSchema, verifyCodeSchema } from "./schemas";
 
 describe("safeNext", () => {
   it.each([
@@ -35,6 +35,12 @@ describe("auth schemas", () => {
 
   it("does not apply password rules on login", () => {
     expect(loginSchema.safeParse({ email: "anna@example.com", password: "x" }).success).toBe(true);
+  });
+
+  it("validates 6-digit verification codes with optional spaces", () => {
+    expect(verifyCodeSchema.safeParse({ code: "123 456" }).success).toBe(true);
+    expect(verifyCodeSchema.safeParse({ code: "12345" }).success).toBe(false);
+    expect(verifyCodeSchema.safeParse({ code: "abcdef" }).success).toBe(false);
   });
 });
 

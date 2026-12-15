@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     smtp_username: str | None = None
     smtp_password: str | None = None
     smtp_start_tls: bool = False
+    smtp_use_tls: bool = False
+    smtp_timeout_seconds: float = 15.0
     mail_from: str = "zxcrunet <no-reply@zxc.ru.net>"
 
     @property

@@ -4,6 +4,7 @@ from tests.fakes import Fakes
 from zxcrunet.identity.application.emails import EmailTemplates
 from zxcrunet.identity.application.use_cases import (
     AuthPolicy,
+    CodeVerification,
     CreateOwner,
     Credentials,
     GetCurrentUser,
@@ -16,10 +17,12 @@ from zxcrunet.identity.application.use_cases import (
     ResendVerification,
     ResetPassword,
     VerifyEmail,
+    VerifyEmailCode,
     _Base,
 )
 from zxcrunet.identity.domain.errors import (
     EmailTakenError,
+    InvalidCodeError,
     InvalidCredentialsError,
     InvalidEmailError,
     InvalidTokenError,
@@ -164,13 +167,48 @@ class TestVerifyEmail:
         with pytest.raises(InvalidTokenError):
             await build(VerifyEmail, fakes)(token)
 
-    async def test_resend_sends_new_link(self, fakes: Fakes) -> None:
+    async def test_resend_sends_new_link_and_invalidates_old(self, fakes: Fakes) -> None:
         session = await register(fakes)
+        old_token = fakes.mailer.last_token()
+        old_code = fakes.mailer.last_code()
         user = await build(GetCurrentUser, fakes)(session)
 
         await build(ResendVerification, fakes)(user)
 
         assert len(fakes.mailer.sent) == 2
+        with pytest.raises(InvalidTokenError):
+            await build(VerifyEmail, fakes)(old_token)
+        if fakes.mailer.last_code() != old_code:
+            with pytest.raises(InvalidCodeError):
+                await build(VerifyEmailCode, fakes)(CodeVerification(user, old_code, IP))
+
+    async def test_code_verifies_with_spaces_and_consumes_link(self, fakes: Fakes) -> None:
+        session = await register(fakes)
+        token = fakes.mailer.last_token()
+        code = fakes.mailer.last_code()
+        user = await build(GetCurrentUser, fakes)(session)
+
+        verified = await build(VerifyEmailCode, fakes)(
+            CodeVerification(user, f"{code[:3]} {code[3:]}", IP)
+        )
+
+        assert verified.email_verified_at == fakes.clock.now()
+        with pytest.raises(InvalidTokenError):
+            await build(VerifyEmail, fakes)(token)
+
+    async def test_code_locks_after_five_wrong_attempts(self, fakes: Fakes) -> None:
+        session = await register(fakes)
+        code = fakes.mailer.last_code()
+        wrong = "000000" if code != "000000" else "999999"
+        user = await build(GetCurrentUser, fakes)(session)
+        verify_code = build(VerifyEmailCode, fakes)
+
+        for _ in range(5):
+            with pytest.raises(InvalidCodeError):
+                await verify_code(CodeVerification(user, wrong, IP))
+
+        with pytest.raises(InvalidCodeError):
+            await verify_code(CodeVerification(user, code, IP))
 
     async def test_resend_is_noop_when_verified(self, fakes: Fakes) -> None:
         session = await register(fakes)

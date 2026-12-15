@@ -12,6 +12,7 @@ from zxcrunet.identity.application.ports import (
 )
 from zxcrunet.identity.domain.errors import (
     EmailTakenError,
+    InvalidCodeError,
     InvalidCredentialsError,
     InvalidEmailError,
     InvalidTokenError,
@@ -73,12 +74,13 @@ class _Base:
         self.policy = policy
 
     async def _send_verification(self, user: User) -> None:
-        token = await self.tokens.issue(
-            TokenPurpose.VERIFY_EMAIL, user.id, self.policy.verify_email_ttl_seconds
-        )
+        issued = await self.tokens.issue_verification(user.id, self.policy.verify_email_ttl_seconds)
         await self.mailer.send(
             self.templates.verify_email(
-                str(user.email), token, self.policy.verify_email_ttl_seconds // HOUR
+                str(user.email),
+                issued.token,
+                issued.code,
+                self.policy.verify_email_ttl_seconds // HOUR,
             )
         )
 
@@ -173,10 +175,37 @@ class GetCurrentUser(_Base):
 
 class VerifyEmail(_Base):
     async def __call__(self, token: str) -> User:
-        user_id = await self.tokens.consume(TokenPurpose.VERIFY_EMAIL, token)
+        user_id = await self.tokens.consume_verification_token(token)
         user = await self.users.get(user_id) if user_id else None
         if user is None:
             raise InvalidTokenError("Link is invalid or expired")
+        user.verify_email(self.clock.now())
+        await self.users.save(user)
+        await self.uow.commit()
+        return user
+
+
+@dataclass(frozen=True, slots=True)
+class CodeVerification:
+    user: User
+    code: str
+    ip: str
+
+
+class VerifyEmailCode(_Base):
+    WINDOW = 15 * 60
+
+    async def __call__(self, cmd: CodeVerification) -> User:
+        if cmd.user.email_verified:
+            return cmd.user
+        await enforce(
+            self.limiter, f"verify-code:ip:{cmd.ip}", limit=20, window_seconds=self.WINDOW
+        )
+        if not await self.tokens.consume_verification_code(cmd.user.id, cmd.code):
+            raise InvalidCodeError("Code is invalid or expired")
+        user = await self.users.get(cmd.user.id)
+        if user is None:
+            raise InvalidCodeError("Code is invalid or expired")
         user.verify_email(self.clock.now())
         await self.users.save(user)
         await self.uow.commit()

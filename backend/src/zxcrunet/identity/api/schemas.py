@@ -21,6 +21,10 @@ class TokenIn(BaseModel):
     token: str = Field(min_length=1, max_length=128)
 
 
+class CodeIn(BaseModel):
+    code: str = Field(min_length=1, max_length=32)
+
+
 class ResetPasswordIn(BaseModel):
     token: str = Field(min_length=1, max_length=128)
     password: str = Field(max_length=128)

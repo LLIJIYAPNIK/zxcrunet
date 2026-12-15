@@ -21,6 +21,11 @@ export type EmailForm = z.infer<typeof emailSchema>;
 export const newPasswordSchema = z.object({ password: passwordField });
 export type NewPasswordForm = z.infer<typeof newPasswordSchema>;
 
+export const verifyCodeSchema = z.object({
+  code: z.string().refine((value) => /^\d{6}$/.test(value.replace(/\s+/g, "")), v.code),
+});
+export type VerifyCodeForm = z.infer<typeof verifyCodeSchema>;
+
 type ErrorCode = keyof typeof ru.auth.errors;
 
 export function errorText(code: string): string {

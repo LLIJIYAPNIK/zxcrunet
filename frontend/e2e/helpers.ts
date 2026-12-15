@@ -9,8 +9,7 @@ export const PASSWORD = "correct horse battery";
 
 type MailpitSummary = { ID: string; Subject: string };
 
-/** Waits for a new email to `to` with a subject containing `subject`, returns its link. */
-export async function linkFromEmail(to: string, subject: string): Promise<string> {
+async function fetchLatestEmailText(to: string, subject: string): Promise<string> {
   const query = encodeURIComponent(`to:"${to}" subject:"${subject}"`);
   let message: MailpitSummary | undefined;
   await expect
@@ -26,9 +25,23 @@ export async function linkFromEmail(to: string, subject: string): Promise<string
     .not.toBeNull();
   const res = await fetch(`${MAILPIT}/api/v1/message/${message!.ID}`);
   const { Text } = (await res.json()) as { Text: string };
-  const link = Text.match(/https?:\/\/\S+token=\S+/)?.[0];
+  return Text;
+}
+
+/** Waits for a new email to `to` with a subject containing `subject`, returns its link. */
+export async function linkFromEmail(to: string, subject: string): Promise<string> {
+  const text = await fetchLatestEmailText(to, subject);
+  const link = text.match(/https?:\/\/\S+token=\S+/)?.[0];
   expect(link, "link in the email").toBeTruthy();
   return link!;
+}
+
+/** Waits for a new verification email to `to` and returns its 6-digit code. */
+export async function codeFromEmail(to: string, subject: string): Promise<string> {
+  const text = await fetchLatestEmailText(to, subject);
+  const code = text.match(/\b(\d{6})\b/)?.[1];
+  expect(code, "6-digit code in the email").toBeTruthy();
+  return code!;
 }
 
 /*
@@ -49,7 +62,7 @@ export async function registerVerified(page: Page, prefix = "e2e"): Promise<stri
   await page.goto("/app/register");
   await fillCredentials(page, email, PASSWORD);
   await page.getByRole("button", { name: "Создать аккаунт" }).click();
-  await expect(page).toHaveURL(/\/app$/);
+  await expect(page).toHaveURL(/\/app\/verify-email/);
   await page.goto(await linkFromEmail(email, "Подтвердите почту"));
   await expect(page.getByText("Почта подтверждена.")).toBeVisible();
   return email;

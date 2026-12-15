@@ -30,6 +30,7 @@ from zxcrunet.identity.application.use_cases import (
     ResendVerification,
     ResetPassword,
     VerifyEmail,
+    VerifyEmailCode,
 )
 from zxcrunet.identity.domain.repository import UserRepository
 from zxcrunet.identity.infrastructure.hasher import Argon2PasswordHasher
@@ -85,6 +86,7 @@ class IdentityProvider(Provider):
         Logout,
         GetCurrentUser,
         VerifyEmail,
+        VerifyEmailCode,
         ResendVerification,
         RequestPasswordReset,
         ResetPassword,

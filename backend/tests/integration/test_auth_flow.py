@@ -44,6 +44,30 @@ async def test_register_verify_logout_login(client: AsyncClient, mailer: Capturi
     assert login.json()["email_verified"] is True
 
 
+async def test_register_and_verify_by_code_in_redis(
+    client: AsyncClient, mailer: CapturingMailer
+) -> None:
+    email = unique_email()
+    await client.post("/api/auth/register", json={"email": email, "password": PASSWORD})
+    first_token = mailer.last_token()
+
+    # Resend invalidates the earlier link and issues a fresh code.
+    assert (await client.post("/api/auth/verify-email/resend")).status_code == 202
+    assert (
+        await client.post("/api/auth/verify-email", json={"token": first_token})
+    ).status_code == 422
+
+    code = mailer.last_code()
+    second_token = mailer.last_token()
+    verified = await client.post("/api/auth/verify-email/code", json={"code": code})
+    assert verified.status_code == 200
+    assert verified.json()["email_verified"] is True
+    # Consuming the code also invalidates its paired link.
+    assert (
+        await client.post("/api/auth/verify-email", json={"token": second_token})
+    ).status_code == 422
+
+
 async def test_duplicate_email_hits_unique_constraint(client: AsyncClient) -> None:
     email = unique_email()
     body = {"email": email, "password": PASSWORD}

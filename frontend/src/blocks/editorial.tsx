@@ -268,6 +268,7 @@ function Ask({ id, settings, ctx }: Props<"ask">) {
       host={ctx.host}
       live={ctx.live}
       preview={ctx.preview}
+      demoThreads={ctx.demoThreads}
     />
   );
 }

@@ -47,6 +47,15 @@ export function SiteHeader() {
                 <span aria-hidden="true">↗</span>
               </Link>
             </li>
+            <li>
+              <Link
+                href="/misawq"
+                className="zxc-blood-text zxc-blood-link zxc-rule-bottom inline-flex items-center gap-1.5 pb-1 font-display text-[15px] tracking-[0.07em] whitespace-nowrap uppercase no-underline"
+              >
+                {ru.nav.misawqShowcase}
+                <span aria-hidden="true">↗</span>
+              </Link>
+            </li>
           </ul>
         </nav>
 
@@ -57,6 +66,13 @@ export function SiteHeader() {
             className="zxc-blood-text zxc-blood-link inline-flex items-center gap-1 font-display text-sm tracking-[0.08em] whitespace-nowrap uppercase no-underline lg:hidden"
           >
             zxc
+            <span aria-hidden="true">↗</span>
+          </Link>
+          <Link
+            href="/misawq"
+            className="zxc-blood-text zxc-blood-link hidden items-center gap-1 font-display text-sm tracking-[0.08em] whitespace-nowrap uppercase no-underline sm:inline-flex lg:hidden"
+          >
+            {ru.nav.misawqShowcase}
             <span aria-hidden="true">↗</span>
           </Link>
           <Link

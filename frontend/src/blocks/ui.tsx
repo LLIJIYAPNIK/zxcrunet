@@ -86,6 +86,15 @@ export function Cover({
   );
 }
 
+export type DemoAskThread = {
+  id: string;
+  number: number;
+  author: string;
+  question: string;
+  created_at: string;
+  replies: { id: string; text: string; created_at: string }[];
+};
+
 export type RenderContext = {
   /** `anna.zxc.ru.net` */
   address: string;
@@ -102,6 +111,8 @@ export type RenderContext = {
   blocks?: readonly AnyBlock[];
   /** Optional URL prefix for hosted showcase demos (e.g. `/ui/sample/zxc`). */
   basePath?: string;
+  /** Static Q&A threads shown in AskBlock on non-live demo/sample pages. */
+  demoThreads?: readonly DemoAskThread[];
 };
 
 export type BlockProps<T extends AnyBlock["type"]> = {

@@ -28,6 +28,12 @@ export function CabinetShell({ children }: { children: ReactNode }) {
                 {ru.nav.zxcShowcase}
               </Link>
               <Link
+                href="/misawq"
+                className="zxc-blood-text zxc-blood-link no-underline max-md:hidden"
+              >
+                {ru.nav.misawqShowcase}
+              </Link>
+              <Link
                 href="/"
                 className="zxc-blood-text zxc-blood-link opacity-80 no-underline hover:opacity-100"
               >

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CWRAP, Blocks } from "@/blocks/renderers";
+import type { DemoAskThread } from "@/blocks/ui";
 import { TitlePage } from "@/components/catalog/TitlePage";
 import { META, anchorId, type AnyBlock } from "@/blocks/schemas";
 import { MadeWith } from "@/components/brand/MadeWith";
@@ -37,6 +38,8 @@ type PublicSiteProps = {
   live?: boolean;
   /** Optional URL prefix for non-subdomain demos (e.g. `/ui/sample/zxc`). */
   basePath?: string;
+  /** Optional demo threads for AskBlock on hosted showcase pages. */
+  demoThreads?: readonly DemoAskThread[];
 };
 
 function href(path: string, basePath = ""): string {
@@ -91,6 +94,7 @@ export function PublicSite({
   preview = false,
   live = false,
   basePath = "",
+  demoThreads,
 }: PublicSiteProps) {
   const t = ru.publicSite;
   const blocks = page.blocks as unknown as AnyBlock[];
@@ -199,7 +203,7 @@ export function PublicSite({
           </div>
         ) : (
           <Blocks
-            blocks={visible}
+            blocks={blocks}
             ctx={{
               address,
               host,
@@ -208,6 +212,7 @@ export function PublicSite({
               preview,
               live,
               basePath,
+              demoThreads,
             }}
           />
         )}

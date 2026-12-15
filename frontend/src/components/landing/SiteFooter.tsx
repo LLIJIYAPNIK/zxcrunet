@@ -14,8 +14,14 @@ export function SiteFooter() {
           <Link href="/zxc" className="zxc-blood-text zxc-blood-link">
             {ru.nav.zxcShowcase}
           </Link>
+          <Link href="/misawq" className="zxc-blood-text zxc-blood-link">
+            {ru.nav.misawqShowcase}
+          </Link>
           <Link href="/ui/sample/zxc" className="zxc-blood-text zxc-blood-link">
             Стиль zxc
+          </Link>
+          <Link href="/ui/sample/misawq" className="zxc-blood-text zxc-blood-link">
+            Стиль misawq
           </Link>
           <Link href="/ui" className="zxc-blood-text zxc-blood-link">
             {ru.footer.showcase}

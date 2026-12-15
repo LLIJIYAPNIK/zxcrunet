@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { PhoneTheme, SettingsOf } from "@/blocks/schemas";
-import { CWRAP } from "@/blocks/ui";
+import { CWRAP, type DemoAskThread } from "@/blocks/ui";
 import { PhotoFrame, RichText } from "@/components/public/PhotoFrame";
 import { ru } from "@/i18n/ru";
 import { cn } from "@/lib/cn";
@@ -165,6 +165,7 @@ export function AskBlock({
   host,
   live = false,
   preview = false,
+  demoThreads,
 }: {
   id: string;
   settings: SettingsOf<"ask">;
@@ -172,9 +173,12 @@ export function AskBlock({
   host?: string;
   live?: boolean;
   preview?: boolean;
+  demoThreads?: readonly DemoAskThread[];
 }) {
   const qText = ru.builder.questions;
-  const [threads, setThreads] = useState<Thread[]>(preview ? PREVIEW_THREADS : []);
+  const [threads, setThreads] = useState<Thread[]>(
+    !live ? (demoThreads?.length ? [...demoThreads] : PREVIEW_THREADS) : [],
+  );
   const [activeId, setActiveId] = useState<string | null>(null);
   const [author, setAuthor] = useState("");
   const [question, setQuestion] = useState("");
@@ -223,7 +227,23 @@ export function AskBlock({
 
     if (!live) {
       playChime("send", sound);
-      pulseIsland("Отправлено (превью)");
+      if (!preview) {
+        const nowIso = new Date().toISOString();
+        const nextNum = Math.max(0, ...threads.map((t) => t.number)) + 1;
+        const created: Thread = {
+          id: `demo-local-${Date.now()}`,
+          number: nextNum,
+          author: author.trim(),
+          question: clean,
+          created_at: nowIso,
+          replies: [],
+        };
+        setThreads((prev) => [created, ...prev]);
+        setActiveId(created.id);
+        pulseIsland("Доставлено (демо) ✓");
+      } else {
+        pulseIsland("Отправлено (превью)");
+      }
       setFeedback({ tone: "ok", text: qText.submitted });
       setQuestion("");
       setAuthor("");

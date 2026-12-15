@@ -12,6 +12,7 @@ export const ru = {
     domains: "Домены",
     steps: "Как начать",
     zxcShowcase: "zxc-страница",
+    misawqShowcase: "misawq",
     login: "Войти",
     create: "Создать визитку",
     skip: "Перейти к содержанию",

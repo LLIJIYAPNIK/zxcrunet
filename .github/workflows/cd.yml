@@ -170,7 +170,7 @@ jobs:
 
           docker compose pull api web nginx
           docker compose up -d postgres redis
-          docker compose run --rm migrate
+          docker compose run --rm -T migrate </dev/null
           docker compose up -d --remove-orphans
 
           NGINX_PORT="$(grep -E '^NGINX_PORT=' .env | tail -n1 | cut -d= -f2- | tr -d '"\r' || true)"

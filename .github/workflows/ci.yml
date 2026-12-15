@@ -94,6 +94,12 @@ jobs:
             zxc-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
           docker run --rm -v "$PWD/infra/caddy/Caddyfile.dev:/etc/caddy/Caddyfile:ro" \
             zxc-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Build and validate Nginx proxy image
+        run: docker build -t zxc-nginx infra/nginx
+      - name: Production docker-compose.yml is valid
+        env:
+          POSTGRES_PASSWORD: ci-placeholder-password
+        run: docker compose config -q
 
   e2e:
     runs-on: ubuntu-latest

@@ -90,3 +90,39 @@ pnpm e2e                               # лендинг; полный путь �
 cd backend && uv run python -m zxcrunet.openapi > ../frontend/src/lib/api/openapi.json
 cd frontend && pnpm api:types
 ```
+
+## Продакшн (Docker + Nginx на порту 8089) и CD
+
+Стек в корневом `docker-compose.yml` поднимает: `postgres`, `redis`, одноразовый `migrate` (`alembic upgrade head`), `api`, `worker`, `scheduler`, `web` (Next.js standalone) и `nginx`, который слушает порт `8089` (настраивается через `NGINX_PORT`) и разводит трафик внутри сети:
+- `/api/*` → `api:8000`
+- `/media/*` → общий volume `/data/uploads` напрямую
+- `/internal/*` → `404`
+- остальное `/` → `web:3000` (с сохранением `Host` и `X-Forwarded-Proto`)
+
+### Первичный запуск на сервере одной командой
+
+```bash
+mkdir -p /opt/zxcrunet && cd /opt/zxcrunet
+# Скопируйте docker-compose.yml и .env.example из репозитория (или клонируйте репозиторий)
+cp .env.example .env
+# Заполните POSTGRES_PASSWORD, SMTP и домены в .env
+
+# Поднять всё одной командой (образы из GHCR или локальная сборка с --build)
+docker compose up -d
+
+# Создать владельца продукта
+docker compose exec api python -m zxcrunet.cli create-owner you@example.com
+```
+
+Внешний reverse proxy на сервере (с TLS) должен проксировать трафик на `http://127.0.0.1:8089` с передачей `Host`, `X-Real-IP`, `X-Forwarded-For` и `X-Forwarded-Proto`.
+
+### CD (GitHub Actions → GHCR → VPS)
+
+Workflow `.github/workflows/cd.yml` запускается автоматически после успешного `CI` на ветке `main` (а также вручную через `workflow_dispatch`): собирает образы `zxcrunet-api`, `zxcrunet-web`, `zxcrunet-nginx`, пушит их в GHCR и выкатывает на сервер с миграциями и проверкой `/api/health/ready`.
+
+Необходимые секреты в GitHub (`Settings → Secrets and variables → Actions`):
+- `SSH_HOST` — IP или домен сервера
+- `SSH_USER` — пользователь для SSH (с правами на `docker`)
+- `SSH_KEY` — приватный SSH-ключ
+- `SSH_PORT` *(опционально, по умолчанию `22`)*
+- `DEPLOY_PATH` *(опционально, по умолчанию `/opt/zxcrunet`)*

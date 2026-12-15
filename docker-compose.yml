@@ -1,0 +1,160 @@
+# Production stack: cp .env.example .env && docker compose up -d
+# With GHCR images (CD): docker compose pull && docker compose up -d
+# Build locally on server: docker compose up -d --build
+name: zxcrunet
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend: &backend-common
+  image: ${IMAGE_REGISTRY:-ghcr.io/llijiyapnik}/zxcrunet-api:${IMAGE_TAG:-latest}
+  build:
+    context: ./backend
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    ZXC_ENV: ${ZXC_ENV:-prod}
+    ZXC_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-zxc}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-zxc}
+    ZXC_REDIS_URL: redis://redis:6379/0
+    ZXC_MEDIA_ROOT: /data/uploads
+    ZXC_MEDIA_URL_PREFIX: /media
+  logging: *default-logging
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-zxc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-zxc}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-zxc} -d ${POSTGRES_DB:-zxc}"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    logging: *default-logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    logging: *default-logging
+
+  migrate:
+    <<: *backend-common
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *backend-common
+    restart: unless-stopped
+    volumes:
+      - uploads-data:/data/uploads
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *backend-common
+    restart: unless-stopped
+    command: ["taskiq", "worker", "zxcrunet.worker:broker"]
+    healthcheck:
+      disable: true
+    volumes:
+      - uploads-data:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  scheduler:
+    <<: *backend-common
+    restart: unless-stopped
+    command: ["taskiq", "scheduler", "zxcrunet.worker:scheduler"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    image: ${IMAGE_REGISTRY:-ghcr.io/llijiyapnik}/zxcrunet-web:${IMAGE_TAG:-latest}
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_SERVICE_DOMAIN: ${NEXT_PUBLIC_SERVICE_DOMAIN:-zxc.ru.net}
+        NEXT_PUBLIC_SITE_URL_TEMPLATE: ${NEXT_PUBLIC_SITE_URL_TEMPLATE:-https://{host}}
+        API_INTERNAL_URL: http://api:8000
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      APP_HOSTS: ${APP_HOSTS:-zxc.ru.net,www.zxc.ru.net}
+      NEXT_PUBLIC_SERVICE_DOMAIN: ${NEXT_PUBLIC_SERVICE_DOMAIN:-zxc.ru.net}
+      NEXT_PUBLIC_SITE_URL_TEMPLATE: ${NEXT_PUBLIC_SITE_URL_TEMPLATE:-https://{host}}
+    depends_on:
+      api:
+        condition: service_healthy
+    logging: *default-logging
+
+  nginx:
+    image: ${IMAGE_REGISTRY:-ghcr.io/llijiyapnik}/zxcrunet-nginx:${IMAGE_TAG:-latest}
+    build:
+      context: ./infra/nginx
+    restart: unless-stopped
+    ports:
+      - "${NGINX_BIND_IP:-127.0.0.1}:${NGINX_PORT:-8089}:80"
+    volumes:
+      - uploads-data:/data/uploads:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    logging: *default-logging
+
+volumes:
+  postgres-data:
+  redis-data:
+  uploads-data:

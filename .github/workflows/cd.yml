@@ -1,0 +1,192 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy built images to the server over SSH"
+        type: boolean
+        default: true
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    name: Build & push (${{ matrix.service }})
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+      registry: ${{ steps.meta.outputs.registry }}
+      commit_sha: ${{ steps.meta.outputs.commit_sha }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - service: api
+            context: backend
+            image: zxcrunet-api
+          - service: web
+            context: frontend
+            image: zxcrunet-web
+          - service: nginx
+            context: infra/nginx
+            image: zxcrunet-nginx
+    steps:
+      - name: Resolve commit and image metadata
+        id: meta
+        shell: bash
+        run: |
+          COMMIT_SHA="${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}"
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          echo "commit_sha=${COMMIT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "image_tag=sha-${COMMIT_SHA::12}" >> "$GITHUB_OUTPUT"
+          echo "registry=ghcr.io/${OWNER_LOWER}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.meta.outputs.commit_sha }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.image }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.registry }}/${{ matrix.image }}:${{ steps.meta.outputs.image_tag }}
+            ${{ steps.meta.outputs.registry }}/${{ matrix.image }}:latest
+          build-args: |
+            NEXT_PUBLIC_SERVICE_DOMAIN=${{ vars.NEXT_PUBLIC_SERVICE_DOMAIN || 'zxc.ru.net' }}
+            NEXT_PUBLIC_SITE_URL_TEMPLATE=${{ vars.NEXT_PUBLIC_SITE_URL_TEMPLATE || 'https://{host}' }}
+            API_INTERNAL_URL=http://api:8000
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  deploy:
+    name: Deploy to VPS
+    needs: build
+    if: github.event_name != 'workflow_dispatch' || inputs.deploy
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.build.outputs.commit_sha }}
+          sparse-checkout: |
+            docker-compose.yml
+
+      - name: Validate SSH secrets
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          for var in SSH_HOST SSH_USER SSH_KEY; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub Secret: ${var}"
+              exit 1
+            fi
+          done
+
+      - name: Configure SSH
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Sync docker-compose.yml and deploy
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/zxcrunet' }}
+          IMAGE_REGISTRY: ${{ needs.build.outputs.registry }}
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SSH_OPTS="-i ~/.ssh/deploy_key -p ${SSH_PORT} -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+
+          ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "mkdir -p '${DEPLOY_PATH}'"
+          scp -i ~/.ssh/deploy_key -P "${SSH_PORT}" -o StrictHostKeyChecking=accept-new -o BatchMode=yes \
+            docker-compose.yml "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}/docker-compose.yml"
+
+          # Login to GHCR with the ephemeral workflow token via stdin (works for private and public repos).
+          printf '%s\n' "$GHCR_TOKEN" | ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" \
+            "docker login ghcr.io -u '${GHCR_USER}' --password-stdin"
+
+          ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" \
+            "DEPLOY_PATH='${DEPLOY_PATH}' IMAGE_REGISTRY='${IMAGE_REGISTRY}' IMAGE_TAG='${IMAGE_TAG}' bash -s" <<'REMOTE'
+          set -euo pipefail
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+
+          cd "$DEPLOY_PATH"
+
+          if [ ! -f .env ]; then
+            echo "ERROR: ${DEPLOY_PATH}/.env not found. Create it from .env.example before deploying." >&2
+            exit 1
+          fi
+
+          # Persist deployed image settings in .env so manual `docker compose up -d` stays on this release.
+          if grep -q '^IMAGE_TAG=' .env; then
+            sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=${IMAGE_TAG}|" .env
+          else
+            printf '\nIMAGE_TAG=%s\n' "$IMAGE_TAG" >> .env
+          fi
+          if grep -q '^IMAGE_REGISTRY=' .env; then
+            sed -i "s|^IMAGE_REGISTRY=.*|IMAGE_REGISTRY=${IMAGE_REGISTRY}|" .env
+          else
+            printf 'IMAGE_REGISTRY=%s\n' "$IMAGE_REGISTRY" >> .env
+          fi
+
+          docker compose pull api web nginx
+          docker compose up -d postgres redis
+          docker compose run --rm migrate
+          docker compose up -d --remove-orphans
+
+          NGINX_PORT="$(grep -E '^NGINX_PORT=' .env | tail -n1 | cut -d= -f2- | tr -d '"\r' || true)"
+          NGINX_PORT="${NGINX_PORT:-8089}"
+
+          for i in $(seq 1 30); do
+            if curl -sf "http://127.0.0.1:${NGINX_PORT}/api/health/ready" >/dev/null; then
+              echo "Deployment healthy on port ${NGINX_PORT} (${IMAGE_TAG})"
+              docker image prune -f >/dev/null 2>&1 || true
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "ERROR: health check failed on http://127.0.0.1:${NGINX_PORT}/api/health/ready" >&2
+          docker compose ps
+          docker compose logs --tail=50 api web nginx
+          exit 1
+          REMOTE

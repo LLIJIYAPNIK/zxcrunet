@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { LoopVideo } from "@/components/public/LoopVideo";
 import { MoodboardView } from "@/components/public/MoodboardView";
+import { PhotoFrame, RichText } from "@/components/public/PhotoFrame";
 import { ProfileCard } from "@/components/public/ProfileCard";
 import { ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -19,7 +20,15 @@ import { COLLAGE_RENDERERS } from "./collage";
 import { EDITORIAL_RENDERERS } from "./editorial";
 import { MEDIA_RENDERERS } from "./media";
 import { PERSONAL_RENDERERS } from "./personal";
-import { anchorId, isVideo, type AnyBlock, type ContactKind, type SettingsOf } from "./schemas";
+import {
+  anchorId,
+  isVideo,
+  type AnyBlock,
+  type CardAspect,
+  type ContactKind,
+  type MediaRef,
+  type SettingsOf,
+} from "./schemas";
 import {
   CWRAP,
   Cover,
@@ -134,33 +143,76 @@ function HeroCollage({ media }: { media: SettingsOf<"hero">["media"] }) {
   );
 }
 
+const HERO_ASPECT_CSS: Record<CardAspect, string> = {
+  "3:4": "3 / 4",
+  "4:5": "4 / 5",
+  "1:1": "1 / 1",
+  "4:3": "4 / 3",
+  "16:9": "16 / 9",
+  "9:16": "9 / 16",
+};
+
+function HeroVisual({
+  media,
+  objectPosition,
+  className,
+  priority = true,
+  sizes = "100vw",
+}: {
+  media: MediaRef;
+  objectPosition?: string;
+  className?: string;
+  priority?: boolean;
+  sizes?: string;
+}) {
+  if (isVideo(media)) {
+    return <LoopVideo src={media.url} className={cn("absolute inset-0 size-full", className)} />;
+  }
+  return (
+    <Image
+      src={media.url}
+      alt=""
+      fill
+      unoptimized
+      priority={priority}
+      sizes={sizes}
+      className={cn("object-cover", className)}
+      style={objectPosition ? { objectPosition } : undefined}
+    />
+  );
+}
+
 function Hero({ id, settings: s, ctx }: Props<"hero">) {
   const name = s.card_name || ctx.siteTitle;
+  const objectPosition = `${s.bg_pos_x}% ${s.bg_pos_y}%`;
 
   if (s.layout === "fullscreen") {
     const center = s.align === "center";
     const shade = `rgba(0, 0, 0, ${s.dim / 100})`;
-    const background = s.background;
+    const desktopBg = s.background;
+    const mobileBg = s.background_mobile ?? s.background;
+    const hasSplitBg = Boolean(s.background && s.background_mobile);
     return (
       <header
         id={id}
         data-hero="fullscreen"
-        className="relative isolate flex min-h-[min(100svh,60rem)] items-center overflow-hidden py-20"
+        className="relative isolate flex min-h-[min(100svh,60rem)] items-center overflow-hidden pt-24 pb-20 @3xl:pt-28"
       >
-        {background && (
+        {(desktopBg || mobileBg) && (
           <span aria-hidden="true" className="absolute inset-0 -z-10">
-            {isVideo(background) ? (
-              <LoopVideo src={background.url} className="absolute inset-0 size-full" />
+            {hasSplitBg && desktopBg && mobileBg ? (
+              <>
+                <span className="absolute inset-0 hidden @3xl:block">
+                  <HeroVisual media={desktopBg} objectPosition={objectPosition} />
+                </span>
+                <span className="absolute inset-0 @3xl:hidden">
+                  <HeroVisual media={mobileBg} objectPosition={objectPosition} />
+                </span>
+              </>
             ) : (
-              <Image
-                src={background.url}
-                alt=""
-                fill
-                unoptimized
-                priority
-                sizes="100vw"
-                className="object-cover"
-              />
+              (desktopBg || mobileBg) && (
+                <HeroVisual media={(desktopBg || mobileBg)!} objectPosition={objectPosition} />
+              )
             )}
             <span
               className="absolute inset-0"
@@ -172,6 +224,355 @@ function Hero({ id, settings: s, ctx }: Props<"hero">) {
           <div className={cn(center ? "max-w-[52rem]" : "max-w-[44rem]")}>
             <HeroText s={s} center={center} />
           </div>
+        </div>
+      </header>
+    );
+  }
+
+  if (s.layout === "editorial") {
+    const desktopBg = s.background;
+    const mobileBg = s.background_mobile ?? s.background;
+    const hasSplitBg = Boolean(s.background && s.background_mobile);
+    const accent = s.accent_color || "var(--accent)";
+    const pos = s.note_position;
+    const isCenter = pos === "center" || pos === "bottom-center";
+    const isRight = pos === "bottom-right";
+    const isShortSub = Boolean(s.lead) && s.lead.length <= 64 && !s.lead.includes("\n");
+    const alignClass =
+      pos === "center"
+        ? "my-auto items-center text-center"
+        : pos === "bottom-center"
+          ? "mt-auto items-center text-center"
+          : pos === "bottom-right"
+            ? "mt-auto items-end text-right"
+            : "mt-auto items-start text-left";
+    const vignetteGradient =
+      pos === "bottom-right"
+        ? "radial-gradient(ellipse 68% 58% at 88% 92%, rgba(0,0,0,0.68) 0%, transparent 72%)"
+        : pos === "bottom-center"
+          ? "radial-gradient(ellipse 72% 52% at 50% 94%, rgba(0,0,0,0.66) 0%, transparent 74%)"
+          : pos === "center"
+            ? "radial-gradient(ellipse 68% 54% at 50% 50%, rgba(0,0,0,0.58) 0%, transparent 74%)"
+            : "radial-gradient(ellipse 68% 58% at 12% 92%, rgba(0,0,0,0.68) 0%, transparent 72%)";
+
+    return (
+      <header
+        id={id}
+        data-hero="editorial"
+        className="relative isolate flex min-h-[min(100svh,64rem)] flex-col overflow-hidden bg-bg"
+      >
+        {(desktopBg || mobileBg) && (
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20">
+            {hasSplitBg && desktopBg && mobileBg ? (
+              <>
+                <span className="absolute inset-0 hidden @3xl:block">
+                  <HeroVisual media={desktopBg} objectPosition={objectPosition} />
+                </span>
+                <span className="absolute inset-0 @3xl:hidden">
+                  <HeroVisual media={mobileBg} objectPosition={objectPosition} />
+                </span>
+              </>
+            ) : (
+              (desktopBg || mobileBg) && (
+                <HeroVisual media={(desktopBg || mobileBg)!} objectPosition={objectPosition} />
+              )
+            )}
+          </span>
+        )}
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          {s.dim > 0 && (
+            <span
+              className="absolute inset-0"
+              style={{ backgroundColor: `rgba(0, 0, 0, ${s.dim / 100})` }}
+            />
+          )}
+          <span className="absolute inset-0" style={{ background: vignetteGradient }} />
+          {s.edge_fade && (
+            <span
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0) 26%, rgba(0,0,0,0.16) 66%, var(--bg) 100%)",
+              }}
+            />
+          )}
+        </span>
+
+        <div
+          className={cn(
+            CWRAP,
+            "flex flex-1 flex-col pt-28 pb-12 @3xl:pt-32 @3xl:pb-16",
+            alignClass,
+          )}
+        >
+          <div
+            data-enter
+            className={cn(
+              "flex max-w-[44rem] flex-col gap-3.5 @3xl:gap-4",
+              isCenter && "items-center",
+              isRight && "items-end",
+            )}
+          >
+            {s.chalk_tag && (
+              <p
+                className="m-0 -rotate-1 text-[clamp(1.25rem,2.4cqi,1.95rem)] leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]"
+                style={{
+                  fontFamily: "var(--ff-caveat, var(--site-display)), cursive",
+                  color: accent,
+                }}
+              >
+                {s.chalk_tag}
+              </p>
+            )}
+            {s.label && (
+              <span className="font-mono text-[11px] tracking-[0.22em] text-white/75 uppercase">
+                {s.label}
+              </span>
+            )}
+            <h1 className="m-0 font-display text-[clamp(2.5rem,6.4cqi,5.5rem)] leading-[0.98] font-light tracking-[-0.02em] whitespace-pre-line text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.65)]">
+              <RichText text={s.title} accentColor={s.accent_color} />
+            </h1>
+            {s.lead &&
+              (isShortSub ? (
+                <p className="m-0 font-mono text-[11px] tracking-[0.22em] text-white/75 uppercase @3xl:text-xs">
+                  {s.lead}
+                </p>
+              ) : (
+                <p className="m-0 max-w-[34em] text-clead whitespace-pre-line text-white/85">
+                  {s.lead}
+                </p>
+              ))}
+            {(s.primary || s.secondary) && (
+              <div
+                className={cn(
+                  "flex flex-wrap gap-3 pt-2",
+                  isCenter && "justify-center",
+                  isRight && "justify-end",
+                )}
+              >
+                {s.primary && (
+                  <ButtonLink href={s.primary.url} arrow>
+                    {s.primary.label}
+                  </ButtonLink>
+                )}
+                {s.secondary && (
+                  <ButtonLink href={s.secondary.url} variant="secondary">
+                    {s.secondary.label}
+                  </ButtonLink>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {s.scroll_label && (
+          <a
+            href={s.scroll_href || "#"}
+            className={cn(
+              "group absolute bottom-10 z-10 hidden flex-col items-center gap-3 text-white/75 no-underline transition-colors hover:text-white @3xl:flex",
+              isRight ? "left-8" : "right-8",
+            )}
+          >
+            <span className="font-mono text-[11px] tracking-[0.24em] uppercase [writing-mode:vertical-rl]">
+              {s.scroll_label}
+            </span>
+            <span
+              aria-hidden="true"
+              className="size-1.5 rounded-full transition-transform duration-300 group-hover:scale-125"
+              style={{ backgroundColor: accent, boxShadow: `0 0 12px ${accent}` }}
+            />
+            <span
+              aria-hidden="true"
+              className="h-14 w-px bg-gradient-to-b from-white/75 to-transparent transition-all duration-300 group-hover:h-16"
+            />
+          </a>
+        )}
+      </header>
+    );
+  }
+
+  if (s.layout === "dual-art") {
+    const leftArt = s.art_left ?? s.background;
+    const rightArt = s.art_right ?? s.art_left ?? s.background;
+    const accent = s.accent_color || "var(--accent)";
+    const extraShade = s.dim > 0 ? `rgba(0, 0, 0, ${Math.min(0.85, s.dim / 140)})` : null;
+
+    return (
+      <header
+        id={id}
+        data-hero="dual-art"
+        className="relative isolate grid min-h-[min(100svh,64rem)] grid-cols-1 overflow-hidden border-b border-line bg-black @3xl:grid-cols-2"
+      >
+        {leftArt && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-[-6%] -z-20 h-full w-[56%] @max-3xl:top-[6%] @max-3xl:left-[-18%] @max-3xl:aspect-square @max-3xl:h-auto @max-3xl:w-[78cqi]"
+          >
+            <HeroVisual
+              media={leftArt}
+              objectPosition={objectPosition}
+              sizes="56vw"
+              className="opacity-85"
+            />
+          </div>
+        )}
+        {rightArt && (
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute top-0 right-[-6%] -z-20 h-full w-[56%] @max-3xl:top-[10%] @max-3xl:right-[-18%] @max-3xl:aspect-square @max-3xl:h-auto @max-3xl:w-[78cqi]",
+              s.mirror_right && "-scale-x-100",
+            )}
+          >
+            <HeroVisual
+              media={rightArt}
+              objectPosition={objectPosition}
+              sizes="56vw"
+              className="opacity-85"
+            />
+          </div>
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,#000_0%,rgb(0_0_0/78%)_38%,rgb(0_0_0/18%)_74%,rgb(0_0_0/42%)_100%)] @max-3xl:bg-[linear-gradient(180deg,rgb(0_0_0/42%)_0%,#000_56%,#000_100%)]"
+        />
+        {extraShade && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10"
+            style={{ backgroundColor: extraShade }}
+          />
+        )}
+
+        {s.top_badge && (
+          <p
+            className={cn(
+              "pointer-events-none absolute top-20 left-4 m-0 font-display text-[clamp(18px,2.1cqi,36px)] tracking-[0.05em] @3xl:top-24 @3xl:left-10 @7xl:left-20",
+              !s.accent_color && "zxc-blood-display text-accent",
+            )}
+            style={s.accent_color ? { color: accent } : undefined}
+          >
+            {s.top_badge}
+          </p>
+        )}
+
+        <div
+          data-enter
+          className={cn(
+            CWRAP,
+            "col-span-full flex flex-col justify-end pt-36 pb-16 @3xl:col-span-1 @3xl:justify-center @3xl:py-28",
+          )}
+        >
+          {s.label && (
+            <p
+              className={cn(
+                "mb-4 font-display text-[clamp(13px,1.2cqi,20px)] tracking-[0.12em] uppercase",
+                !s.accent_color && "zxc-blood-text text-accent",
+              )}
+              style={s.accent_color ? { color: accent } : undefined}
+            >
+              {s.label}
+            </p>
+          )}
+          <h1 className="zxc-blood-display m-0 font-display text-[clamp(44px,8cqi,140px)] leading-[0.86] font-light tracking-[-0.025em] whitespace-pre-line text-white">
+            <RichText text={s.title} accentColor={s.accent_color} />
+          </h1>
+          {s.lead && (
+            <p className="mt-5 max-w-[36em] text-clead whitespace-pre-line text-ink-2">{s.lead}</p>
+          )}
+          {(s.primary || s.secondary) && (
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              {s.primary && (
+                <ButtonLink href={s.primary.url} arrow>
+                  {s.primary.label}
+                </ButtonLink>
+              )}
+              {s.secondary && (
+                <ButtonLink href={s.secondary.url} variant="secondary">
+                  {s.secondary.label}
+                </ButtonLink>
+              )}
+            </div>
+          )}
+        </div>
+
+        {s.side_note && (
+          <p
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute right-4 bottom-8 m-0 hidden font-display text-xs tracking-[0.16em] uppercase [writing-mode:vertical-rl] @3xl:block @7xl:right-8",
+              !s.accent_color && "zxc-blood-text text-ink-2",
+            )}
+            style={s.accent_color ? { color: accent } : undefined}
+          >
+            {s.side_note}
+          </p>
+        )}
+      </header>
+    );
+  }
+
+  if (s.layout === "poster") {
+    const poster = s.background ?? s.avatar;
+    return (
+      <header
+        id={id}
+        data-hero="poster"
+        className={cn(
+          CWRAP,
+          "grid grid-cols-[minmax(0,1fr)] items-center gap-10 py-14 @3xl:py-20 @5xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] @5xl:gap-16 @5xl:py-24",
+        )}
+      >
+        <div className="flex flex-col gap-6" data-enter>
+          {s.label && <span className="label">{s.label}</span>}
+          <h1 className="font-display text-[clamp(2.4rem,5.4cqi,4.75rem)] leading-[1.02] font-medium tracking-[-0.02em] whitespace-pre-line">
+            <RichText text={s.title} accentColor={s.accent_color} />
+          </h1>
+          {s.lead && (
+            <p className="max-w-[34em] text-clead whitespace-pre-line text-ink-2">{s.lead}</p>
+          )}
+          {(s.primary || s.secondary) && (
+            <div className="flex flex-wrap gap-3 pt-1">
+              {s.primary && (
+                <ButtonLink href={s.primary.url} arrow>
+                  {s.primary.label}
+                </ButtonLink>
+              )}
+              {s.secondary && (
+                <ButtonLink href={s.secondary.url} variant="secondary">
+                  {s.secondary.label}
+                </ButtonLink>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="mx-auto w-full max-w-[30rem] @5xl:mx-0 @5xl:justify-self-end">
+          <PhotoFrame
+            frameStyle={s.poster_frame}
+            shape={s.poster_shape}
+            fastener={s.poster_fastener}
+            caption={s.poster_caption || undefined}
+            frameColor={s.accent_color ?? undefined}
+            className="w-full"
+          >
+            <div
+              className="relative w-full overflow-hidden bg-raised"
+              style={{ aspectRatio: HERO_ASPECT_CSS[s.poster_aspect] }}
+            >
+              {poster ? (
+                <HeroVisual
+                  media={poster}
+                  objectPosition={objectPosition}
+                  sizes="(min-width: 1024px) 480px, 92vw"
+                />
+              ) : (
+                <div className="grid size-full place-items-center p-8 text-center font-mono text-xs tracking-[0.16em] text-muted uppercase">
+                  {ctx.siteTitle || "POSTER"}
+                </div>
+              )}
+            </div>
+          </PhotoFrame>
         </div>
       </header>
     );

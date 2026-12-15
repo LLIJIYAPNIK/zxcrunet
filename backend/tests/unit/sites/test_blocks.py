@@ -780,3 +780,73 @@ def test_playlist_soundtrack_player_validates_for_both_site_kinds() -> None:
             ],
             site_kind=SiteKind.PERSONAL,
         )
+
+
+def test_hero_editorial_dual_art_and_poster_layouts() -> None:
+    mobile_pic = {"id": str(uuid4()), "url": "/media/2026/12/hero-m.webp"}
+    left_pic = {"id": str(uuid4()), "url": "/media/2026/12/left.webp"}
+    right_pic = {"id": str(uuid4()), "url": "/media/2026/12/right.webp"}
+
+    validated = validate_blocks(
+        [
+            block(
+                "hero",
+                {
+                    "title": "Raw city, *sharp* mind.",
+                    "layout": "editorial",
+                    "background": PICTURE,
+                    "background_mobile": mobile_pic,
+                    "bg_pos_x": 45,
+                    "bg_pos_y": 30,
+                    "edge_fade": True,
+                    "chalk_tag": "all eyes on m♡",
+                    "note_position": "bottom-left",
+                    "accent_color": "#EBC1C2",
+                    "scroll_label": "Cover Story",
+                    "scroll_href": "#b-00000002",
+                },
+            ),
+            block(
+                "hero",
+                {
+                    "title": "Александр Кулебякин",
+                    "layout": "dual-art",
+                    "art_left": left_pic,
+                    "art_right": right_pic,
+                    "mirror_right": True,
+                    "top_badge": "0/13/0 SF MID",
+                    "side_note": "МАСТЕР СВОЕГО ПИТОНА",
+                },
+            ),
+            block(
+                "hero",
+                {
+                    "title": "Продуктовый *дизайнер*",
+                    "layout": "poster",
+                    "background": PICTURE,
+                    "poster_frame": "polaroid-noir",
+                    "poster_shape": "arch",
+                    "poster_fastener": "tape-top",
+                    "poster_aspect": "4:5",
+                    "poster_caption": "2026 · Москва",
+                },
+            ),
+        ],
+        site_kind=SiteKind.BUSINESS,
+    )
+
+    assert validated[0]["settings"]["accent_color"] == "#ebc1c2"
+    assert validated[0]["settings"]["scroll_href"] == "#b-00000002"
+    assert validated[1]["settings"]["top_badge"] == "0/13/0 SF MID"
+    assert validated[2]["settings"]["poster_frame"] == "polaroid-noir"
+    assert media_ids(validated) == {
+        UUID(PICTURE["id"]),
+        UUID(mobile_pic["id"]),
+        UUID(left_pic["id"]),
+        UUID(right_pic["id"]),
+    }
+
+    with pytest.raises(InvalidBlockError):
+        validate_blocks(
+            [block("hero", {"title": "x", "layout": "editorial", "scroll_href": "javascript:x"})]
+        )

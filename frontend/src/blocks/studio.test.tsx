@@ -158,7 +158,12 @@ describe("studio blocks & primitives", () => {
       />,
     );
 
-    expect(screen.getByText("Raw city, sharp mind.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Raw city, sharp mind.");
+    expect(screen.getByText("all eyes on m♡ / nyc night")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cover Story" })).toHaveAttribute(
+      "href",
+      "#b-00000002",
+    );
     expect(screen.getByText("Let's Start")).toBeInTheDocument();
     expect(screen.getByText(/Почему 451° в одной из досок/)).toBeInTheDocument();
 

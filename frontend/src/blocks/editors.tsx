@@ -1,13 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { CollageEditor } from "@/components/builder/CollageEditor";
 import { MoodboardEditor } from "@/components/builder/MoodboardEditor";
+import { ColorPicker } from "@/components/theme/ColorPicker";
 import { Segmented } from "@/components/ui/Segmented";
 import { ru } from "@/i18n/ru";
 import { favoriteCharacters, initials } from "@/lib/catalog/catalog";
+import { cn } from "@/lib/cn";
 
 import { useCatalog } from "./catalog-context";
 import { EDITORIAL_EDITORS } from "./editorial-editors";
@@ -27,9 +29,15 @@ import {
   ToggleField,
 } from "./fields";
 import {
+  CARD_ASPECTS,
   CONTACT_KINDS,
+  FASTENERS,
+  FRAME_STYLES,
   GRADES,
+  HERO_LAYOUTS,
+  HERO_NOTE_POSITIONS,
   KIND_TITLES,
+  MEDIA_SHAPES,
   SHELF_STYLES,
   STYLE_TITLES,
   TITLE_KINDS,
@@ -50,12 +58,116 @@ function Stack({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-5">{children}</div>;
 }
 
+const HERO_SWATCHES = [
+  "#ffe2e3",
+  "#ebc1c2",
+  "#c81422",
+  "#e7c882",
+  "#5ab9fc",
+  "#b8ff3b",
+  "#d48cff",
+  "#ffffff",
+] as const;
+
+function HeroAccentField({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (value: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-medium text-ink-2">{h.accentColor}</span>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            className="text-xs text-muted hover:text-ink"
+          >
+            {ru.builder.collage.colorReset}
+          </button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {HERO_SWATCHES.map((hex) => (
+          <button
+            key={hex}
+            type="button"
+            aria-label={`${h.accentColor}: ${hex}`}
+            onClick={() => onChange(hex)}
+            className={cn(
+              "size-6 rounded-full border transition-transform hover:scale-110",
+              value?.toLowerCase() === hex
+                ? "border-accent ring-2 ring-accent/50"
+                : "border-white/25",
+            )}
+            style={{ backgroundColor: hex }}
+          />
+        ))}
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          className="rounded-full border border-line-2 bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-2 hover:border-accent"
+        >
+          {value ?? "Свой"}
+        </button>
+      </div>
+      {open && (
+        <ColorPicker
+          label={h.accentColor}
+          value={value ?? "#ffe2e3"}
+          onChange={(hex) => onChange(hex)}
+        />
+      )}
+    </div>
+  );
+}
+
 function HeroEditor({ value: v, onChange }: EditorProps<"hero">) {
   const set = (patch: Partial<SettingsOf<"hero">>) => onChange({ ...v, ...patch });
+  const richTitle = v.layout === "editorial" || v.layout === "dual-art" || v.layout === "poster";
+  const st = ru.builder.studio;
+
   return (
     <Stack>
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium text-ink-2">{h.layout}</span>
+        <div
+          role="group"
+          aria-label={h.layout}
+          className="grid grid-cols-2 gap-1.5 rounded-md border border-line bg-surface p-1.5"
+        >
+          {HERO_LAYOUTS.map((l) => {
+            const active = v.layout === l;
+            return (
+              <button
+                key={l}
+                type="button"
+                aria-pressed={active}
+                onClick={() => set({ layout: l })}
+                className={cn(
+                  "min-h-10 rounded-[9px] px-2.5 py-1.5 text-center text-[14px] leading-tight font-medium transition-colors duration-200",
+                  active ? "bg-accent text-accent-ink" : "text-ink-2 hover:text-ink",
+                )}
+              >
+                {h.layouts[l]}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[13px] text-muted">{h.layoutHints[v.layout]}</p>
+      </div>
+
       <TextField label={f.label} value={v.label} max={80} onChange={(label) => set({ label })} />
-      <TextField label={f.title} value={v.title} onChange={(title) => set({ title })} />
+      <TextField
+        label={f.title}
+        value={v.title}
+        hint={richTitle ? h.titleHint : undefined}
+        onChange={(title) => set({ title })}
+      />
       <TextField
         label={f.lead}
         value={v.lead}
@@ -69,15 +181,7 @@ function HeroEditor({ value: v, onChange }: EditorProps<"hero">) {
         value={v.secondary}
         onChange={(secondary) => set({ secondary })}
       />
-      <Segmented
-        label={h.layout}
-        value={v.layout}
-        onChange={(layout) => set({ layout })}
-        options={(["card", "collage", "fullscreen"] as const).map((l) => ({
-          value: l,
-          label: h.layouts[l],
-        }))}
-      />
+
       {v.layout === "card" && (
         <>
           <MediaField
@@ -111,6 +215,7 @@ function HeroEditor({ value: v, onChange }: EditorProps<"hero">) {
           />
         </>
       )}
+
       {v.layout === "collage" && (
         <div className="flex flex-col gap-3">
           <span className="text-sm font-medium text-ink-2">{h.media}</span>
@@ -141,6 +246,7 @@ function HeroEditor({ value: v, onChange }: EditorProps<"hero">) {
           <p className="text-sm text-muted">{h.mediaHint}</p>
         </div>
       )}
+
       {v.layout === "fullscreen" && (
         <>
           <MediaField
@@ -149,9 +255,27 @@ function HeroEditor({ value: v, onChange }: EditorProps<"hero">) {
             value={v.background}
             onChange={(background) => set({ background })}
           />
+          <MediaField
+            label={h.backgroundMobile}
+            purpose="visual"
+            hint={h.backgroundMobileHint}
+            value={v.background_mobile}
+            onChange={(background_mobile) => set({ background_mobile })}
+          />
+          <RangeField
+            label={h.bgPosX}
+            value={v.bg_pos_x}
+            onChange={(bg_pos_x) => set({ bg_pos_x })}
+          />
+          <RangeField
+            label={h.bgPosY}
+            value={v.bg_pos_y}
+            onChange={(bg_pos_y) => set({ bg_pos_y })}
+          />
           <RangeField
             label={h.dim}
             value={v.dim}
+            max={90}
             onChange={(dim) => set({ dim: Math.min(90, dim) })}
           />
           <Segmented
@@ -162,6 +286,184 @@ function HeroEditor({ value: v, onChange }: EditorProps<"hero">) {
               value: a,
               label: h.aligns[a],
             }))}
+          />
+        </>
+      )}
+
+      {v.layout === "editorial" && (
+        <>
+          <MediaField
+            label={h.background}
+            purpose="visual"
+            value={v.background}
+            onChange={(background) => set({ background })}
+          />
+          <MediaField
+            label={h.backgroundMobile}
+            purpose="visual"
+            hint={h.backgroundMobileHint}
+            value={v.background_mobile}
+            onChange={(background_mobile) => set({ background_mobile })}
+          />
+          <RangeField
+            label={h.bgPosX}
+            value={v.bg_pos_x}
+            onChange={(bg_pos_x) => set({ bg_pos_x })}
+          />
+          <RangeField
+            label={h.bgPosY}
+            value={v.bg_pos_y}
+            onChange={(bg_pos_y) => set({ bg_pos_y })}
+          />
+          <RangeField
+            label={h.dim}
+            value={v.dim}
+            max={90}
+            onChange={(dim) => set({ dim: Math.min(90, dim) })}
+          />
+          <ToggleField
+            label={h.edgeFade}
+            checked={v.edge_fade}
+            onChange={(edge_fade) => set({ edge_fade })}
+          />
+          <TextField
+            label={h.chalkTag}
+            value={v.chalk_tag}
+            max={80}
+            onChange={(chalk_tag) => set({ chalk_tag })}
+          />
+          <SelectField
+            label={h.notePosition}
+            value={v.note_position}
+            options={HERO_NOTE_POSITIONS.map((p) => ({ value: p, label: h.notePositions[p] }))}
+            onChange={(note_position) => set({ note_position })}
+          />
+          <HeroAccentField
+            value={v.accent_color}
+            onChange={(accent_color) => set({ accent_color })}
+          />
+          <TextField
+            label={h.scrollLabel}
+            value={v.scroll_label}
+            max={80}
+            onChange={(scroll_label) => set({ scroll_label })}
+          />
+          {v.scroll_label && (
+            <TextField
+              label={h.scrollHref}
+              value={v.scroll_href ?? ""}
+              max={500}
+              onChange={(raw) => set({ scroll_href: raw.trim() ? raw.trim() : null })}
+            />
+          )}
+        </>
+      )}
+
+      {v.layout === "dual-art" && (
+        <>
+          <MediaField
+            label={h.artLeft}
+            purpose="visual"
+            value={v.art_left}
+            onChange={(art_left) => set({ art_left })}
+          />
+          <MediaField
+            label={h.artRight}
+            purpose="visual"
+            value={v.art_right}
+            onChange={(art_right) => set({ art_right })}
+          />
+          <ToggleField
+            label={h.mirrorRight}
+            checked={v.mirror_right}
+            onChange={(mirror_right) => set({ mirror_right })}
+          />
+          <RangeField
+            label={h.bgPosX}
+            value={v.bg_pos_x}
+            onChange={(bg_pos_x) => set({ bg_pos_x })}
+          />
+          <RangeField
+            label={h.bgPosY}
+            value={v.bg_pos_y}
+            onChange={(bg_pos_y) => set({ bg_pos_y })}
+          />
+          <RangeField
+            label={h.dim}
+            value={v.dim}
+            max={90}
+            onChange={(dim) => set({ dim: Math.min(90, dim) })}
+          />
+          <TextField
+            label={h.topBadge}
+            value={v.top_badge}
+            max={80}
+            onChange={(top_badge) => set({ top_badge })}
+          />
+          <TextField
+            label={h.sideNote}
+            value={v.side_note}
+            max={80}
+            onChange={(side_note) => set({ side_note })}
+          />
+          <HeroAccentField
+            value={v.accent_color}
+            onChange={(accent_color) => set({ accent_color })}
+          />
+        </>
+      )}
+
+      {v.layout === "poster" && (
+        <>
+          <MediaField
+            label={h.posterMedia}
+            purpose="visual"
+            value={v.background}
+            onChange={(background) => set({ background })}
+          />
+          <RangeField
+            label={h.bgPosX}
+            value={v.bg_pos_x}
+            onChange={(bg_pos_x) => set({ bg_pos_x })}
+          />
+          <RangeField
+            label={h.bgPosY}
+            value={v.bg_pos_y}
+            onChange={(bg_pos_y) => set({ bg_pos_y })}
+          />
+          <SelectField
+            label={h.posterAspect}
+            value={v.poster_aspect}
+            options={CARD_ASPECTS.map((a) => ({ value: a, label: a }))}
+            onChange={(poster_aspect) => set({ poster_aspect })}
+          />
+          <SelectField
+            label={h.posterFrame}
+            value={v.poster_frame}
+            options={FRAME_STYLES.map((id) => ({ value: id, label: st.frames[id] }))}
+            onChange={(poster_frame) => set({ poster_frame })}
+          />
+          <SelectField
+            label={h.posterShape}
+            value={v.poster_shape}
+            options={MEDIA_SHAPES.map((id) => ({ value: id, label: st.shapes[id] }))}
+            onChange={(poster_shape) => set({ poster_shape })}
+          />
+          <SelectField
+            label={h.posterFastener}
+            value={v.poster_fastener}
+            options={FASTENERS.map((id) => ({ value: id, label: st.fasteners[id] }))}
+            onChange={(poster_fastener) => set({ poster_fastener })}
+          />
+          <TextField
+            label={h.posterCaption}
+            value={v.poster_caption}
+            max={80}
+            onChange={(poster_caption) => set({ poster_caption })}
+          />
+          <HeroAccentField
+            value={v.accent_color}
+            onChange={(accent_color) => set({ accent_color })}
           />
         </>
       )}

@@ -105,6 +105,13 @@ export function PublicSite({
   const address = `${slug}.${SERVICE_DOMAIN}`;
   const index = new CatalogIndex(catalog);
   const isZxc = content.theme.style === "zxc";
+  const firstVisible = visible[0];
+  const hasFullBleedHero =
+    !title &&
+    firstVisible?.type === "hero" &&
+    (firstVisible.settings.layout === "fullscreen" ||
+      firstVisible.settings.layout === "editorial" ||
+      firstVisible.settings.layout === "dual-art");
 
   return (
     <SiteScope
@@ -117,7 +124,9 @@ export function PublicSite({
             ? title
               ? "zxc-rule-bottom sticky top-0 z-30 bg-black/90 backdrop-blur-md"
               : "absolute top-0 right-0 left-0 z-30 bg-[linear-gradient(180deg,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.45)_68%,transparent_100%)]"
-            : "border-b border-line",
+            : hasFullBleedHero
+              ? "absolute top-0 right-0 left-0 z-30 bg-[linear-gradient(180deg,rgba(0,0,0,0.72)_0%,rgba(0,0,0,0.28)_66%,transparent_100%)] text-white"
+              : "border-b border-line",
         )}
       >
         <div
@@ -136,7 +145,10 @@ export function PublicSite({
           ) : (
             <Link
               href={href("", basePath)}
-              className="flex items-center gap-2.5 font-mono text-[15px] font-medium"
+              className={cn(
+                "flex items-center gap-2.5 font-mono text-[15px] font-medium",
+                hasFullBleedHero && "text-white",
+              )}
             >
               <span
                 aria-hidden="true"
@@ -153,7 +165,9 @@ export function PublicSite({
               </span>
               <span>
                 {slug}
-                <span className="text-muted">.{SERVICE_DOMAIN}</span>
+                <span className={hasFullBleedHero ? "text-white/70" : "text-muted"}>
+                  .{SERVICE_DOMAIN}
+                </span>
               </span>
             </Link>
           )}
@@ -173,10 +187,15 @@ export function PublicSite({
                               "zxc-blood-text zxc-blood-link relative py-1.5 font-display text-[16px] tracking-[0.08em] uppercase no-underline after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 hover:after:scale-x-100",
                               item.current && "zxc-rule-bottom opacity-100",
                             )
-                          : cn(
-                              "relative py-2 text-[15px] font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 after:ease-neon hover:text-ink hover:after:scale-x-100",
-                              item.current ? "text-ink" : "text-ink-2",
-                            ),
+                          : hasFullBleedHero
+                            ? cn(
+                                "relative py-2 text-[15px] font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 after:ease-neon hover:text-white hover:after:scale-x-100",
+                                item.current ? "text-white" : "text-white/80",
+                              )
+                            : cn(
+                                "relative py-2 text-[15px] font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 after:ease-neon hover:text-ink hover:after:scale-x-100",
+                                item.current ? "text-ink" : "text-ink-2",
+                              ),
                       )}
                     >
                       {item.label}

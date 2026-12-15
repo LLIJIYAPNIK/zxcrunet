@@ -1,7 +1,7 @@
 /**
  * Editorial showcase dataset inspired by misawq.ru ("beauty and brains m♡"),
  * built 100% on native zxcrunet constructor blocks:
- * hero (fullscreen) → spotlight → panorama (NYC taxi) → showcase (Red Carpet + 4 interactive
+ * hero (editorial) → spotlight → panorama (NYC taxi) → showcase (Red Carpet + 4 interactive
  * Miro moodboards) → ask (iPhone anonymous inbox) → marquee_banner (colophon).
  */
 import type { Schemas } from "@/lib/api/client";
@@ -14,6 +14,7 @@ const mid = (n: number) => `0196a100-0000-7000-b000-${String(n).padStart(12, "0"
 
 export const MISAWQ_ASSETS = {
   heroCity: { id: mid(1), url: "/misawq/hero-city.webp", width: 1920, height: 1282 },
+  heroCityMobile: { id: mid(29), url: "/misawq/hero-city-m.webp", width: 910, height: 1920 },
   collagePortrait: { id: mid(2), url: "/misawq/collage-portrait.webp", width: 700, height: 525 },
   autograph: { id: mid(3), url: "/misawq/autograph.webp", width: 520, height: 161 },
   cityPanorama: { id: mid(4), url: "/misawq/city-panorama.webp", width: 2400, height: 639 },
@@ -286,21 +287,40 @@ export const SAMPLE_MISAWQ_BLOCKS: readonly AnyBlock[] = [
     version: 1,
     hidden: false,
     settings: {
-      label: "all eyes on m♡ / nyc night",
-      title: "Raw city, sharp mind.",
-      lead: "misawq · midnight edition — beauty and brains m♡",
-      primary: { label: "Cover Story", url: `#b-${SPOTLIGHT_ID.slice(-8)}` },
-      secondary: { label: "Red Carpet", url: `#b-${CARPET_ID.slice(-8)}` },
+      label: "",
+      title: "Raw city, *sharp* mind.",
+      lead: "misawq · midnight edition",
+      primary: null,
+      secondary: null,
       card_name: "misawq",
       card_role: "midnight edition",
       avatar: null,
       chips: [],
       pattern: "rings",
-      layout: "fullscreen",
+      layout: "editorial",
       media: [],
       background: MISAWQ_ASSETS.heroCity,
-      dim: 38,
+      background_mobile: MISAWQ_ASSETS.heroCityMobile,
+      bg_pos_x: 50,
+      bg_pos_y: 44,
+      dim: 16,
       align: "left",
+      edge_fade: true,
+      chalk_tag: "all eyes on m♡ / nyc night",
+      note_position: "bottom-left",
+      accent_color: "#ffe2e3",
+      scroll_label: "Cover Story",
+      scroll_href: `#b-${SPOTLIGHT_ID.slice(-8)}`,
+      art_left: null,
+      art_right: null,
+      mirror_right: true,
+      top_badge: "",
+      side_note: "",
+      poster_frame: "clean",
+      poster_shape: "rect",
+      poster_fastener: "none",
+      poster_aspect: "4:5",
+      poster_caption: "",
     },
   },
   {

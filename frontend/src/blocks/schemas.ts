@@ -60,6 +60,17 @@ const SAFE_URL = /^(https?:\/\/|mailto:|tel:|tg:\/\/|#)[^\s<>"']*$/i;
 const short = z.string().trim().max(80);
 const line = z.string().trim().max(160);
 const text = z.string().trim().max(1200);
+const hex = z
+  .string()
+  .trim()
+  .regex(/^#[0-9a-fA-F]{6}$/, "Цвет в формате #rrggbb")
+  .transform((v) => v.toLowerCase());
+const optHex = hex.nullable().default(null);
+const safeUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .regex(SAFE_URL, "Ссылка должна начинаться с https://, mailto:, tel:, tg:// или #");
 
 export const linkSchema = z.object({
   label: short,
@@ -79,6 +90,23 @@ export const mediaRefSchema = z.object({
 });
 export type MediaRef = z.infer<typeof mediaRefSchema>;
 
+export const HERO_LAYOUTS = [
+  "card",
+  "collage",
+  "fullscreen",
+  "editorial",
+  "dual-art",
+  "poster",
+] as const;
+export type HeroLayout = (typeof HERO_LAYOUTS)[number];
+export const HERO_NOTE_POSITIONS = [
+  "bottom-left",
+  "bottom-center",
+  "bottom-right",
+  "center",
+] as const;
+export type HeroNotePosition = (typeof HERO_NOTE_POSITIONS)[number];
+
 export const heroSchema = z.object({
   label: short.default(""),
   title: line.min(1, "Введите заголовок"),
@@ -90,11 +118,33 @@ export const heroSchema = z.object({
   avatar: mediaRefSchema.nullable().default(null),
   chips: z.array(short).max(6).default([]),
   pattern: z.enum(PATTERNS).default("rings"),
-  layout: z.enum(["card", "collage", "fullscreen"]).default("card"),
+  layout: z.enum(HERO_LAYOUTS).default("card"),
   media: z.array(mediaRefSchema).max(6).default([]),
   background: mediaRefSchema.nullable().default(null),
+  background_mobile: mediaRefSchema.nullable().default(null),
+  bg_pos_x: z.number().int().min(0).max(100).default(50),
+  bg_pos_y: z.number().int().min(0).max(100).default(50),
   dim: z.number().int().min(0).max(90).default(45),
   align: z.enum(["left", "center"]).default("left"),
+  // Editorial hero (misawq.ru style).
+  edge_fade: z.boolean().default(true),
+  chalk_tag: short.default(""),
+  note_position: z.enum(HERO_NOTE_POSITIONS).default("bottom-left"),
+  accent_color: optHex,
+  scroll_label: short.default(""),
+  scroll_href: safeUrl.nullable().default(null),
+  // Dual-art hero (zxc.guru style).
+  art_left: mediaRefSchema.nullable().default(null),
+  art_right: mediaRefSchema.nullable().default(null),
+  mirror_right: z.boolean().default(true),
+  top_badge: short.default(""),
+  side_note: short.default(""),
+  // Poster hero (50/50 editorial poster).
+  poster_frame: z.enum(FRAME_STYLES).default("clean"),
+  poster_shape: z.enum(MEDIA_SHAPES).default("rect"),
+  poster_fastener: z.enum(FASTENERS).default("none"),
+  poster_aspect: z.enum(CARD_ASPECTS).default("4:5"),
+  poster_caption: short.default(""),
 });
 
 export const factsSchema = z.object({
@@ -531,12 +581,6 @@ export const carouselSchema = z.object({
 
 // --- section appearance (any block; mirror of backend `Appearance`) ------------
 
-const hex = z
-  .string()
-  .trim()
-  .regex(/^#[0-9a-fA-F]{6}$/, "Цвет в формате #rrggbb")
-  .transform((v) => v.toLowerCase());
-
 export const SECTION_BACKGROUNDS = [
   "none",
   "surface",
@@ -570,7 +614,6 @@ export const DEFAULT_APPEARANCE: Appearance = appearanceSchema.parse({});
 // --- moodboard: free-form interactive canvas (mirror of backend MoodboardSettings) ---
 
 const boardId = z.string().regex(/^[a-z0-9_-]{1,24}$/);
-const optHex = hex.nullable().default(null);
 
 export const moodboardItemSchema = z.object({
   id: boardId,

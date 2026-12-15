@@ -27,6 +27,7 @@ export function TextField({
   max = 160,
   multiline = false,
   placeholder,
+  hint,
 }: {
   label: string;
   value: string;
@@ -34,10 +35,11 @@ export function TextField({
   max?: number;
   multiline?: boolean;
   placeholder?: string;
+  hint?: string;
 }) {
   return (
-    <Field label={label}>
-      {({ id }) =>
+    <Field label={label} hint={hint}>
+      {({ id, describedBy }) =>
         multiline ? (
           <Textarea
             id={id}
@@ -45,6 +47,7 @@ export function TextField({
             value={value}
             maxLength={max}
             placeholder={placeholder}
+            aria-describedby={describedBy}
             onChange={(e) => onChange(e.target.value)}
           />
         ) : (
@@ -53,6 +56,7 @@ export function TextField({
             value={value}
             maxLength={max}
             placeholder={placeholder}
+            aria-describedby={describedBy}
             onChange={(e) => onChange(e.target.value)}
           />
         )

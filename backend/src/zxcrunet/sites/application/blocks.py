@@ -224,14 +224,44 @@ class HeroSettings(_Model):
     avatar: MediaRef | None = None
     chips: list[Short] = Field(default_factory=list, max_length=6)
     pattern: Pattern = "rings"
-    #: `card`: text and the profile card; `collage`: text and up to six pictures or clips;
-    #: `fullscreen`: text over a picture or clip that fills the first screen.
-    layout: Literal["card", "collage", "fullscreen"] = "card"
+    #: `card`: text and profile card; `collage`: text and up to six visuals;
+    #: `fullscreen`: text over a full-screen background;
+    #: `editorial`: full-bleed cover (misawq style: mobile art, chalk tag, edge fade, rail);
+    #: `dual-art`: dual monochrome/contrast left+right art (zxc.guru style);
+    #: `poster`: 50/50 editorial typography and framed poster.
+    layout: Literal["card", "collage", "fullscreen", "editorial", "dual-art", "poster"] = "card"
     media: list[MediaRef] = Field(default_factory=list, max_length=6)
     background: MediaRef | None = None
-    #: Darkening over the fullscreen background, in percent.
+    background_mobile: MediaRef | None = None
+    bg_pos_x: int = Field(default=50, ge=0, le=100)
+    bg_pos_y: int = Field(default=50, ge=0, le=100)
+    #: Darkening over the full-screen background, in percent.
     dim: int = Field(default=45, ge=0, le=90)
     align: Literal["left", "center"] = "left"
+    # Editorial hero fields (misawq.ru style).
+    edge_fade: bool = True
+    chalk_tag: Short = ""
+    note_position: Literal["bottom-left", "bottom-center", "bottom-right", "center"] = "bottom-left"
+    accent_color: Hex | None = None
+    scroll_label: Short = ""
+    scroll_href: Url | None = None
+    # Dual-art hero fields (zxc.guru style).
+    art_left: MediaRef | None = None
+    art_right: MediaRef | None = None
+    mirror_right: bool = True
+    top_badge: Short = ""
+    side_note: Short = ""
+    # Poster hero fields (50/50 editorial poster).
+    poster_frame: FrameStyle = "clean"
+    poster_shape: MediaShape = "rect"
+    poster_fastener: Fastener = "none"
+    poster_aspect: CardAspect = "4:5"
+    poster_caption: Short = ""
+
+    @field_validator("scroll_href")
+    @classmethod
+    def _safe_scroll_href(cls, value: str | None) -> str | None:
+        return safe_url(value) if value else None
 
 
 class Fact(_Model):

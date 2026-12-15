@@ -155,4 +155,90 @@ describe("renders", () => {
     expect(screen.getByRole("heading", { name: "Мобильный банк" })).toBeInTheDocument();
     expect(screen.getByText("01")).toBeInTheDocument();
   });
+
+  it("renders editorial, dual-art and poster hero layouts", () => {
+    const baseHero = defaultSettings("hero", "Hero");
+    const media = {
+      id: "0195f3a0-0000-7000-8000-000000000099",
+      url: "/media/cover.webp",
+      width: 1200,
+      height: 800,
+    };
+
+    const editorial: AnyBlock = {
+      id: "h-editorial",
+      type: "hero",
+      version: 1,
+      hidden: false,
+      settings: {
+        ...baseHero,
+        layout: "editorial",
+        title: "Raw city, *sharp* mind.",
+        lead: "misawq · midnight edition",
+        background: media,
+        background_mobile: media,
+        chalk_tag: "all eyes on m♡",
+        accent_color: "#ffe2e3",
+        scroll_label: "Cover Story",
+        scroll_href: "#b-00000002",
+      },
+    };
+    expect(validateBlock(editorial)).toBeNull();
+    const { container: c1 } = render(<Blocks blocks={[editorial]} ctx={ctx} />);
+    expect(c1.querySelector('[data-hero="editorial"]')).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Raw city, sharp mind.");
+    expect(screen.getByText("all eyes on m♡")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cover Story" })).toHaveAttribute(
+      "href",
+      "#b-00000002",
+    );
+
+    const dualArt: AnyBlock = {
+      id: "h-dual",
+      type: "hero",
+      version: 1,
+      hidden: false,
+      settings: {
+        ...baseHero,
+        layout: "dual-art",
+        title: "DEAD INSIDE",
+        art_left: media,
+        art_right: media,
+        mirror_right: true,
+        top_badge: "0/13/0 SF MID",
+        side_note: "ARCHIVE // 2026",
+      },
+    };
+    expect(validateBlock(dualArt)).toBeNull();
+    const { container: c2 } = render(<Blocks blocks={[dualArt]} ctx={ctx} />);
+    expect(c2.querySelector('[data-hero="dual-art"]')).toBeInTheDocument();
+    expect(c2.textContent).toContain("0/13/0 SF MID");
+    expect(c2.textContent).toContain("ARCHIVE // 2026");
+
+    const poster: AnyBlock = {
+      id: "h-poster",
+      type: "hero",
+      version: 1,
+      hidden: false,
+      settings: {
+        ...baseHero,
+        layout: "poster",
+        title: "Late *Edition*",
+        background: media,
+        poster_frame: "polaroid",
+        poster_fastener: "tape-top",
+        poster_caption: "nyc 02:14",
+      },
+    };
+    expect(validateBlock(poster)).toBeNull();
+    const { container: c3 } = render(<Blocks blocks={[poster]} ctx={ctx} />);
+    expect(c3.querySelector('[data-hero="poster"]')).toBeInTheDocument();
+    expect(c3.textContent).toContain("nyc 02:14");
+
+    const badHref: AnyBlock = {
+      ...editorial,
+      settings: { ...editorial.settings, scroll_href: "javascript:alert(1)" },
+    };
+    expect(validateBlock(badHref)).not.toBeNull();
+  });
 });

@@ -593,6 +593,9 @@
     .animate-page-in {
       animation: page-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
+    .animate-toast-in {
+      animation: toast-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
     [data-enter] > * {
       animation: var(--animate-enter);
     }
@@ -637,6 +640,17 @@
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
   }
   to {
     opacity: 1;

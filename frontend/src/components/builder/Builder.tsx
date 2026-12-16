@@ -43,6 +43,8 @@ import { useConfirm } from "@/components/ui/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "@/components/ui/Segmented";
 import { Switch } from "@/components/ui/Switch";
+import { useToast } from "@/components/ui/Toast";
+import { siteUrl } from "@/config/site";
 import { ru } from "@/i18n/ru";
 import { api, type Site } from "@/lib/api/client";
 import { EMPTY_CATALOG, type Catalog } from "@/lib/catalog/catalog";
@@ -266,6 +268,7 @@ type BuilderProps = {
 export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: BuilderProps) {
   const [site, setSite] = useState(initial);
   const { confirm, dialog } = useConfirm();
+  const { toast, toasts } = useToast();
   const [pageId, setPageId] = useState(initial.pages[0]?.id ?? "");
   const [blocksByPage, setBlocksByPage] = useState<Record<string, AnyBlock[]>>(() =>
     Object.fromEntries(initial.pages.map((p) => [p.id, p.blocks as unknown as AnyBlock[]])),
@@ -274,6 +277,7 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [mobilePane, setMobilePane] = useState<"canvas" | "blocks" | "inspector">("canvas");
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [cleanPreview, setCleanPreview] = useState(false);
   const [panel, setPanel] = useState<"blocks" | "design">("blocks");
   const [blocksTab, setBlocksTab] = useState<"outline" | "palette">("outline");
   const [pickerState, setPickerState] = useState<{ open: boolean; insertIndex: number | null }>({
@@ -395,9 +399,10 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
       setBlocksByPage((all) => ({ ...all, [pageId]: previous }));
       lastEditMeta.current = { blockId: null, at: 0 };
       scheduleSave();
+      toast(n.toasts.undone, "info");
       return p.slice(0, -1);
     });
-  }, [pageId, scheduleSave]);
+  }, [pageId, scheduleSave, toast]);
 
   const redo = useCallback(() => {
     setFuture((f) => {
@@ -408,9 +413,10 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
       setBlocksByPage((all) => ({ ...all, [pageId]: next }));
       lastEditMeta.current = { blockId: null, at: 0 };
       scheduleSave();
+      toast(n.toasts.redone, "info");
       return rest;
     });
-  }, [pageId, scheduleSave]);
+  }, [pageId, scheduleSave, toast]);
 
   // --- design: style, palette, fonts --------------------------------------------
 
@@ -497,13 +503,17 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
         });
         return;
       }
-      if (event.key === "Escape" && selectedId && !isEditableElement(event.target)) {
-        setSelectedId(null);
+      if (event.key === "Escape" && !isEditableElement(event.target)) {
+        if (cleanPreview) {
+          setCleanPreview(false);
+          return;
+        }
+        if (selectedId) setSelectedId(null);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pickerState.open, selectedId, blocks, undo, redo]);
+  }, [pickerState.open, selectedId, cleanPreview, blocks, undo, redo]);
 
   // --- block actions ------------------------------------------------------------
 
@@ -538,6 +548,7 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
     const next = [...blocks.slice(0, idx + 1), copy, ...blocks.slice(idx + 1)];
     update(next);
     setSelectedId(copy.id);
+    toast(n.toasts.duplicated.replace("{block}", titleOf(block)));
   }
 
   function moveBlockBy(blockId: string, delta: -1 | 1) {
@@ -557,6 +568,16 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
     if (!ok) return;
     update(blocks.filter((b) => b.id !== block.id));
     setSelectedId((id) => (id === block.id ? null : id));
+    toast(n.toasts.removed.replace("{block}", titleOf(block)), "info");
+  }
+
+  async function copyPublicLink() {
+    try {
+      await navigator.clipboard?.writeText(siteUrl(site.host));
+      toast(n.toasts.linkCopied);
+    } catch {
+      // Ignore clipboard denials in restricted contexts.
+    }
   }
 
   function selectAndScroll(blockId: string) {
@@ -636,8 +657,10 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
     if (result.ok) {
       setSite(result.data);
       setNotice(null);
+      toast(n.toasts.published);
     } else {
       setNotice(siteErrorText(result.error.code));
+      toast(siteErrorText(result.error.code), "error");
     }
   }
 
@@ -690,6 +713,7 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-bg text-ink md:overflow-hidden">
       {dialog}
+      {toasts}
 
       {/* Top Notion-style Workspace Bar */}
       <div className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-line bg-surface/95 px-3 py-2 backdrop-blur-md sm:gap-3 sm:px-4">
@@ -697,13 +721,20 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <button
             type="button"
-            onClick={() => setSidebarOpen((v) => !v)}
-            aria-pressed={sidebarOpen}
+            onClick={() => {
+              if (cleanPreview) {
+                setCleanPreview(false);
+                setSidebarOpen(true);
+              } else {
+                setSidebarOpen((v) => !v);
+              }
+            }}
+            aria-pressed={sidebarOpen && !cleanPreview}
             aria-label={n.toggleSidebar}
             title={n.toggleSidebar}
             className={cn(
               "hidden size-8 shrink-0 cursor-pointer place-items-center rounded-sm border transition-colors md:grid",
-              sidebarOpen
+              sidebarOpen && !cleanPreview
                 ? "border-line-2 bg-raised text-ink"
                 : "border-line bg-bg text-muted hover:text-ink",
             )}
@@ -824,27 +855,48 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
 
           <button
             type="button"
-            onClick={() =>
-              setPickerState({
-                open: true,
-                insertIndex: selectedId
-                  ? blocks.findIndex((b) => b.id === selectedId) + 1
-                  : blocks.length,
-              })
-            }
-            aria-label={n.slashHint}
-            title={n.slashHint}
-            className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-line-2 bg-bg px-2.5 text-xs font-medium text-ink-2 transition-colors hover:border-accent hover:text-ink sm:inline-flex"
+            onClick={() => setCleanPreview((v) => !v)}
+            aria-pressed={cleanPreview}
+            aria-label={cleanPreview ? n.exitCleanPreview : n.cleanPreview}
+            title={cleanPreview ? n.exitCleanPreview : n.cleanPreview}
+            className={cn(
+              "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border px-2.5 text-xs font-medium transition-colors",
+              cleanPreview
+                ? "border-accent bg-accent/20 text-accent shadow-[0_0_18px_-6px_var(--glow)]"
+                : "border-line-2 bg-bg text-ink-2 hover:border-accent hover:text-ink",
+            )}
           >
-            <Icon name="plus" size={13} className="text-accent" />
-            <span>Блок</span>
-            <kbd className="rounded-[1px] border border-line bg-surface px-1 font-mono text-[10px] text-muted">
-              /
-            </kbd>
+            <Icon name={cleanPreview ? "eyeOff" : "eye"} size={13} />
+            <span className="hidden lg:inline">
+              {cleanPreview ? n.exitCleanPreview : n.cleanPreview}
+            </span>
           </button>
+
+          {!cleanPreview && (
+            <button
+              type="button"
+              onClick={() =>
+                setPickerState({
+                  open: true,
+                  insertIndex: selectedId
+                    ? blocks.findIndex((b) => b.id === selectedId) + 1
+                    : blocks.length,
+                })
+              }
+              aria-label={n.slashHint}
+              title={n.slashHint}
+              className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-line-2 bg-bg px-2.5 text-xs font-medium text-ink-2 transition-colors hover:border-accent hover:text-ink sm:inline-flex"
+            >
+              <Icon name="plus" size={13} className="text-accent" />
+              <span>Блок</span>
+              <kbd className="rounded-[1px] border border-line bg-surface px-1 font-mono text-[10px] text-muted">
+                /
+              </kbd>
+            </button>
+          )}
         </div>
 
-        {/* Right: catalog link + publish */}
+        {/* Right: catalog link + copy link + publish */}
         <div className="flex items-center gap-2 sm:gap-3">
           {site.kind === "personal" && (
             <Link
@@ -853,6 +905,17 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
             >
               {t.personal.catalogLink}
             </Link>
+          )}
+          {live && (
+            <button
+              type="button"
+              onClick={() => void copyPublicLink()}
+              aria-label={n.copyLink}
+              title={`${n.copyLink}: ${site.host}`}
+              className="grid size-8 cursor-pointer place-items-center rounded-sm border border-line-2 bg-bg text-muted transition-colors hover:border-accent hover:text-ink"
+            >
+              <Icon name="copy" size={14} />
+            </button>
           )}
           <Button
             size="sm"
@@ -898,9 +961,9 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
           <aside
             className={cn(
               "flex min-h-0 shrink-0 flex-col overflow-hidden bg-surface transition-[width,opacity,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:h-full",
-              sidebarOpen
+              sidebarOpen && !cleanPreview
                 ? "w-full border-r border-line opacity-100 md:w-[248px] lg:w-[296px] xl:w-[324px] 2xl:w-[356px]"
-                : "w-full border-r border-line md:pointer-events-none md:w-0 md:border-r-0 md:opacity-0",
+                : "pointer-events-none w-0 border-r-0 opacity-0",
               mobilePane !== "blocks" && "max-md:hidden",
             )}
           >
@@ -1074,101 +1137,111 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
                       page={previewPage}
                       catalog={catalog}
                       preview
-                      renderBlocks={(pageBlocks, ctx) =>
-                        pageBlocks.length === 0 ? (
-                          <EmptyCanvasDropzone
-                            siteKind={site.kind}
-                            isPaletteDrag={isPaletteDrag}
-                            onQuickAdd={(type) => insertBlockAt(type, 0)}
-                            onOpenPicker={() => setPickerState({ open: true, insertIndex: 0 })}
-                          />
-                        ) : (
-                          <SortableContext
-                            items={pageBlocks.map((b) => b.id)}
-                            strategy={verticalListSortingStrategy}
-                          >
-                            <div className="flex flex-1 flex-col pb-8">
-                              <InsertSlot
-                                index={0}
-                                isPaletteDrag={isPaletteDrag}
-                                onInsert={(idx) => setPickerState({ open: true, insertIndex: idx })}
-                              />
-                              {pageBlocks.map((block, index) => (
-                                <div key={block.id} className="flex flex-col">
-                                  <CanvasBlock
-                                    block={block}
-                                    index={index}
-                                    total={pageBlocks.length}
-                                    ctx={ctx}
-                                    selected={block.id === selectedId}
-                                    invalid={block.id === invalidId}
-                                    isPaletteDrag={isPaletteDrag}
-                                    compact={device === "mobile"}
-                                    onSelect={() => setSelectedId(block.id)}
-                                    onInsertAfter={() =>
-                                      setPickerState({ open: true, insertIndex: index + 1 })
-                                    }
-                                    onDuplicate={() => duplicateBlock(block)}
-                                    onMoveUp={() => moveBlockBy(block.id, -1)}
-                                    onMoveDown={() => moveBlockBy(block.id, 1)}
-                                    onToggleHidden={() =>
-                                      update(
-                                        blocks.map((b) =>
-                                          b.id === block.id ? { ...b, hidden: !b.hidden } : b,
-                                        ),
-                                      )
-                                    }
-                                    onRemove={() => void removeBlock(block)}
-                                    onInlinePatch={(patch) =>
-                                      update(
-                                        blocks.map((b) =>
-                                          b.id === block.id
-                                            ? ({
-                                                ...b,
-                                                settings: {
-                                                  ...(b.settings as Record<string, unknown>),
-                                                  ...patch,
-                                                },
-                                              } as AnyBlock)
-                                            : b,
-                                        ),
-                                        { coalesceBlockId: block.id },
-                                      )
-                                    }
-                                  />
-                                  <InsertSlot
-                                    index={index + 1}
-                                    isPaletteDrag={isPaletteDrag}
-                                    onInsert={(idx) =>
-                                      setPickerState({ open: true, insertIndex: idx })
-                                    }
-                                  />
-                                </div>
-                              ))}
-
-                              {/* Bottom Notion-style quick append trigger */}
-                              <div
-                                data-builder-chrome=""
-                                className="mx-auto mt-4 flex items-center justify-center px-4"
-                              >
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setPickerState({ open: true, insertIndex: pageBlocks.length });
-                                  }}
-                                  className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-dashed border-line-2 bg-surface/80 px-4 py-2 text-xs font-medium text-muted transition-colors hover:border-accent hover:text-ink"
+                      renderBlocks={
+                        cleanPreview
+                          ? undefined
+                          : (pageBlocks, ctx) =>
+                              pageBlocks.length === 0 ? (
+                                <EmptyCanvasDropzone
+                                  siteKind={site.kind}
+                                  isPaletteDrag={isPaletteDrag}
+                                  onQuickAdd={(type) => insertBlockAt(type, 0)}
+                                  onOpenPicker={() =>
+                                    setPickerState({ open: true, insertIndex: 0 })
+                                  }
+                                />
+                              ) : (
+                                <SortableContext
+                                  items={pageBlocks.map((b) => b.id)}
+                                  strategy={verticalListSortingStrategy}
                                 >
-                                  <Icon name="plus" size={14} className="text-accent" />
-                                  <span>{n.insertHere}</span>
-                                  <kbd className="rounded-[1px] border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted">
-                                    /
-                                  </kbd>
-                                </button>
-                              </div>
-                            </div>
-                          </SortableContext>
-                        )
+                                  <div className="flex flex-1 flex-col pb-8">
+                                    <InsertSlot
+                                      index={0}
+                                      isPaletteDrag={isPaletteDrag}
+                                      onInsert={(idx) =>
+                                        setPickerState({ open: true, insertIndex: idx })
+                                      }
+                                    />
+                                    {pageBlocks.map((block, index) => (
+                                      <div key={block.id} className="flex flex-col">
+                                        <CanvasBlock
+                                          block={block}
+                                          index={index}
+                                          total={pageBlocks.length}
+                                          ctx={ctx}
+                                          selected={block.id === selectedId}
+                                          invalid={block.id === invalidId}
+                                          isPaletteDrag={isPaletteDrag}
+                                          compact={device === "mobile"}
+                                          onSelect={() => setSelectedId(block.id)}
+                                          onInsertAfter={() =>
+                                            setPickerState({ open: true, insertIndex: index + 1 })
+                                          }
+                                          onDuplicate={() => duplicateBlock(block)}
+                                          onMoveUp={() => moveBlockBy(block.id, -1)}
+                                          onMoveDown={() => moveBlockBy(block.id, 1)}
+                                          onToggleHidden={() =>
+                                            update(
+                                              blocks.map((b) =>
+                                                b.id === block.id ? { ...b, hidden: !b.hidden } : b,
+                                              ),
+                                            )
+                                          }
+                                          onRemove={() => void removeBlock(block)}
+                                          onInlinePatch={(patch) =>
+                                            update(
+                                              blocks.map((b) =>
+                                                b.id === block.id
+                                                  ? ({
+                                                      ...b,
+                                                      settings: {
+                                                        ...(b.settings as Record<string, unknown>),
+                                                        ...patch,
+                                                      },
+                                                    } as AnyBlock)
+                                                  : b,
+                                              ),
+                                              { coalesceBlockId: block.id },
+                                            )
+                                          }
+                                        />
+                                        <InsertSlot
+                                          index={index + 1}
+                                          isPaletteDrag={isPaletteDrag}
+                                          onInsert={(idx) =>
+                                            setPickerState({ open: true, insertIndex: idx })
+                                          }
+                                        />
+                                      </div>
+                                    ))}
+
+                                    {/* Bottom Notion-style quick append trigger */}
+                                    <div
+                                      data-builder-chrome=""
+                                      className="mx-auto mt-4 flex items-center justify-center px-4"
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setPickerState({
+                                            open: true,
+                                            insertIndex: pageBlocks.length,
+                                          });
+                                        }}
+                                        className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-dashed border-line-2 bg-surface/80 px-4 py-2 text-xs font-medium text-muted transition-colors hover:border-accent hover:text-ink"
+                                      >
+                                        <Icon name="plus" size={14} className="text-accent" />
+                                        <span>{n.insertHere}</span>
+                                        <kbd className="rounded-[1px] border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                                          /
+                                        </kbd>
+                                      </button>
+                                    </div>
+                                  </div>
+                                </SortableContext>
+                              )
                       }
                     />
                   )}
@@ -1178,7 +1251,7 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
           </div>
 
           {/* RIGHT CONTEXTUAL INSPECTOR: pinned to right edge, slides in smoothly */}
-          {selected && SelectedEditor && (
+          {!cleanPreview && selected && SelectedEditor && (
             <section
               ref={inspectorRef}
               aria-label={titleOf(selected)}

@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 
-import { CWRAP, Blocks } from "@/blocks/renderers";
+import { CWRAP, Blocks, type RenderContext } from "@/blocks/renderers";
 import type { DemoAskThread } from "@/blocks/ui";
 import { TitlePage } from "@/components/catalog/TitlePage";
 import { META, anchorId, type AnyBlock } from "@/blocks/schemas";
@@ -40,6 +41,8 @@ type PublicSiteProps = {
   basePath?: string;
   /** Optional demo threads for AskBlock on hosted showcase pages. */
   demoThreads?: readonly DemoAskThread[];
+  /** Custom block list renderer (used by the interactive Notion-style canvas editor). */
+  renderBlocks?: (blocks: readonly AnyBlock[], ctx: RenderContext) => ReactNode;
 };
 
 function href(path: string, basePath = ""): string {
@@ -95,6 +98,7 @@ export function PublicSite({
   live = false,
   basePath = "",
   demoThreads,
+  renderBlocks,
 }: PublicSiteProps) {
   const t = ru.publicSite;
   const blocks = page.blocks as unknown as AnyBlock[];
@@ -176,8 +180,8 @@ export function PublicSite({
               <ul
                 className={cn("flex flex-wrap items-center gap-y-1", isZxc ? "gap-x-6" : "gap-x-7")}
               >
-                {nav.map((item) => (
-                  <li key={item.href}>
+                {nav.map((item, i) => (
+                  <li key={`${item.href}-${i}`}>
                     <a
                       href={item.href}
                       aria-current={item.current ? "page" : undefined}
@@ -211,6 +215,18 @@ export function PublicSite({
       <main className={cn("flex flex-1 flex-col", preview && "[&_[data-enter]>*]:animate-none")}>
         {title ? (
           <TitlePage title={title} index={index} basePath={basePath} />
+        ) : renderBlocks ? (
+          renderBlocks(blocks, {
+            address,
+            host,
+            siteTitle: content.title,
+            catalog: index,
+            preview,
+            live,
+            basePath,
+            demoThreads,
+            blocks,
+          })
         ) : visible.length === 0 ? (
           <div className={cn(CWRAP, "flex flex-col gap-4 py-16 @3xl:py-24")} data-enter>
             {page.path && <span className="label">{page.title}</span>}

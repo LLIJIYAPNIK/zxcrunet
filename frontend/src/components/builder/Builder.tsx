@@ -2,12 +2,17 @@
 
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   closestCenter,
+  pointerWithin,
+  useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
+  type DragStartEvent,
 } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -23,7 +28,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } fr
 import { CatalogProvider } from "@/blocks/catalog-context";
 import { EDITORS } from "@/blocks/editors";
 import {
-  BLOCK_TYPES,
   META,
   cleanAppearance,
   defaultSettings,
@@ -39,18 +43,27 @@ import { useConfirm } from "@/components/ui/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "@/components/ui/Segmented";
 import { Switch } from "@/components/ui/Switch";
+import { ru } from "@/i18n/ru";
+import { api, type Site } from "@/lib/api/client";
 import { EMPTY_CATALOG, type Catalog } from "@/lib/catalog/catalog";
 import { cn } from "@/lib/cn";
-import { api, type Site } from "@/lib/api/client";
 import { lookFonts } from "@/lib/theme/styles";
-import { ru } from "@/i18n/ru";
 
 import { AppearanceEditor } from "./AppearanceEditor";
+import { BlockPalette } from "./BlockPalette";
+import { BlockPicker } from "./BlockPicker";
+import { CanvasBlock, InsertSlot } from "./CanvasBlock";
+import { cloneBlock } from "./catalog";
 import { DesignPanel, type Theme } from "./DesignPanel";
 
 const t = ru.builder;
+const n = ru.builder.notion;
 
 type SaveState = "idle" | "pending" | "saving" | "saved" | "error" | "invalid";
+type ActiveDrag =
+  { kind: "canvas-block"; block: AnyBlock } | { kind: "palette"; blockType: BlockType } | null;
+
+const MAX_HISTORY = 50;
 
 function newId(): string {
   return crypto.randomUUID();
@@ -69,9 +82,16 @@ function summaryOf(block: AnyBlock): string {
   }
 }
 
-// --- sortable row -----------------------------------------------------------------
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
 
-type RowProps = {
+// --- outline row (left sidebar) ---------------------------------------------------
+
+type OutlineRowProps = {
   block: AnyBlock;
   selected: boolean;
   invalid: boolean;
@@ -80,39 +100,51 @@ type RowProps = {
   onRemove: () => void;
 };
 
-function BlockRow({ block, selected, invalid, onSelect, onToggle, onRemove }: RowProps) {
+function OutlineRow({ block, selected, invalid, onSelect, onToggle, onRemove }: OutlineRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: block.id,
   });
   const title = titleOf(block);
+  const meta = META[block.type];
+
   return (
     <li
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        "flex min-h-16 items-center gap-2 rounded-md border bg-surface py-2.5 pr-2 pl-1.5 transition-colors",
-        selected ? "border-accent" : "border-line",
-        invalid && "border-[#ff6b6b]/70",
-        isDragging && "relative z-10 shadow-[0_12px_32px_rgba(0,0,0,.45)]",
+        "flex min-h-12 items-center gap-1.5 rounded-sm border bg-bg py-1.5 pr-1.5 pl-1 transition-colors",
+        selected ? "border-accent bg-raised/80" : "border-line hover:border-line-2",
+        invalid && "border-[#ff6b6b]/80",
+        isDragging && "relative z-20 border-accent shadow-[0_12px_32px_rgba(0,0,0,0.75)]",
       )}
     >
       <button
         type="button"
         aria-label={`${t.dragHint}: ${title}`}
-        className="grid h-11 w-7 shrink-0 cursor-grab touch-none place-items-center text-muted hover:text-ink active:cursor-grabbing"
+        className="grid h-9 w-6 shrink-0 cursor-grab touch-none place-items-center text-muted hover:text-ink active:cursor-grabbing"
         {...attributes}
         {...listeners}
       >
-        <Icon name="grip" size={18} />
+        <Icon name="grip" size={14} />
       </button>
       <button
         type="button"
         onClick={onSelect}
         aria-pressed={selected}
-        className="flex min-w-0 flex-1 flex-col items-start text-left leading-snug"
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left leading-tight"
       >
-        <b className={cn("text-[15px] font-medium", block.hidden && "text-muted")}>{title}</b>
-        <span className="w-full truncate text-[13px] text-muted">{summaryOf(block)}</span>
+        <Icon name={meta.icon} size={14} className="shrink-0 text-accent/85" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <b
+            className={cn(
+              "truncate text-[13px] font-medium",
+              block.hidden && "text-muted line-through",
+            )}
+          >
+            {title}
+          </b>
+          <span className="truncate text-[11px] text-muted">{summaryOf(block)}</span>
+        </span>
       </button>
       <Switch
         checked={!block.hidden}
@@ -123,77 +155,102 @@ function BlockRow({ block, selected, invalid, onSelect, onToggle, onRemove }: Ro
         type="button"
         aria-label={`${t.remove}: ${title}`}
         onClick={onRemove}
-        className="grid size-9 shrink-0 place-items-center rounded-sm text-muted hover:text-[#ffb3b3]"
+        className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-[1px] text-muted hover:bg-raised hover:text-[#ff7878]"
       >
-        <Icon name="trash" size={16} />
+        <Icon name="trash" size={14} />
       </button>
     </li>
   );
 }
 
-// --- preview frame -------------------------------------------------------------
+// --- empty canvas dropzone --------------------------------------------------------
 
-const DESKTOP_WIDTH = 1280;
-
-/**
- * Desktop: the site is laid out at 1280px and scaled down to the pane, so it looks like a
- * real screen. Mobile: a 390px frame. Blocks follow their container, so both are faithful.
- */
-function PreviewFrame({
-  device,
-  onClickCapture,
-  children,
+function EmptyCanvasDropzone({
+  siteKind,
+  isPaletteDrag,
+  onQuickAdd,
+  onOpenPicker,
 }: {
-  device: "desktop" | "mobile";
-  onClickCapture: (event: MouseEvent) => void;
-  children: React.ReactNode;
+  siteKind: "business" | "personal";
+  isPaletteDrag: boolean;
+  onQuickAdd: (type: BlockType) => void;
+  onOpenPicker: () => void;
 }) {
-  const outer = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const { setNodeRef, isOver } = useDroppable({
+    id: "empty-canvas",
+    data: { kind: "empty-canvas" },
+  });
 
-  useEffect(() => {
-    const node = outer.current;
-    if (!node) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  const scale = device === "desktop" && width ? Math.min(1, width / DESKTOP_WIDTH) : 1;
-  const height = "78vh";
+  const starters: BlockType[] =
+    siteKind === "personal"
+      ? ["profile", "split", "shelf", "gallery"]
+      : ["hero", "facts", "projects", "contacts"];
 
   return (
-    <div ref={outer} className="w-full">
+    <div ref={setNodeRef} className="flex flex-1 items-center justify-center p-6 sm:p-12">
       <div
-        onClickCapture={onClickCapture}
-        data-testid="builder-preview"
         className={cn(
-          "overflow-hidden border border-line-2 bg-bg",
-          device === "mobile" ? "mx-auto w-[390px] max-w-full rounded-[28px]" : "rounded-lg",
+          "flex w-full max-w-xl flex-col items-center gap-5 rounded-sm border border-dashed p-8 text-center transition-all",
+          isOver
+            ? "border-accent bg-accent/10 shadow-[0_0_40px_rgba(239,35,43,0.22)]"
+            : isPaletteDrag
+              ? "border-accent/60 bg-surface/80"
+              : "border-line-2 bg-surface/70",
         )}
-        style={{ height }}
       >
-        {device === "desktop" ? (
-          <div
-            className="overflow-y-auto"
-            style={{
-              width: DESKTOP_WIDTH,
-              height: `calc(${height} / ${scale})`,
-              transform: `scale(${scale})`,
-              transformOrigin: "top left",
-            }}
-          >
-            {children}
-          </div>
-        ) : (
-          <div className="h-full overflow-y-auto">{children}</div>
-        )}
+        <div className="grid size-12 place-items-center rounded-sm border border-line-2 bg-bg text-accent">
+          <Icon name="plus" size={22} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <p className="font-display text-xl font-medium text-ink">
+            {isOver ? n.dropHere : t.empty}
+          </p>
+          <p className="text-sm text-muted">{n.emptyDrop}</p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          {starters.map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => onQuickAdd(type)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-line-2 bg-bg px-3 py-2 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-raised"
+            >
+              <Icon name={META[type].icon} size={14} className="text-accent" />
+              {META[type].title}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={onOpenPicker}
+          className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-accent/60 bg-accent/15 px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent/25"
+        >
+          <Icon name="search" size={14} className="text-accent" />
+          <span>{t.library}</span>
+          <kbd className="rounded-[1px] border border-line-2 bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted">
+            /
+          </kbd>
+        </button>
       </div>
     </div>
   );
 }
 
-// --- the builder ----------------------------------------------------------------
+// --- collision detection (prefer drop slots when dragging from palette) -----------
+
+const workspaceCollision: CollisionDetection = (args) => {
+  const activeKind = args.active.data.current?.kind;
+  if (activeKind === "palette") {
+    const pointer = pointerWithin(args);
+    if (pointer.length > 0) {
+      const slot = pointer.find((c) => String(c.id).startsWith("slot:"));
+      return slot ? [slot] : pointer;
+    }
+  }
+  return closestCenter(args);
+};
+
+// --- main builder -----------------------------------------------------------------
 
 type BuilderProps = {
   initial: Site;
@@ -211,27 +268,43 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
-  const [pane, setPane] = useState<"blocks" | "preview">("blocks");
+  const [mobilePane, setMobilePane] = useState<"canvas" | "blocks" | "inspector">("canvas");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [panel, setPanel] = useState<"blocks" | "design">("blocks");
+  const [blocksTab, setBlocksTab] = useState<"outline" | "palette">("outline");
+  const [pickerState, setPickerState] = useState<{ open: boolean; insertIndex: number | null }>({
+    open: false,
+    insertIndex: null,
+  });
+  const [activeDrag, setActiveDrag] = useState<ActiveDrag>(null);
+
+  // Undo / Redo stacks (reset on page switch)
+  const [past, setPast] = useState<AnyBlock[][]>([]);
+  const [future, setFuture] = useState<AnyBlock[][]>([]);
+  const lastEditMeta = useRef<{ blockId: string | null; at: number }>({ blockId: null, at: 0 });
+
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [invalidId, setInvalidId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const library = useRef<HTMLDialogElement>(null);
+
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirty = useRef<Set<string>>(new Set());
+  const inspectorRef = useRef<HTMLElement>(null);
 
   const blocks = useMemo(() => blocksByPage[pageId] ?? [], [blocksByPage, pageId]);
   const page = site.pages.find((p) => p.id === pageId) ?? site.pages[0];
   const selected = blocks.find((b) => b.id === selectedId) ?? null;
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+  const outlineSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  const canvasSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
 
   // --- saving -------------------------------------------------------------------
 
-  // Latest blocks for the debounced save, without re-creating the callback.
   const blocksByPageRef = useRef(blocksByPage);
   useEffect(() => {
     blocksByPageRef.current = blocksByPage;
@@ -276,25 +349,66 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
       dirty.current.delete(id);
     }
     const fresh = await api.get("/api/sites/{site_id}", { path: { site_id: site.id } });
-    // The local theme wins while a design change is still waiting to be saved.
     if (fresh.ok) setSite((prev) => ({ ...fresh.data, theme: prev.theme }));
     setSaveState("saved");
     return true;
   }, [site.id]);
 
+  const scheduleSave = useCallback(() => {
+    dirty.current.add(pageId);
+    setSaveState("pending");
+    setNotice(null);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void flush(), 800);
+  }, [pageId, flush]);
+
   const update = useCallback(
-    (next: AnyBlock[]) => {
+    (next: AnyBlock[], opts?: { coalesceBlockId?: string }) => {
+      const prevBlocks = blocksByPageRef.current[pageId] ?? [];
+      const now = Date.now();
+      const shouldCoalesce =
+        Boolean(opts?.coalesceBlockId) &&
+        lastEditMeta.current.blockId === opts?.coalesceBlockId &&
+        now - lastEditMeta.current.at < 700;
+
+      if (!shouldCoalesce) {
+        setPast((p) => [...p.slice(-(MAX_HISTORY - 1)), prevBlocks]);
+      }
+      lastEditMeta.current = { blockId: opts?.coalesceBlockId ?? null, at: now };
+      setFuture([]);
       setBlocksByPage((all) => ({ ...all, [pageId]: next }));
-      dirty.current.add(pageId);
-      setSaveState("pending");
-      setNotice(null);
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => void flush(), 800);
+      scheduleSave();
     },
-    [pageId, flush],
+    [pageId, scheduleSave],
   );
 
-  // --- design: style, palette, fonts (saved apart from the blocks) ------------
+  const undo = useCallback(() => {
+    setPast((p) => {
+      if (!p.length) return p;
+      const previous = p[p.length - 1];
+      const current = blocksByPageRef.current[pageId] ?? [];
+      setFuture((f) => [current, ...f.slice(0, MAX_HISTORY - 1)]);
+      setBlocksByPage((all) => ({ ...all, [pageId]: previous }));
+      lastEditMeta.current = { blockId: null, at: 0 };
+      scheduleSave();
+      return p.slice(0, -1);
+    });
+  }, [pageId, scheduleSave]);
+
+  const redo = useCallback(() => {
+    setFuture((f) => {
+      if (!f.length) return f;
+      const [next, ...rest] = f;
+      const current = blocksByPageRef.current[pageId] ?? [];
+      setPast((p) => [...p.slice(-(MAX_HISTORY - 1)), current]);
+      setBlocksByPage((all) => ({ ...all, [pageId]: next }));
+      lastEditMeta.current = { blockId: null, at: 0 };
+      scheduleSave();
+      return rest;
+    });
+  }, [pageId, scheduleSave]);
+
+  // --- design: style, palette, fonts --------------------------------------------
 
   const themePatch = useRef<Partial<Theme>>({});
   const themeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -315,14 +429,12 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
       setNotice(siteErrorText(result.error.code));
       return false;
     }
-    // Keep edits made while the request was in flight.
     setSite((prev) => ({ ...result.data, theme: prev.theme }));
     setSaveState("saved");
     return true;
   }, [site.id]);
 
   function changeTheme(patch: Partial<Theme>) {
-    // Colours travel together: the API derives the second accent when it is null.
     const full: Partial<Theme> =
       "accent" in patch || "second" in patch
         ? { accent: site.theme.accent, second: site.theme.second, ...patch }
@@ -354,28 +466,165 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
-  // --- actions ------------------------------------------------------------------
+  // --- keyboard shortcuts (/, Ctrl+Z, Ctrl+Shift+Z, Esc) ------------------------
 
-  function addBlock(type: BlockType) {
-    const block = {
-      id: newId(),
-      type,
-      version: 1,
-      hidden: false,
-      settings: defaultSettings(type, site.title),
-    } as AnyBlock;
-    update([...blocks, block]);
-    setSelectedId(block.id);
-    library.current?.close();
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (pickerState.open) return;
+      const mod = event.ctrlKey || event.metaKey;
+
+      if (mod && event.key.toLowerCase() === "z" && !isEditableElement(event.target)) {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if (mod && event.key.toLowerCase() === "y" && !isEditableElement(event.target)) {
+        event.preventDefault();
+        redo();
+        return;
+      }
+      if (event.key === "/" && !mod && !event.altKey && !isEditableElement(event.target)) {
+        event.preventDefault();
+        const selIdx = selectedId ? blocks.findIndex((b) => b.id === selectedId) : -1;
+        setPickerState({
+          open: true,
+          insertIndex: selIdx >= 0 ? selIdx + 1 : blocks.length,
+        });
+        return;
+      }
+      if (event.key === "Escape" && selectedId && !isEditableElement(event.target)) {
+        setSelectedId(null);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pickerState.open, selectedId, blocks, undo, redo]);
+
+  // --- block actions ------------------------------------------------------------
+
+  const insertBlockAt = useCallback(
+    (type: BlockType, index: number | null = null) => {
+      const block = {
+        id: newId(),
+        type,
+        version: 1,
+        hidden: false,
+        settings: defaultSettings(type, site.title),
+      } as AnyBlock;
+      const current = blocksByPageRef.current[pageId] ?? [];
+      const at = index === null ? current.length : Math.max(0, Math.min(index, current.length));
+      const next = [...current.slice(0, at), block, ...current.slice(at)];
+      update(next);
+      setSelectedId(block.id);
+      setPickerState({ open: false, insertIndex: null });
+      requestAnimationFrame(() => {
+        document
+          .querySelector(`[data-canvas-block="${block.id}"]`)
+          ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    },
+    [pageId, site.title, update],
+  );
+
+  function duplicateBlock(block: AnyBlock) {
+    const idx = blocks.findIndex((b) => b.id === block.id);
+    if (idx === -1) return;
+    const copy = cloneBlock(block);
+    const next = [...blocks.slice(0, idx + 1), copy, ...blocks.slice(idx + 1)];
+    update(next);
+    setSelectedId(copy.id);
   }
 
-  function onDragEnd(event: DragEndEvent) {
+  function moveBlockBy(blockId: string, delta: -1 | 1) {
+    const idx = blocks.findIndex((b) => b.id === blockId);
+    const target = idx + delta;
+    if (idx === -1 || target < 0 || target >= blocks.length) return;
+    update(arrayMove(blocks, idx, target));
+  }
+
+  async function removeBlock(block: AnyBlock) {
+    const ok = await confirm({
+      title: t.removeConfirm.replace("{block}", titleOf(block)),
+      text: t.removeConfirmText,
+      confirmLabel: ru.dialog.remove,
+      danger: true,
+    });
+    if (!ok) return;
+    update(blocks.filter((b) => b.id !== block.id));
+    setSelectedId((id) => (id === block.id ? null : id));
+  }
+
+  function selectAndScroll(blockId: string) {
+    setSelectedId(blockId);
+    document
+      .querySelector(`[data-canvas-block="${blockId}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  // --- drag handlers ------------------------------------------------------------
+
+  function onOutlineDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const from = blocks.findIndex((b) => b.id === active.id);
     const to = blocks.findIndex((b) => b.id === over.id);
-    update(arrayMove(blocks, from, to));
+    if (from !== -1 && to !== -1) update(arrayMove(blocks, from, to));
   }
+
+  function onWorkspaceDragStart(event: DragStartEvent) {
+    const data = event.active.data.current;
+    if (data?.kind === "palette" && data.blockType) {
+      setActiveDrag({ kind: "palette", blockType: data.blockType as BlockType });
+      return;
+    }
+    const found = blocks.find((b) => b.id === event.active.id);
+    if (found) setActiveDrag({ kind: "canvas-block", block: found });
+  }
+
+  function onWorkspaceDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    setActiveDrag(null);
+    if (!over) return;
+
+    const activeData = active.data.current;
+    const overData = over.data.current;
+
+    // 1. Dragging a new block from the left palette onto the canvas
+    if (activeData?.kind === "palette" && activeData.blockType) {
+      const type = activeData.blockType as BlockType;
+      if (overData?.kind === "slot" && typeof overData.index === "number") {
+        insertBlockAt(type, overData.index);
+      } else if (overData?.kind === "empty-canvas") {
+        insertBlockAt(type, 0);
+      } else if (overData?.kind === "canvas-block") {
+        const idx = blocks.findIndex((b) => b.id === over.id);
+        insertBlockAt(type, idx >= 0 ? idx : blocks.length);
+      }
+      return;
+    }
+
+    // 2. Reordering an existing canvas block
+    if (active.id === over.id) return;
+    const from = blocks.findIndex((b) => b.id === active.id);
+    if (from === -1) return;
+
+    if (overData?.kind === "slot" && typeof overData.index === "number") {
+      const targetSlot = overData.index;
+      const to = targetSlot > from ? targetSlot - 1 : targetSlot;
+      if (from !== to && to >= 0 && to < blocks.length) {
+        update(arrayMove(blocks, from, to));
+      }
+      return;
+    }
+
+    const to = blocks.findIndex((b) => b.id === over.id);
+    if (to !== -1 && from !== to) {
+      update(arrayMove(blocks, from, to));
+    }
+  }
+
+  // --- publish ------------------------------------------------------------------
 
   async function publish() {
     if (!(await saveTheme()) || !(await flush())) return;
@@ -388,7 +637,7 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
     }
   }
 
-  // --- preview ------------------------------------------------------------------
+  // --- derived preview data -----------------------------------------------------
 
   const content = {
     kind: site.kind,
@@ -419,6 +668,7 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
               titleOf(blocks.find((b) => b.id === invalidId) ?? blocks[0]),
             )
           : t.saved;
+
   const SelectedEditor = selected
     ? (EDITORS[selected.type] as (p: {
         value: unknown;
@@ -426,69 +676,177 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
       }) => React.ReactNode)
     : null;
   const selectedError = selected ? validateBlock(selected) : null;
+  const isPaletteDrag = activeDrag?.kind === "palette";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col bg-bg text-ink">
       {dialog}
-      {/* top bar */}
-      <div className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="flex flex-wrap gap-x-5 gap-y-1">
-            <Link
-              href={`/app/sites/${site.id}`}
-              className="w-max text-sm text-ink-2 hover:text-ink"
-            >
-              ← {t.back}
-            </Link>
-            {site.kind === "personal" && (
-              <Link href="/app/catalog" className="w-max text-sm text-accent hover:text-ink">
-                {t.personal.catalogLink}
-              </Link>
+
+      {/* Top Notion-style Workspace Bar */}
+      <div className="z-30 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface/95 px-3 py-2.5 backdrop-blur-md sm:px-4">
+        {/* Left: back + title + status */}
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((v) => !v)}
+            aria-pressed={sidebarOpen}
+            aria-label={n.toggleSidebar}
+            title={n.toggleSidebar}
+            className={cn(
+              "hidden size-8 shrink-0 cursor-pointer place-items-center rounded-sm border transition-colors lg:grid",
+              sidebarOpen
+                ? "border-line-2 bg-raised text-ink"
+                : "border-line bg-bg text-muted hover:text-ink",
             )}
-          </span>
-          <b className="truncate font-display text-lg font-medium">{site.title}</b>
-          <span className="label" role="status" aria-live="polite">
-            {live ? ru.sites.status.published : t.draft}
-            {live && (
-              <>
-                {" · "}
-                <b className="font-medium text-ink">
-                  {changes > 0 ? t.changes.replace("{n}", String(changes)) : t.noChanges}
-                </b>
-              </>
-            )}
-            {" · "}
-            <span
-              className={cn(
-                saveState === "invalid" || saveState === "error" ? "text-[#ff6b6b]" : "",
+          >
+            <Icon name="panelLeft" size={16} />
+          </button>
+
+          <Link
+            href={`/app/sites/${site.id}`}
+            className="shrink-0 text-xs font-medium text-ink-2 hover:text-ink sm:text-sm"
+          >
+            ← {t.back}
+          </Link>
+
+          <span aria-hidden="true" className="hidden h-4 w-px bg-line sm:inline-block" />
+
+          <div className="flex min-w-0 flex-col">
+            <div className="flex items-center gap-2">
+              <b className="truncate font-display text-base leading-none font-medium sm:text-lg">
+                {site.title}
+              </b>
+              {site.pages.length > 1 && (
+                <select
+                  aria-label={t.page}
+                  value={pageId}
+                  onChange={(e) => {
+                    void flush();
+                    setPageId(e.target.value);
+                    setSelectedId(null);
+                    setPast([]);
+                    setFuture([]);
+                  }}
+                  className="h-7 rounded-sm border border-line-2 bg-bg px-2 text-xs text-ink"
+                >
+                  {site.pages.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title}
+                    </option>
+                  ))}
+                </select>
               )}
+            </div>
+            <span
+              className="mt-0.5 text-[11px] tracking-[0.06em] text-muted uppercase"
+              role="status"
+              aria-live="polite"
             >
-              {statusText}
-            </span>
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {site.pages.length > 1 && (
-            <label className="flex items-center gap-2 text-sm text-muted">
-              {t.page}
-              <select
-                value={pageId}
-                onChange={(e) => {
-                  void flush();
-                  setPageId(e.target.value);
-                  setSelectedId(null);
-                }}
-                className="h-10 rounded-btn border border-line-2 bg-bg px-3 text-[15px] text-ink"
+              {live ? ru.sites.status.published : t.draft}
+              {live && (
+                <>
+                  {" · "}
+                  <b className="font-medium text-ink">
+                    {changes > 0 ? t.changes.replace("{n}", String(changes)) : t.noChanges}
+                  </b>
+                </>
+              )}
+              {" · "}
+              <span
+                className={cn(
+                  saveState === "invalid" || saveState === "error" ? "text-[#ff6b6b]" : "",
+                )}
               >
-                {site.pages.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
-            </label>
+                {statusText}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        {/* Center: device + undo/redo + quick slash insert */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div
+            role="group"
+            aria-label={t.preview}
+            className="flex items-center gap-0.5 rounded-sm border border-line bg-bg p-0.5"
+          >
+            {(["desktop", "mobile"] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={device === d}
+                aria-label={d === "desktop" ? t.desktop : t.mobile}
+                title={d === "desktop" ? t.desktop : t.mobile}
+                onClick={() => setDevice(d)}
+                className={cn(
+                  "grid h-7 w-9 cursor-pointer place-items-center rounded-[1px] transition-colors",
+                  device === d
+                    ? "bg-raised text-accent shadow-[inset_0_0_0_1px_var(--line-2)]"
+                    : "text-muted hover:text-ink",
+                )}
+              >
+                <Icon name={d === "desktop" ? "monitor" : "smartphone"} size={15} />
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-0.5 rounded-sm border border-line bg-bg p-0.5">
+            <button
+              type="button"
+              disabled={past.length === 0}
+              onClick={undo}
+              aria-label={n.undo}
+              title={n.undo}
+              className="grid size-7 cursor-pointer place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-ink disabled:cursor-default disabled:opacity-30"
+            >
+              <Icon name="undo" size={14} />
+            </button>
+            <button
+              type="button"
+              disabled={future.length === 0}
+              onClick={redo}
+              aria-label={n.redo}
+              title={n.redo}
+              className="grid size-7 cursor-pointer place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-ink disabled:cursor-default disabled:opacity-30"
+            >
+              <Icon name="redo" size={14} />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              setPickerState({
+                open: true,
+                insertIndex: selectedId
+                  ? blocks.findIndex((b) => b.id === selectedId) + 1
+                  : blocks.length,
+              })
+            }
+            aria-label={n.slashHint}
+            title={n.slashHint}
+            className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-line-2 bg-bg px-2.5 text-xs font-medium text-ink-2 transition-colors hover:border-accent hover:text-ink sm:inline-flex"
+          >
+            <Icon name="plus" size={13} className="text-accent" />
+            <span>Блок</span>
+            <kbd className="rounded-[1px] border border-line bg-surface px-1 font-mono text-[10px] text-muted">
+              /
+            </kbd>
+          </button>
+        </div>
+
+        {/* Right: catalog link + publish */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {site.kind === "personal" && (
+            <Link
+              href="/app/catalog"
+              className="hidden text-xs font-medium text-accent hover:text-ink xl:inline"
+            >
+              {t.personal.catalogLink}
+            </Link>
           )}
           <Button
+            size="sm"
             onClick={publish}
             arrow
             disabled={site.status === "suspended" || saveState === "saving"}
@@ -498,228 +856,445 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
         </div>
       </div>
 
+      {/* Global error / verification notice */}
       {(notice || (!emailVerified && !live)) && (
-        <FormMessage tone="error">{notice ?? ru.sites.publish.needVerified}</FormMessage>
+        <div className="border-b border-line bg-surface px-4 py-2">
+          <FormMessage tone="error">{notice ?? ru.sites.publish.needVerified}</FormMessage>
+        </div>
       )}
 
-      <Segmented
-        label={t.title}
-        value={pane}
-        onChange={setPane}
-        className="lg:hidden"
-        options={[
-          { value: "blocks", label: t.blocks },
-          { value: "preview", label: t.preview },
-        ]}
-      />
+      {/* Mobile pane tabs */}
+      <div className="border-b border-line bg-surface px-3 py-2 lg:hidden">
+        <Segmented
+          label={t.title}
+          value={mobilePane}
+          onChange={setMobilePane}
+          options={[
+            { value: "canvas", label: t.preview },
+            { value: "blocks", label: t.blocks },
+            ...(selected ? [{ value: "inspector" as const, label: titleOf(selected) }] : []),
+          ]}
+        />
+      </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
-        {/* blocks + editor */}
-        <div className={cn("flex flex-col gap-4", pane === "preview" && "max-lg:hidden")}>
-          <Segmented
-            label={t.design.title}
-            value={panel}
-            onChange={setPanel}
-            options={[
-              { value: "blocks", label: t.blocks },
-              { value: "design", label: t.design.open },
-            ]}
-          />
-          {panel === "design" ? (
-            <DesignPanel theme={site.theme} onChange={changeTheme} />
-          ) : (
-            <>
-              {blocks.length === 0 && <p className="text-ink-2">{t.empty}</p>}
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={onDragEnd}
-              >
-                <SortableContext
-                  items={blocks.map((b) => b.id)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <ul className="flex flex-col gap-2" aria-label={t.blocks}>
-                    {blocks.map((block) => (
-                      <BlockRow
-                        key={block.id}
-                        block={block}
-                        selected={block.id === selectedId}
-                        invalid={block.id === invalidId}
-                        onSelect={() => setSelectedId(block.id === selectedId ? null : block.id)}
-                        onToggle={(visible) =>
-                          update(
-                            blocks.map((b) => (b.id === block.id ? { ...b, hidden: !visible } : b)),
-                          )
-                        }
-                        onRemove={async () => {
-                          const ok = await confirm({
-                            title: t.removeConfirm.replace("{block}", titleOf(block)),
-                            text: t.removeConfirmText,
-                            confirmLabel: ru.dialog.remove,
-                            danger: true,
-                          });
-                          if (!ok) return;
-                          update(blocks.filter((b) => b.id !== block.id));
-                          setSelectedId((id) => (id === block.id ? null : id));
-                        }}
-                      />
-                    ))}
-                  </ul>
-                </SortableContext>
-              </DndContext>
-              <button
-                type="button"
-                onClick={() => library.current?.showModal()}
-                className="flex h-13 items-center justify-center gap-2 rounded-md border border-dashed border-line-2 font-medium text-ink-2 transition-colors hover:border-accent hover:text-accent"
-              >
-                <Icon name="plus" size={18} />
-                {t.addBlock}
-              </button>
+      {/* Main 3-Pane Notion Workspace wrapped in unified DnDContext (palette -> canvas & canvas sort) */}
+      <DndContext
+        sensors={canvasSensors}
+        collisionDetection={workspaceCollision}
+        onDragStart={onWorkspaceDragStart}
+        onDragEnd={onWorkspaceDragEnd}
+      >
+        <div className="flex min-h-0 flex-1 overflow-hidden lg:h-[calc(100vh-110px)]">
+          {/* LEFT SIDEBAR: Structure Outline / Draggable Palette / Site Design */}
+          <aside
+            className={cn(
+              "flex w-full shrink-0 flex-col border-r border-line bg-surface lg:w-[296px] xl:w-[316px]",
+              !sidebarOpen && "lg:hidden",
+              mobilePane !== "blocks" && "max-lg:hidden",
+            )}
+          >
+            <div className="border-b border-line p-3">
+              <Segmented
+                label={t.design.title}
+                value={panel}
+                onChange={setPanel}
+                options={[
+                  { value: "blocks", label: t.blocks },
+                  { value: "design", label: t.design.open },
+                ]}
+              />
+            </div>
 
-              {selected && SelectedEditor && (
-                <section
-                  aria-label={titleOf(selected)}
-                  className="flex flex-col gap-5 rounded-lg border border-line bg-surface p-5"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-display text-h3 font-medium">{titleOf(selected)}</h2>
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
+              {panel === "design" ? (
+                <DesignPanel theme={site.theme} onChange={changeTheme} />
+              ) : (
+                <div className="flex min-h-0 flex-1 flex-col gap-3">
+                  {/* Outline vs Draggable Palette sub-tabs */}
+                  <div className="grid grid-cols-2 gap-1 rounded-sm border border-line bg-bg p-0.5 text-xs">
                     <button
                       type="button"
-                      aria-label={t.close}
-                      onClick={() => setSelectedId(null)}
-                      className="grid size-9 place-items-center rounded-sm text-muted hover:text-ink"
+                      onClick={() => setBlocksTab("outline")}
+                      className={cn(
+                        "cursor-pointer rounded-[1px] py-1.5 font-medium transition-colors",
+                        blocksTab === "outline"
+                          ? "bg-raised text-ink shadow-[inset_0_0_0_1px_var(--line-2)]"
+                          : "text-muted hover:text-ink",
+                      )}
                     >
-                      <Icon name="close" size={18} />
+                      {n.outline} ({blocks.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBlocksTab("palette")}
+                      className={cn(
+                        "cursor-pointer rounded-[1px] py-1.5 font-medium transition-colors",
+                        blocksTab === "palette"
+                          ? "bg-raised text-ink shadow-[inset_0_0_0_1px_var(--line-2)]"
+                          : "text-muted hover:text-ink",
+                      )}
+                    >
+                      {n.palette}
                     </button>
                   </div>
-                  {selectedError && (
-                    <FormMessage tone="error">
-                      {selectedError.issues
-                        .slice(0, 3)
-                        .map((i) => i.message)
-                        .join(" · ")}
-                    </FormMessage>
+
+                  {blocksTab === "palette" ? (
+                    <BlockPalette
+                      siteKind={site.kind}
+                      onAdd={(type) => insertBlockAt(type, blocks.length)}
+                    />
+                  ) : (
+                    <>
+                      {blocks.length === 0 && (
+                        <p className="rounded-sm border border-dashed border-line p-3 text-xs text-muted">
+                          {n.outlineEmpty}
+                        </p>
+                      )}
+                      <DndContext
+                        sensors={outlineSensors}
+                        collisionDetection={closestCenter}
+                        onDragEnd={onOutlineDragEnd}
+                      >
+                        <SortableContext
+                          items={blocks.map((b) => b.id)}
+                          strategy={verticalListSortingStrategy}
+                        >
+                          <ul className="flex flex-col gap-1.5" aria-label={t.blocks}>
+                            {blocks.map((block) => (
+                              <OutlineRow
+                                key={block.id}
+                                block={block}
+                                selected={block.id === selectedId}
+                                invalid={block.id === invalidId}
+                                onSelect={() => {
+                                  if (block.id === selectedId) {
+                                    setSelectedId(null);
+                                  } else {
+                                    selectAndScroll(block.id);
+                                    setMobilePane("inspector");
+                                  }
+                                }}
+                                onToggle={(visible) =>
+                                  update(
+                                    blocks.map((b) =>
+                                      b.id === block.id ? { ...b, hidden: !visible } : b,
+                                    ),
+                                  )
+                                }
+                                onRemove={() => void removeBlock(block)}
+                              />
+                            ))}
+                          </ul>
+                        </SortableContext>
+                      </DndContext>
+
+                      <button
+                        type="button"
+                        onClick={() => setPickerState({ open: true, insertIndex: blocks.length })}
+                        className="mt-1 flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-sm border border-dashed border-line-2 text-xs font-medium text-ink-2 transition-colors hover:border-accent hover:bg-raised hover:text-accent"
+                      >
+                        <Icon name="plus" size={15} />
+                        {t.addBlock}
+                      </button>
+
+                      {!selected && blocks.length > 0 && (
+                        <p className="mt-1 text-xs leading-relaxed text-muted">{t.selectHint}</p>
+                      )}
+                    </>
                   )}
-                  <CatalogProvider catalog={catalog}>
-                    <SelectedEditor
-                      value={selected.settings}
-                      onChange={(settings) =>
-                        update(
-                          blocks.map((b) =>
-                            b.id === selected.id ? ({ ...b, settings } as AnyBlock) : b,
-                          ),
-                        )
-                      }
-                    />
-                  </CatalogProvider>
-                  <div className="border-t border-line pt-5">
-                    <AppearanceEditor
-                      value={selected.appearance}
-                      siteFonts={lookFonts(site.theme)}
-                      onChange={(appearance) =>
-                        update(
-                          blocks.map((b) =>
-                            b.id === selected.id
-                              ? ({ ...b, appearance: cleanAppearance(appearance) } as AnyBlock)
-                              : b,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                </section>
+                </div>
               )}
-              {!selected && blocks.length > 0 && (
-                <p className="text-sm text-muted">{t.selectHint}</p>
+            </div>
+          </aside>
+
+          {/* CENTER LIVE CANVAS: real WYSIWYG site with Notion handles & drop slots */}
+          <div
+            onClick={() => setSelectedId(null)}
+            className={cn(
+              "relative flex min-w-0 flex-1 flex-col overflow-y-auto bg-[#040203] [background-image:radial-gradient(rgba(189,18,25,0.16)_1px,transparent_1px)] [background-size:20px_20px]",
+              mobilePane !== "canvas" && "max-lg:hidden",
+            )}
+          >
+            <div
+              className={cn(
+                "flex min-h-full w-full flex-1 flex-col",
+                device === "mobile" ? "px-3 py-6" : "p-0 sm:p-4",
               )}
-            </>
+            >
+              <div
+                onClickCapture={stopLinks}
+                data-testid="builder-preview"
+                className={cn(
+                  "mx-auto flex min-h-full flex-1 flex-col overflow-x-clip border border-line-2 bg-bg shadow-[0_24px_90px_rgba(0,0,0,0.95)] transition-[width,border-radius] duration-200",
+                  device === "mobile"
+                    ? "w-[390px] max-w-full rounded-[28px] border-2"
+                    : "w-full max-w-[1280px] rounded-sm",
+                )}
+              >
+                {previewPage && (
+                  <PublicSite
+                    slug={site.slug}
+                    content={content}
+                    page={previewPage}
+                    catalog={catalog}
+                    preview
+                    renderBlocks={(pageBlocks, ctx) =>
+                      pageBlocks.length === 0 ? (
+                        <EmptyCanvasDropzone
+                          siteKind={site.kind}
+                          isPaletteDrag={isPaletteDrag}
+                          onQuickAdd={(type) => insertBlockAt(type, 0)}
+                          onOpenPicker={() => setPickerState({ open: true, insertIndex: 0 })}
+                        />
+                      ) : (
+                        <SortableContext
+                          items={pageBlocks.map((b) => b.id)}
+                          strategy={verticalListSortingStrategy}
+                        >
+                          <div className="flex flex-1 flex-col pb-8">
+                            <InsertSlot
+                              index={0}
+                              isPaletteDrag={isPaletteDrag}
+                              onInsert={(idx) => setPickerState({ open: true, insertIndex: idx })}
+                            />
+                            {pageBlocks.map((block, index) => (
+                              <div key={block.id} className="flex flex-col">
+                                <CanvasBlock
+                                  block={block}
+                                  index={index}
+                                  total={pageBlocks.length}
+                                  ctx={ctx}
+                                  selected={block.id === selectedId}
+                                  invalid={block.id === invalidId}
+                                  isPaletteDrag={isPaletteDrag}
+                                  onSelect={() => setSelectedId(block.id)}
+                                  onInsertAfter={() =>
+                                    setPickerState({ open: true, insertIndex: index + 1 })
+                                  }
+                                  onDuplicate={() => duplicateBlock(block)}
+                                  onMoveUp={() => moveBlockBy(block.id, -1)}
+                                  onMoveDown={() => moveBlockBy(block.id, 1)}
+                                  onToggleHidden={() =>
+                                    update(
+                                      blocks.map((b) =>
+                                        b.id === block.id ? { ...b, hidden: !b.hidden } : b,
+                                      ),
+                                    )
+                                  }
+                                  onRemove={() => void removeBlock(block)}
+                                  onInlinePatch={(patch) =>
+                                    update(
+                                      blocks.map((b) =>
+                                        b.id === block.id
+                                          ? ({
+                                              ...b,
+                                              settings: {
+                                                ...(b.settings as Record<string, unknown>),
+                                                ...patch,
+                                              },
+                                            } as AnyBlock)
+                                          : b,
+                                      ),
+                                      { coalesceBlockId: block.id },
+                                    )
+                                  }
+                                />
+                                <InsertSlot
+                                  index={index + 1}
+                                  isPaletteDrag={isPaletteDrag}
+                                  onInsert={(idx) =>
+                                    setPickerState({ open: true, insertIndex: idx })
+                                  }
+                                />
+                              </div>
+                            ))}
+
+                            {/* Bottom Notion-style quick append trigger */}
+                            <div className="mx-auto mt-4 flex items-center justify-center px-4">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPickerState({ open: true, insertIndex: pageBlocks.length });
+                                }}
+                                className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-dashed border-line-2 bg-surface/80 px-4 py-2 text-xs font-medium text-muted transition-colors hover:border-accent hover:text-ink"
+                              >
+                                <Icon name="plus" size={14} className="text-accent" />
+                                <span>{n.insertHere}</span>
+                                <kbd className="rounded-[1px] border border-line bg-bg px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                                  /
+                                </kbd>
+                              </button>
+                            </div>
+                          </div>
+                        </SortableContext>
+                      )
+                    }
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT CONTEXTUAL INSPECTOR: opens when a block is selected */}
+          {selected && SelectedEditor && (
+            <section
+              ref={inspectorRef}
+              aria-label={titleOf(selected)}
+              className={cn(
+                "flex w-full shrink-0 flex-col border-l border-line bg-surface lg:w-[360px] xl:w-[400px]",
+                mobilePane !== "inspector" && "max-lg:hidden",
+              )}
+            >
+              {/* Sticky Inspector Header */}
+              <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-sm border border-line bg-bg text-accent">
+                    <Icon name={META[selected.type].icon} size={14} />
+                  </span>
+                  <h2 className="truncate font-display text-lg font-medium">{titleOf(selected)}</h2>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => duplicateBlock(selected)}
+                    aria-label={n.duplicate}
+                    title={n.duplicate}
+                    className="grid size-8 cursor-pointer place-items-center rounded-sm text-muted hover:bg-raised hover:text-ink"
+                  >
+                    <Icon name="copy" size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t.close}
+                    title={t.close}
+                    onClick={() => {
+                      setSelectedId(null);
+                      setMobilePane("canvas");
+                    }}
+                    className="grid size-8 cursor-pointer place-items-center rounded-sm text-muted hover:bg-raised hover:text-ink"
+                  >
+                    <Icon name="close" size={16} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick section jump inside inspector */}
+              <div className="flex items-center gap-1 border-b border-line bg-bg/60 px-4 py-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() =>
+                    inspectorRef.current
+                      ?.querySelector("[data-inspector-scroll]")
+                      ?.scrollTo({ top: 0, behavior: "smooth" })
+                  }
+                  className="cursor-pointer rounded-[1px] px-2 py-1 font-medium text-ink-2 hover:bg-raised hover:text-ink"
+                >
+                  {n.inspectorContent}
+                </button>
+                <span aria-hidden="true" className="text-muted/50">
+                  ·
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    inspectorRef.current
+                      ?.querySelector("[data-inspector-appearance]")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-[1px] px-2 py-1 font-medium text-ink-2 hover:bg-raised hover:text-ink"
+                >
+                  <Icon name="sliders" size={12} className="text-accent" />
+                  {n.inspectorAppearance}
+                </button>
+              </div>
+
+              {/* Inspector Body (Content + Appearance) */}
+              <div
+                data-inspector-scroll=""
+                className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4"
+              >
+                {selectedError && (
+                  <FormMessage tone="error">
+                    {selectedError.issues
+                      .slice(0, 3)
+                      .map((i) => i.message)
+                      .join(" · ")}
+                  </FormMessage>
+                )}
+
+                <CatalogProvider catalog={catalog}>
+                  <SelectedEditor
+                    value={selected.settings}
+                    onChange={(settings) =>
+                      update(
+                        blocks.map((b) =>
+                          b.id === selected.id ? ({ ...b, settings } as AnyBlock) : b,
+                        ),
+                        { coalesceBlockId: selected.id },
+                      )
+                    }
+                  />
+                </CatalogProvider>
+
+                <div data-inspector-appearance="" className="border-t border-line pt-5">
+                  <AppearanceEditor
+                    value={selected.appearance}
+                    siteFonts={lookFonts(site.theme)}
+                    onChange={(appearance) =>
+                      update(
+                        blocks.map((b) =>
+                          b.id === selected.id
+                            ? ({ ...b, appearance: cleanAppearance(appearance) } as AnyBlock)
+                            : b,
+                        ),
+                      )
+                    }
+                  />
+                </div>
+              </div>
+            </section>
           )}
         </div>
 
-        {/* preview */}
-        <div className={cn("flex min-w-0 flex-col gap-3", pane === "blocks" && "max-lg:hidden")}>
-          <div className="flex items-center justify-between gap-3">
-            <span className="label">{t.preview}</span>
-            <div
-              role="group"
-              aria-label={t.preview}
-              className="flex gap-1 rounded-md border border-line p-1"
-            >
-              {(["desktop", "mobile"] as const).map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  aria-pressed={device === d}
-                  aria-label={d === "desktop" ? t.desktop : t.mobile}
-                  onClick={() => setDevice(d)}
-                  className={cn(
-                    "grid h-9 w-11 place-items-center rounded-[9px] transition-colors",
-                    device === d
-                      ? "bg-raised text-ink shadow-[inset_0_0_0_1px_var(--line-2)]"
-                      : "text-muted hover:text-ink",
-                  )}
-                >
-                  <Icon name={d === "desktop" ? "monitor" : "smartphone"} size={18} />
-                </button>
-              ))}
+        {/* Crisp Blood-Dark Drag Overlay */}
+        <DragOverlay dropAnimation={null}>
+          {activeDrag && (
+            <div className="flex w-64 items-center gap-2.5 rounded-sm border border-accent bg-[#090506]/95 px-3 py-2.5 text-ink shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_24px_rgba(239,35,43,0.28)]">
+              <span className="grid size-7 shrink-0 place-items-center rounded-[1px] border border-accent/50 bg-surface text-accent">
+                <Icon
+                  name={
+                    activeDrag.kind === "palette"
+                      ? META[activeDrag.blockType].icon
+                      : META[activeDrag.block.type].icon
+                  }
+                  size={14}
+                />
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <b className="truncate text-sm font-medium">
+                  {activeDrag.kind === "palette"
+                    ? META[activeDrag.blockType].title
+                    : titleOf(activeDrag.block)}
+                </b>
+                <span className="truncate text-xs text-muted">
+                  {activeDrag.kind === "palette"
+                    ? META[activeDrag.blockType].description
+                    : summaryOf(activeDrag.block)}
+                </span>
+              </span>
             </div>
-          </div>
-          <PreviewFrame device={device} onClickCapture={stopLinks}>
-            {previewPage && (
-              <PublicSite
-                slug={site.slug}
-                content={content}
-                page={previewPage}
-                catalog={catalog}
-                preview
-              />
-            )}
-          </PreviewFrame>
-        </div>
-      </div>
+          )}
+        </DragOverlay>
+      </DndContext>
 
-      <dialog
-        ref={library}
-        aria-labelledby="library-title"
-        className="m-auto w-[min(720px,calc(100vw-32px))] rounded-lg border border-line-2 bg-surface p-0 text-ink backdrop:bg-black/60"
-      >
-        <div className="flex flex-col gap-5 p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex flex-col gap-1">
-              <h2 id="library-title" className="font-display text-h3 font-medium">
-                {t.library}
-              </h2>
-              <p className="text-sm text-ink-2">{t.libraryLead}</p>
-            </div>
-            <button
-              type="button"
-              aria-label={t.close}
-              onClick={() => library.current?.close()}
-              className="grid size-9 place-items-center rounded-sm text-muted hover:text-ink"
-            >
-              <Icon name="close" size={18} />
-            </button>
-          </div>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {BLOCK_TYPES.filter((type) => META[type].kinds.includes(site.kind)).map((type) => (
-              <li key={type}>
-                <button
-                  type="button"
-                  onClick={() => addBlock(type)}
-                  className="flex h-full w-full items-start gap-3 rounded-md border border-line bg-bg p-4 text-left transition-[border-color,transform] duration-200 ease-neon hover:-translate-y-0.5 hover:border-accent"
-                >
-                  <Icon name={META[type].icon} className="mt-0.5 shrink-0 text-accent" />
-                  <span className="flex flex-col gap-1">
-                    <b className="font-medium">{META[type].title}</b>
-                    <span className="text-sm text-muted">{META[type].description}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </dialog>
+      {/* Notion-style Searchable Block Picker / Slash Command Modal */}
+      <BlockPicker
+        open={pickerState.open}
+        siteKind={site.kind}
+        onPick={(type) => insertBlockAt(type, pickerState.insertIndex)}
+        onClose={() => setPickerState({ open: false, insertIndex: null })}
+      />
     </div>
   );
 }

@@ -61,73 +61,19 @@
       transparent 37px 74px
     );
 
-  /* Платформенные переменные оболочки (переопределяются в dark / light / zxc) */
+  /* Платформенные переменные оболочки — строго кроваво-тёмная тема ZXC */
   --ui-display: var(--font-cormorant-unicase);
   --ui-header-bg: rgba(0, 0, 0, 0.92);
   --ui-card-inset: inset 0 1px 0 rgba(189, 18, 25, 0.14);
   --ui-card-shadow: inset 0 1px 0 rgba(189, 18, 25, 0.18), 0 24px 60px rgba(0, 0, 0, 0.8);
   --ui-card-hover-shadow: inset 0 1px 0 rgba(227, 36, 43, 0.24), 0 14px 36px rgba(0, 0, 0, 0.65);
+  --r-sm: 1px;
+  --r-md: 2px;
+  --r-lg: 2px;
+  --r-btn: 2px;
 
   --gut: 16px;
   color-scheme: dark;
-}
-
-/* Спокойная тёмная тема («нормисная» ночная): графит, чистый светлый текст, шрифт Onest. */
-:root[data-ui-theme="dark"] {
-  --board: #0b0e14;
-  --bg: #0c0f16;
-  --surface: #131822;
-  --raised: #1a2130;
-  --ink: #e9edf5;
-  --ink-2: rgba(233, 237, 245, 0.8);
-  --muted: #8b95a7;
-  --line: rgba(233, 237, 245, 0.1);
-  --line-2: rgba(233, 237, 245, 0.18);
-  --accent: #5ab9fc;
-  --accent-ink: #08101c;
-  --second: #ffb545;
-  --glow: rgba(90, 185, 252, 0.28);
-  --zxc-body: rgba(233, 237, 245, 0.8);
-  --zxc-muted: #8b95a7;
-  --ui-display: var(--font-onest);
-  --ui-header-bg: rgba(12, 15, 22, 0.88);
-  --ui-card-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --ui-card-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.65);
-  --ui-card-hover-shadow: 0 14px 36px -16px rgba(0, 0, 0, 0.55);
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
-  --r-btn: 10px;
-  color-scheme: dark;
-}
-
-/* Светлая тема («нормисная» дневная): чистый нейтральный фон, высокий контраст, шрифт Onest. */
-:root[data-ui-theme="light"] {
-  --board: #edf0f5;
-  --bg: #f6f7fa;
-  --surface: #ffffff;
-  --raised: #edf0f5;
-  --ink: #11151d;
-  --ink-2: #3b4456;
-  --muted: #667085;
-  --line: rgba(17, 21, 29, 0.1);
-  --line-2: rgba(17, 21, 29, 0.18);
-  --accent: #1d6bf3;
-  --accent-ink: #ffffff;
-  --second: #d97706;
-  --glow: rgba(29, 107, 243, 0.18);
-  --zxc-body: #3b4456;
-  --zxc-muted: #667085;
-  --ui-display: var(--font-onest);
-  --ui-header-bg: rgba(255, 255, 255, 0.88);
-  --ui-card-inset: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --ui-card-shadow: 0 16px 40px -20px rgba(15, 23, 42, 0.14);
-  --ui-card-hover-shadow: 0 14px 32px -16px rgba(15, 23, 42, 0.16);
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
-  --r-btn: 10px;
-  color-scheme: light;
 }
 
 /* Явный контейнер ZXC (витрина /zxc, превью VCard, визитки стиля zxc) всегда сохраняет свою палитру. */
@@ -266,13 +212,6 @@
     background: #8f050c;
     color: #ffffff;
     -webkit-text-fill-color: #ffffff;
-  }
-
-  :root[data-ui-theme="dark"] ::selection,
-  :root[data-ui-theme="light"] ::selection {
-    background: color-mix(in srgb, var(--accent) 26%, transparent);
-    color: var(--ink);
-    -webkit-text-fill-color: var(--ink);
   }
 }
 
@@ -476,8 +415,6 @@
     filter: grayscale(0.55) contrast(1.05);
   }
 
-  /* Спокойные темы платформы (dark / light): убираем кровавые текстуры, шум и красные кнопки
-     на оболочке сайта, сохраняя 100% оригинальный вид внутри витрины /zxc и [data-site]. */
   .ui-landing-header {
     background: linear-gradient(
       180deg,
@@ -487,95 +424,7 @@
     );
   }
 
-  :root[data-ui-theme="dark"] .ui-landing-header,
-  :root[data-ui-theme="light"] .ui-landing-header {
-    background: var(--ui-header-bg);
-    border-bottom: 1px solid var(--line);
-  }
-
-  :root[data-ui-theme="dark"] .zxc-grain-stage::before,
-  :root[data-ui-theme="light"] .zxc-grain-stage::before {
-    display: none;
-  }
-
-  :root[data-ui-theme="dark"] .zxc-blood-display,
-  :root[data-ui-theme="light"] .zxc-blood-display {
-    background-image: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
-    -webkit-text-fill-color: currentColor;
-    color: var(--ink);
-    -webkit-mask-image: none;
-    mask-image: none;
-    font-weight: 600;
-  }
-
-  :root[data-ui-theme="dark"] .zxc-blood-text,
-  :root[data-ui-theme="light"] .zxc-blood-text {
-    background-image: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
-    -webkit-text-fill-color: currentColor;
-    color: var(--ink-2);
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-
-  :root[data-ui-theme="dark"] .zxc-blood-link:hover,
-  :root[data-ui-theme="light"] .zxc-blood-link:hover,
-  :root[data-ui-theme="dark"] .zxc-blood-link:hover .zxc-blood-text,
-  :root[data-ui-theme="light"] .zxc-blood-link:hover .zxc-blood-text,
-  :root[data-ui-theme="dark"] .zxc-blood-link:hover .zxc-blood-display,
-  :root[data-ui-theme="light"] .zxc-blood-link:hover .zxc-blood-display {
-    background-image: none;
-    color: var(--accent);
-  }
-
-  :root[data-ui-theme="dark"] .zxc-body-copy,
-  :root[data-ui-theme="light"] .zxc-body-copy {
-    font-family: var(--font-sans);
-    color: var(--ink-2);
-  }
-
-  :root[data-ui-theme="dark"] .zxc-btn,
-  :root[data-ui-theme="light"] .zxc-btn {
-    border: 1px solid transparent;
-    border-radius: var(--r-btn);
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-weight: 500;
-  }
-
-  :root[data-ui-theme="dark"] .zxc-btn:hover,
-  :root[data-ui-theme="light"] .zxc-btn:hover {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--accent) 88%, #fff);
-    color: var(--accent-ink);
-    box-shadow: 0 10px 28px -10px var(--glow);
-  }
-
-  :root[data-ui-theme="light"] .zxc-btn:hover {
-    background: color-mix(in srgb, var(--accent) 88%, #000);
-  }
-
-  :root[data-ui-theme="dark"] .zxc-rule-bottom,
-  :root[data-ui-theme="light"] .zxc-rule-bottom {
-    border-bottom: 1px solid var(--line);
-    border-image: none;
-  }
-
-  :root[data-ui-theme="dark"] .zxc-art-frame,
-  :root[data-ui-theme="light"] .zxc-art-frame {
-    background: var(--surface);
-    border-radius: var(--r-md);
-  }
-
-  :root[data-ui-theme="dark"] .zxc-art-frame img,
-  :root[data-ui-theme="light"] .zxc-art-frame img {
-    filter: none;
-  }
-
-  /* Восстановление фирменного ZXC внутри [data-ui-theme="zxc"] и [data-site] (независимо от темы html). */
+  /* Фирменный ZXC-стиль для витрины и визиток с data-style="zxc". */
   [data-ui-theme="zxc"].zxc-grain-stage::before,
   [data-ui-theme="zxc"] .zxc-grain-stage::before {
     display: block;

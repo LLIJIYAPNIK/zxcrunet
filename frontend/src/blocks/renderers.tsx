@@ -1079,6 +1079,17 @@ const RENDERERS: { [T in AnyBlock["type"]]: (props: Props<T>) => ReactNode } = {
   ...EDITORIAL_RENDERERS,
 };
 
+/** Renders a single block wrapped in its SectionFrame. */
+export function RenderBlock({ block, ctx }: { block: AnyBlock; ctx: RenderContext }) {
+  const Render = RENDERERS[block.type] as (props: Props<typeof block.type>) => ReactNode;
+  if (!Render) return null;
+  return (
+    <SectionFrame appearance={block.appearance}>
+      <Render id={anchorId(block)} settings={block.settings} ctx={ctx} />
+    </SectionFrame>
+  );
+}
+
 /** Renders visible blocks; a block that fails to render never breaks the page. */
 export function Blocks({ blocks, ctx }: { blocks: readonly AnyBlock[]; ctx: RenderContext }) {
   const fullCtx: RenderContext = { ...ctx, blocks };
@@ -1086,14 +1097,9 @@ export function Blocks({ blocks, ctx }: { blocks: readonly AnyBlock[]; ctx: Rend
     <>
       {blocks
         .filter((b) => !b.hidden)
-        .map((block) => {
-          const Render = RENDERERS[block.type] as (props: Props<typeof block.type>) => ReactNode;
-          return Render ? (
-            <SectionFrame key={block.id} appearance={block.appearance}>
-              <Render id={anchorId(block)} settings={block.settings} ctx={fullCtx} />
-            </SectionFrame>
-          ) : null;
-        })}
+        .map((block) => (
+          <RenderBlock key={block.id} block={block} ctx={fullCtx} />
+        ))}
     </>
   );
 }

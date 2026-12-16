@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
-import { UiThemeSwitcher } from "@/components/theme/UiThemeSwitcher";
 import { Chip } from "@/components/ui/Chip";
 import { ru } from "@/i18n/ru";
 
@@ -29,7 +28,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </Chip>
           </span>
           <div className="flex shrink-0 items-center gap-2.5 sm:gap-6">
-            <UiThemeSwitcher compact />
             <Link
               href="/app"
               className="zxc-blood-text zxc-blood-link font-display text-xs tracking-[0.06em] whitespace-nowrap uppercase no-underline sm:text-[15px] sm:tracking-[0.1em]"

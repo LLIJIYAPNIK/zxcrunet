@@ -48,7 +48,7 @@ async def test_create_edit_publish_resolve_delete(
     assert content["theme"] == {
         "accent": "#b6ff2e",
         "second": "#ff4f8b",
-        "style": "neon",
+        "style": "zxc",
         "heading_font": "",
         "body_font": "",
         "effects": {

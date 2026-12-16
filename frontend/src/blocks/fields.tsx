@@ -1,5 +1,20 @@
 "use client";
 
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import Image from "next/image";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
@@ -205,7 +220,93 @@ export function ChipsField({
   );
 }
 
-/** A list of sub-items with add / remove / move. */
+function SortableListItem({
+  id,
+  index,
+  total,
+  min,
+  heading,
+  onMoveUp,
+  onMoveDown,
+  onRemove,
+  children,
+}: {
+  id: string;
+  index: number;
+  total: number;
+  min: number;
+  heading: string;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onRemove: () => void;
+  children: ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+  });
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn(
+        "flex flex-col gap-3 rounded-md border border-line bg-bg p-3 transition-shadow",
+        isDragging && "relative z-20 border-accent shadow-[0_14px_34px_rgba(0,0,0,0.75)]",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+          <button
+            type="button"
+            aria-label={`${ru.builder.dragHint}: ${heading}`}
+            title={ru.builder.dragHint}
+            className="grid size-6 shrink-0 cursor-grab touch-none place-items-center rounded-sm text-muted hover:bg-raised hover:text-ink active:cursor-grabbing"
+            {...attributes}
+            {...listeners}
+          >
+            <Icon name="grip" size={14} />
+          </button>
+          <span className="shrink-0 font-mono text-[13px] text-muted">
+            {String(index + 1).padStart(2, "0")}
+          </span>
+          <span className="truncate">{heading}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1 text-muted">
+          <button
+            type="button"
+            aria-label={ru.builder.moveUp}
+            disabled={index === 0}
+            onClick={onMoveUp}
+            className="grid size-8 place-items-center rounded-sm hover:text-ink disabled:opacity-30"
+          >
+            <Icon name="up" size={16} />
+          </button>
+          <button
+            type="button"
+            aria-label={ru.builder.moveDown}
+            disabled={index === total - 1}
+            onClick={onMoveDown}
+            className="grid size-8 place-items-center rounded-sm hover:text-ink disabled:opacity-30"
+          >
+            <Icon name="down" size={16} />
+          </button>
+          <button
+            type="button"
+            aria-label={f.removeItem}
+            disabled={total <= min}
+            onClick={onRemove}
+            className="grid size-8 place-items-center rounded-sm hover:text-[#ffb3b3] disabled:opacity-30"
+          >
+            <Icon name="trash" size={16} />
+          </button>
+        </span>
+      </div>
+      {children}
+    </li>
+  );
+}
+
+/** A list of sub-items with drag-and-drop reorder, add, remove and move buttons. */
 export function ListField<T>({
   label,
   items,
@@ -225,67 +326,67 @@ export function ListField<T>({
   title: (item: T, index: number) => string;
   children: (item: T, update: (item: T) => void, index: number) => ReactNode;
 }) {
+  const prefix = useId();
+  const nextSeq = useRef(items.length);
+  const [keys, setKeys] = useState<string[]>(() => items.map((_, i) => `${prefix}-${i}`));
+
+  // Keep key array length synced if parent replaces items externally (e.g. undo/redo or block switch).
+  const itemKeys =
+    keys.length === items.length ? keys : items.map((_, i) => keys[i] ?? `${prefix}-ext-${i}`);
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+
   const move = (from: number, to: number) => {
-    const next = [...items];
-    const [moved] = next.splice(from, 1);
-    next.splice(to, 0, moved);
-    onChange(next);
+    if (from === to || to < 0 || to >= items.length) return;
+    setKeys(arrayMove(itemKeys, from, to));
+    onChange(arrayMove(items, from, to));
   };
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const from = itemKeys.indexOf(String(active.id));
+    const to = itemKeys.indexOf(String(over.id));
+    if (from !== -1 && to !== -1) move(from, to);
+  }
+
+  function add() {
+    nextSeq.current += 1;
+    setKeys([...itemKeys, `${prefix}-${nextSeq.current}`]);
+    onChange([...items, make()]);
+  }
+
+  function remove(index: number) {
+    setKeys(itemKeys.filter((_, j) => j !== index));
+    onChange(items.filter((_, j) => j !== index));
+  }
 
   return (
     <div className="flex flex-col gap-3">
       <span className="text-sm font-medium text-ink-2">{label}</span>
-      <ol className="flex flex-col gap-3">
-        {items.map((item, i) => (
-          <li key={i} className="flex flex-col gap-3 rounded-md border border-line bg-bg p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-sm font-medium">
-                <span className="mr-2 font-mono text-[13px] text-muted">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                {title(item, i)}
-              </span>
-              <span className="flex shrink-0 items-center gap-1 text-muted">
-                <button
-                  type="button"
-                  aria-label={ru.builder.moveUp}
-                  disabled={i === 0}
-                  onClick={() => move(i, i - 1)}
-                  className="grid size-8 place-items-center rounded-sm hover:text-ink disabled:opacity-30"
-                >
-                  <Icon name="up" size={16} />
-                </button>
-                <button
-                  type="button"
-                  aria-label={ru.builder.moveDown}
-                  disabled={i === items.length - 1}
-                  onClick={() => move(i, i + 1)}
-                  className="grid size-8 place-items-center rounded-sm hover:text-ink disabled:opacity-30"
-                >
-                  <Icon name="down" size={16} />
-                </button>
-                <button
-                  type="button"
-                  aria-label={f.removeItem}
-                  disabled={items.length <= min}
-                  onClick={() => onChange(items.filter((_, j) => j !== i))}
-                  className="grid size-8 place-items-center rounded-sm hover:text-[#ffb3b3] disabled:opacity-30"
-                >
-                  <Icon name="trash" size={16} />
-                </button>
-              </span>
-            </div>
-            {children(item, (next) => onChange(items.map((it, j) => (j === i ? next : it))), i)}
-          </li>
-        ))}
-      </ol>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <SortableContext items={itemKeys} strategy={verticalListSortingStrategy}>
+          <ol className="flex flex-col gap-3">
+            {items.map((item, i) => (
+              <SortableListItem
+                key={itemKeys[i]}
+                id={itemKeys[i]}
+                index={i}
+                total={items.length}
+                min={min}
+                heading={title(item, i)}
+                onMoveUp={() => move(i, i - 1)}
+                onMoveDown={() => move(i, i + 1)}
+                onRemove={() => remove(i)}
+              >
+                {children(item, (next) => onChange(items.map((it, j) => (j === i ? next : it))), i)}
+              </SortableListItem>
+            ))}
+          </ol>
+        </SortableContext>
+      </DndContext>
       {items.length < max && (
-        <Button
-          size="sm"
-          variant="secondary"
-          className="self-start"
-          onClick={() => onChange([...items, make()])}
-        >
+        <Button size="sm" variant="secondary" className="self-start" onClick={add}>
           <Icon name="plus" size={16} />
           {f.addItem}
         </Button>

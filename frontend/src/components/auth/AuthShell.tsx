@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
-import { UiThemeSwitcher } from "@/components/theme/UiThemeSwitcher";
 import { ru } from "@/i18n/ru";
 
 type AuthShellProps = {
@@ -21,7 +20,6 @@ export function AuthShell({ title, lead, children, footer }: AuthShellProps) {
           <Link href="/" aria-label={ru.auth.toHome} className="w-max no-underline">
             <Wordmark blood />
           </Link>
-          <UiThemeSwitcher compact />
         </div>
         <div className="flex flex-col gap-6 rounded-lg border border-line-2 bg-surface p-6 shadow-[var(--ui-card-shadow)] sm:p-8">
           <div className="flex flex-col gap-2">

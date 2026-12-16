@@ -31,7 +31,7 @@ async function Editor({ params }: { params: Params }) {
 
 export default function EditorPage({ params }: { params: Params }) {
   return (
-    <CabinetShell>
+    <CabinetShell workspace>
       <Editor params={params} />
     </CabinetShell>
   );

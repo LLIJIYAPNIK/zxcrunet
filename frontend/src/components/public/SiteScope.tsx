@@ -22,7 +22,7 @@ export function SiteScope({
   className?: string;
   children: ReactNode;
 }) {
-  const style = theme.style ?? "neon";
+  const style = theme.style ?? "zxc";
   const fonts = lookFonts(theme);
   return (
     <ThemeScope
@@ -31,8 +31,12 @@ export function SiteScope({
       look={style}
       data-site=""
       data-style={style}
-      data-ui-theme={style === "zxc" ? "zxc" : undefined}
-      className={cn(SITE_FONT_VARIABLES, className)}
+      data-ui-theme={style === "zxc" ? "zxc" : "site"}
+      className={cn(
+        SITE_FONT_VARIABLES,
+        "transition-[background-color,color,border-color] duration-300 ease-out",
+        className,
+      )}
       style={
         {
           "--site-display": fontVar(fonts.heading),

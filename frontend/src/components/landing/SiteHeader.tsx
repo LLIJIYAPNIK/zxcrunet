@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { ru } from "@/i18n/ru";
 
+import { HeaderAuthActions } from "./HeaderAuthActions";
+
 const LINKS = [
   { href: "#sides", label: ru.nav.sides },
   { href: "#palette", label: ru.nav.palette },
@@ -46,15 +48,6 @@ export function SiteHeader() {
                 <span aria-hidden="true">↗</span>
               </Link>
             </li>
-            <li>
-              <Link
-                href="/misawq"
-                className="zxc-blood-text zxc-blood-link zxc-rule-bottom inline-flex items-center gap-1.5 pb-1 font-display text-[15px] tracking-[0.07em] whitespace-nowrap uppercase no-underline"
-              >
-                {ru.nav.misawqShowcase}
-                <span aria-hidden="true">↗</span>
-              </Link>
-            </li>
           </ul>
         </nav>
 
@@ -66,25 +59,7 @@ export function SiteHeader() {
             zxc
             <span aria-hidden="true">↗</span>
           </Link>
-          <Link
-            href="/misawq"
-            className="zxc-blood-text zxc-blood-link hidden items-center gap-1 font-display text-sm tracking-[0.08em] whitespace-nowrap uppercase no-underline sm:inline-flex lg:hidden"
-          >
-            {ru.nav.misawqShowcase}
-            <span aria-hidden="true">↗</span>
-          </Link>
-          <Link
-            href="/app/login"
-            className="zxc-blood-text zxc-blood-link font-display text-[15px] tracking-[0.07em] whitespace-nowrap uppercase no-underline max-sm:hidden"
-          >
-            {ru.nav.login}
-          </Link>
-          <Link
-            href="/app/register"
-            className="zxc-btn inline-flex h-10 shrink-0 items-center px-4 font-display text-[14px] tracking-[0.08em] whitespace-nowrap uppercase no-underline"
-          >
-            {ru.nav.create}
-          </Link>
+          <HeaderAuthActions />
         </div>
       </div>
     </header>

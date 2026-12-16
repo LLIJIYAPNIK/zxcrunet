@@ -22,6 +22,17 @@ export const STYLES = {
     body: "cormorant",
     presets: ["zxc-blood", "blood", "bone", "scarlet", "mono"],
   },
+  classic: {
+    heading: "inter",
+    body: "inter",
+    presets: [
+      "classic-cobalt",
+      "classic-sage",
+      "classic-slate",
+      "classic-terracotta",
+      "classic-plum",
+    ],
+  },
   gothic: {
     heading: "cormorant",
     body: "lora",

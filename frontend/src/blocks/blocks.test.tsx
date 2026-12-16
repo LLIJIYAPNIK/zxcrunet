@@ -6,6 +6,11 @@ import { CatalogIndex, EMPTY_CATALOG } from "@/lib/catalog/catalog";
 import { Blocks } from "./renderers";
 import { SAMPLE_BUSINESS_BLOCKS } from "./sample";
 import {
+  SAMPLE_CLASSIC_BUSINESS_BLOCKS,
+  SAMPLE_CLASSIC_PERSONAL_BLOCKS,
+  SAMPLE_CLASSIC_PERSONAL_CATALOG,
+} from "./sample-classic";
+import {
   BLOCK_TYPES,
   META,
   SCHEMAS,
@@ -115,6 +120,39 @@ describe("renders", () => {
     expect(screen.getByRole("link", { name: /anna@example.com/ })).toHaveAttribute(
       "href",
       "mailto:anna@example.com",
+    );
+  });
+
+  it("renders classic business and personal showcase blocks", () => {
+    const business = render(
+      <Blocks
+        blocks={SAMPLE_CLASSIC_BUSINESS_BLOCKS}
+        ctx={{
+          address: "dmitry.zxc.ru.net",
+          siteTitle: "Дмитрий Соколов",
+          catalog: new CatalogIndex(EMPTY_CATALOG),
+        }}
+      />,
+    );
+    expect(business.getByRole("heading", { level: 1 })).toHaveTextContent("Дмитрий Соколов");
+    expect(business.getByText("Meridian UI Kit")).toBeInTheDocument();
+    business.unmount();
+
+    const personal = render(
+      <Blocks
+        blocks={SAMPLE_CLASSIC_PERSONAL_BLOCKS}
+        ctx={{
+          address: "elena.zxc.ru.net",
+          siteTitle: "Елена Морозова",
+          catalog: new CatalogIndex(SAMPLE_CLASSIC_PERSONAL_CATALOG),
+          basePath: "/personal",
+        }}
+      />,
+    );
+    expect(personal.getByRole("heading", { level: 1 })).toHaveTextContent("Елена Морозова");
+    expect(personal.getByRole("link", { name: /Мастер и Маргарита/i })).toHaveAttribute(
+      "href",
+      "/personal/books/master-and-margarita",
     );
   });
 

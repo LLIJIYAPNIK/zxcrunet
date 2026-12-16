@@ -65,15 +65,25 @@ describe("safeHue", () => {
 
 describe("derivePalette", () => {
   it.each(PRESETS.map((p) => [p.id, p] as const))(
-    "preset %s keeps its neon and passes contrast",
+    "preset %s keeps its accent and passes contrast",
     (_, preset) => {
-      const palette = derivePalette(preset.accent, preset.second);
+      const palette = derivePalette(preset.accent, preset.second, preset.style ?? "neon");
 
       expect(palette.accent).toBe(preset.accent);
       expect(contrast(palette.accent, palette.bg)).toBeGreaterThanOrEqual(MIN_ACCENT_CONTRAST);
       expect(contrast(palette.accentInk, palette.accent)).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  it("builds light surfaces and darkens bright accents for the classic style", () => {
+    const p = derivePalette("#5ab9fc", undefined, "classic");
+    const l = (hex: string) => rgbToHsl(hexToRgb(hex)).l;
+
+    expect(l(p.bg)).toBeGreaterThan(94);
+    expect(l(p.surface)).toBeGreaterThanOrEqual(99);
+    expect(contrast(p.accent, p.bg)).toBeGreaterThanOrEqual(MIN_ACCENT_CONTRAST);
+    expect(contrast(p.accentInk, p.accent)).toBeGreaterThanOrEqual(4.5);
+  });
 
   it("builds dark tinted surfaces in increasing lightness", () => {
     const p = derivePalette("#5ab9fc");

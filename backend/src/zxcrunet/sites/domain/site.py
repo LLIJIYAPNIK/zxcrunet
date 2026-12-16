@@ -45,6 +45,7 @@ class SiteStyle(StrEnum):
     GOTHIC = "gothic"
     EDITORIAL = "editorial"
     ZXC = "zxc"
+    CLASSIC = "classic"
 
 
 PARTICLE_MODES: frozenset[str] = frozenset(

@@ -2483,7 +2483,7 @@ export interface components {
              * @default neon
              * @enum {string}
              */
-            style: "neon" | "gothic" | "editorial" | "zxc";
+            style: "neon" | "gothic" | "editorial" | "zxc" | "classic";
         };
         /** TitleIn */
         TitleIn: {
@@ -2642,7 +2642,7 @@ export interface components {
             /** Slug */
             slug?: string | null;
             /** Style */
-            style?: ("neon" | "gothic" | "editorial" | "zxc") | null;
+            style?: ("neon" | "gothic" | "editorial" | "zxc" | "classic") | null;
             /** Title */
             title?: string | null;
         };

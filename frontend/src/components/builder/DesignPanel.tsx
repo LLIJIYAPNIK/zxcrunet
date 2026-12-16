@@ -73,7 +73,9 @@ function StyleCard({
                 ? "stars"
                 : style === "zxc"
                   ? "diagonal"
-                  : "rings"
+                  : style === "classic"
+                    ? "dots"
+                    : "rings"
           }
         />
         <span className="label relative">zxcrunet</span>

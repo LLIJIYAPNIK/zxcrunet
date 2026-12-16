@@ -3833,7 +3833,8 @@
               "neon",
               "gothic",
               "editorial",
-              "zxc"
+              "zxc",
+              "classic"
             ],
             "title": "Style",
             "type": "string"
@@ -4410,7 +4411,8 @@
                   "neon",
                   "gothic",
                   "editorial",
-                  "zxc"
+                  "zxc",
+                  "classic"
                 ],
                 "type": "string"
               },

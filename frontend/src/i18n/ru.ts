@@ -12,7 +12,8 @@ export const ru = {
     domains: "Домены",
     steps: "Как начать",
     zxcShowcase: "zxc-страница",
-    misawqShowcase: "misawq",
+    businessShowcase: "Бизнес",
+    personalShowcase: "Личное",
     login: "Войти",
     create: "Создать визитку",
     skip: "Перейти к содержанию",
@@ -545,6 +546,10 @@ export const ru = {
         zxc: {
           name: "ZXC",
           text: "Абсолютно чёрный фон, кровавый Cormorant Unicase с фактурой, ч/б иллюстрации и резкие линии.",
+        },
+        classic: {
+          name: "Классика",
+          text: "Светлый чистый фон, графитовый текст, мягкие карточки и спокойный акцент — как аккуратное портфолио.",
         },
       },
       effectsTitle: "Атмосфера и плеер",

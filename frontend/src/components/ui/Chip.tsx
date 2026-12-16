@@ -29,9 +29,9 @@ export function Chip({ variant = "default", className, ...rest }: ChipProps) {
 type BadgeTone = "default" | "accent" | "done";
 
 const badgeTones: Record<BadgeTone, string> = {
-  default: "border-line-2 bg-[rgba(0,0,0,.82)] text-ink-2",
+  default: "border-line-2 bg-surface/90 text-ink-2 backdrop-blur-xs",
   accent: "border-accent bg-accent text-accent-ink",
-  done: "border-[color-mix(in_srgb,var(--accent)_60%,transparent)] bg-[rgba(0,0,0,.82)] text-accent",
+  done: "border-[color-mix(in_srgb,var(--accent)_60%,transparent)] bg-surface/90 text-accent backdrop-blur-xs",
 };
 
 type BadgeProps = ComponentProps<"span"> & { tone?: BadgeTone };

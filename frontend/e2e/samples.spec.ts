@@ -10,6 +10,13 @@ const PAGES = [
   ["zxc-page", "/zxc", "Александр Кулебякин"],
   ["zxc-detail", "/zxc/games/dark-souls-iii", "Dark Souls III"],
   ["zxc-sample-detail", "/ui/sample/zxc/games/cyberpunk-2077", "Cyberpunk 2077"],
+  [
+    "classic-business",
+    "/business",
+    "Дмитрий Соколов — инженер интерфейсов и продуктовый архитектор",
+  ],
+  ["classic-personal", "/personal", "Елена Морозова"],
+  ["classic-personal-detail", "/personal/books/master-and-margarita", "Мастер и Маргарита"],
 ] as const;
 
 for (const [name, path, heading] of PAGES) {
@@ -94,4 +101,14 @@ test("zxc block sample navigates deep inside /ui/sample/zxc without 404", async 
     .click();
   await expect(page).toHaveURL(/\/ui\/sample\/zxc\/films\/blade-runner-2049$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Бегущий по лезвию 2049");
+});
+
+test("classic personal page opens book detail without 404", async ({ page }) => {
+  await page.goto("/personal");
+  await page
+    .getByRole("link", { name: /Мастер и Маргарита/i })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/personal\/books\/master-and-margarita$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Мастер и Маргарита");
 });

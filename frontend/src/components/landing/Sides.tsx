@@ -12,6 +12,8 @@ function SideCard({
   meta,
   href,
   cta,
+  secondaryHref,
+  secondaryCta,
   offset = false,
 }: {
   side: Side;
@@ -19,6 +21,8 @@ function SideCard({
   meta: string;
   href: string;
   cta: string;
+  secondaryHref?: string;
+  secondaryCta?: string;
   offset?: boolean;
 }) {
   return (
@@ -50,18 +54,29 @@ function SideCard({
           </span>
         ))}
       </div>
-      <Link
-        href={href}
-        className="zxc-blood-text zxc-blood-link mt-5 inline-flex w-max items-center gap-3 font-display text-base tracking-[0.08em] uppercase"
-      >
-        {cta}
-        <span
-          aria-hidden="true"
-          className="transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-0.5"
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <Link
+          href={href}
+          className="zxc-blood-text zxc-blood-link inline-flex w-max items-center gap-2.5 font-display text-base tracking-[0.08em] uppercase"
         >
-          ↗
-        </span>
-      </Link>
+          {cta}
+          <span
+            aria-hidden="true"
+            className="transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-0.5"
+          >
+            ↗
+          </span>
+        </Link>
+        {secondaryHref && secondaryCta && (
+          <Link
+            href={secondaryHref}
+            className="zxc-blood-text zxc-blood-link inline-flex w-max items-center gap-2 font-display text-sm tracking-[0.08em] uppercase opacity-80 hover:opacity-100"
+          >
+            {secondaryCta}
+            <span aria-hidden="true">↗</span>
+          </Link>
+        )}
+      </div>
     </article>
   );
 }
@@ -76,15 +91,19 @@ export function Sides() {
           side={t.business}
           image="/zxc/art-01.jpg"
           meta="01 · Профиль / работа"
-          href="/ui/sample"
-          cta="Смотреть бизнес-визитку"
+          href="/business"
+          cta="Смотреть классическую бизнес-визитку"
+          secondaryHref="/ui/sample"
+          secondaryCta="Неоновый вариант"
         />
         <SideCard
           side={t.personal}
           image="/zxc/art-04.jpg"
-          meta="02 · Игры / аниме / кино"
-          href="/zxc"
-          cta="Открыть zxc-страницу"
+          meta="02 · Книги / кино / игры"
+          href="/personal"
+          cta="Открыть классическую личную"
+          secondaryHref="/zxc"
+          secondaryCta="В стиле ZXC"
           offset
         />
       </div>

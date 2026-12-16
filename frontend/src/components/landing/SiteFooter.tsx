@@ -11,11 +11,14 @@ export function SiteFooter() {
           <Wordmark blood />
         </Link>
         <div className="flex flex-wrap items-center gap-6 font-display text-base tracking-[0.08em] uppercase">
+          <Link href="/business" className="zxc-blood-text zxc-blood-link">
+            {ru.nav.businessShowcase}
+          </Link>
+          <Link href="/personal" className="zxc-blood-text zxc-blood-link">
+            {ru.nav.personalShowcase}
+          </Link>
           <Link href="/zxc" className="zxc-blood-text zxc-blood-link">
             {ru.nav.zxcShowcase}
-          </Link>
-          <Link href="/ui/sample/zxc" className="zxc-blood-text zxc-blood-link">
-            Стиль zxc
           </Link>
           <Link href="/ui" className="zxc-blood-text zxc-blood-link">
             {ru.footer.showcase}

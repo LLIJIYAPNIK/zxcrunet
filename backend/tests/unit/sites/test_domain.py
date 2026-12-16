@@ -153,6 +153,7 @@ def test_theme_look_keeps_colours_and_checks_fonts() -> None:
         "lora",
     )
     assert theme.with_colors("#00E5FF", "#FFB545").style == SiteStyle.GOTHIC
+    assert theme.with_look(SiteStyle.CLASSIC, "inter", "inter").style == SiteStyle.CLASSIC
     assert theme.with_look(SiteStyle.NEON, "", "").heading_font == ""
     with pytest.raises(InvalidThemeError):
         theme.with_look(SiteStyle.GOTHIC, "comic-sans", "")

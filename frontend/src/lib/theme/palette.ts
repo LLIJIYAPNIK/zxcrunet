@@ -9,6 +9,7 @@ export type PalettePreset = {
   name: string;
   accent: string;
   second: string;
+  style?: PaletteStyle;
 };
 
 export const PRESETS: readonly PalettePreset[] = [
@@ -41,6 +42,18 @@ export const PRESETS: readonly PalettePreset[] = [
   { id: "amber-451", name: "Янтарь 451°", accent: "#ffa45c", second: "#e8cfa0" },
   { id: "noir-silver", name: "Серебро нуар", accent: "#b8d3f8", second: "#ebc1c2" },
   { id: "emerald-study", name: "Изумруд", accent: "#7ce0b3", second: "#e8cfa0" },
+  // Classic: clean daylight accents for light-background cards.
+  { id: "classic-cobalt", name: "Кобальт", accent: "#2563eb", second: "#0f766e", style: "classic" },
+  { id: "classic-sage", name: "Шалфей", accent: "#0f766e", second: "#b45309", style: "classic" },
+  { id: "classic-slate", name: "Графит", accent: "#334155", second: "#2563eb", style: "classic" },
+  {
+    id: "classic-terracotta",
+    name: "Терракота",
+    accent: "#c2410c",
+    second: "#0f766e",
+    style: "classic",
+  },
+  { id: "classic-plum", name: "Слива", accent: "#6d28d9", second: "#0e7490", style: "classic" },
 ];
 
 export const DEFAULT_PRESET = PRESETS[0];
@@ -68,10 +81,18 @@ export function safeHue(hue: number): number {
   return hue;
 }
 
-/** Raises the colour's lightness until it reaches `min` contrast against `background`. */
+/** Adjusts lightness (up on dark grounds, down on light grounds) until `min` contrast is met. */
 export function ensureContrast(color: string, background: string, min: number): string {
   const hsl = rgbToHsl(hexToRgb(color));
   let current = normalizeHex(color);
+  const lightBg = contrast("#000000", background) > contrast("#ffffff", background);
+  if (lightBg) {
+    while (contrast(current, background) < min && hsl.l > 12) {
+      hsl.l = Math.max(12, hsl.l - 2);
+      current = hslToHex(hsl);
+    }
+    return current;
+  }
   while (contrast(current, background) < min && hsl.l < 95) {
     hsl.l = Math.min(95, hsl.l + 2);
     current = hslToHex(hsl);
@@ -83,12 +104,13 @@ function pickInk(accent: string): string {
   return contrast(accent, INK_DARK) >= contrast(accent, INK_LIGHT) ? INK_DARK : INK_LIGHT;
 }
 
-/** Background tints and glow strength per card style: zxc is pure pitch-black. */
+/** Background tints and glow strength per card style: zxc is pitch-black, classic is clean daylight. */
 const GROUNDS = {
   neon: { bg: [28, 4.6], surface: [24, 8.4], raised: [20, 12], glow: 0.38 },
   gothic: { bg: [14, 3.6], surface: [12, 7.4], raised: [10, 10.8], glow: 0.2 },
   editorial: { bg: [18, 2.8], surface: [16, 6.2], raised: [14, 9.8], glow: 0.28 },
   zxc: { bg: [0, 0], surface: [12, 4.2], raised: [12, 7.8], glow: 0.28 },
+  classic: { bg: [14, 97.5], surface: [0, 100], raised: [14, 94], glow: 0.14 },
 } as const;
 
 export type PaletteStyle = keyof typeof GROUNDS;
@@ -101,7 +123,7 @@ export function derivePalette(
   const raw = normalizeHex(accentInput);
   const { h } = rgbToHsl(hexToRgb(raw));
   const tint = safeHue(Math.round(h));
-  const ground = GROUNDS[style];
+  const ground = GROUNDS[style] ?? GROUNDS.neon;
 
   const bg = hslToHex({ h: tint, s: ground.bg[0], l: ground.bg[1] });
   const surface = hslToHex({ h: tint, s: ground.surface[0], l: ground.surface[1] });
@@ -126,7 +148,7 @@ export function derivePalette(
 }
 
 export function presetPalette(preset: PalettePreset): Palette {
-  return derivePalette(preset.accent, preset.second);
+  return derivePalette(preset.accent, preset.second, preset.style ?? "neon");
 }
 
 /** CSS custom properties for a palette, to put on any element as inline `style`. */

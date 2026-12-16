@@ -93,7 +93,7 @@ export function BlockPicker({
       onClick={(e) => {
         if (e.target === dialogRef.current) closePicker();
       }}
-      className="m-auto w-[min(740px,calc(100vw-24px))] rounded-md border border-line-2 bg-surface p-0 text-ink shadow-[0_32px_90px_rgba(0,0,0,0.92)] backdrop:bg-black/75 backdrop:backdrop-blur-[2px]"
+      className="m-auto w-[min(740px,calc(100vw-24px))] rounded-md border border-line-2 bg-surface p-0 text-ink shadow-[0_32px_90px_rgba(0,0,0,0.92)] transition-[opacity,transform] duration-200 ease-out backdrop:bg-black/75 backdrop:backdrop-blur-[3px] starting:scale-[0.97] starting:opacity-0"
     >
       <div className="flex max-h-[82vh] flex-col" onKeyDown={onKeyDown}>
         {/* Header + Search */}

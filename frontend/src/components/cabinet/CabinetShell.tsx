@@ -53,7 +53,7 @@ export function CabinetShell({
         className={
           workspace
             ? "flex min-h-0 flex-1 flex-col md:overflow-hidden"
-            : "wrap flex-1 py-10 lg:py-14"
+            : "animate-page-in wrap flex-1 py-10 lg:py-14"
         }
       >
         <Suspense

@@ -21,7 +21,7 @@ export function AuthShell({ title, lead, children, footer }: AuthShellProps) {
             <Wordmark blood />
           </Link>
         </div>
-        <div className="flex flex-col gap-6 rounded-lg border border-line-2 bg-surface p-6 shadow-[var(--ui-card-shadow)] sm:p-8">
+        <div className="animate-page-in flex flex-col gap-6 rounded-lg border border-line-2 bg-surface p-6 shadow-[var(--ui-card-shadow)] sm:p-8">
           <div className="flex flex-col gap-2">
             <h1 className="zxc-blood-display font-display text-[36px] leading-none font-normal tracking-[-0.02em]">
               {title}

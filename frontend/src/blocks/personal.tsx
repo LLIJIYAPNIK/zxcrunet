@@ -94,7 +94,7 @@ function Profile({ id, settings: s, ctx }: Props<"profile">) {
     return (
       <header
         id={id}
-        className="relative isolate grid min-h-[min(86svh,980px)] grid-cols-1 overflow-hidden border-b border-line bg-black @3xl:grid-cols-2"
+        className="relative isolate grid min-h-[520px] grid-cols-1 overflow-hidden border-b border-line bg-black @3xl:min-h-[min(86svh,980px)] @3xl:grid-cols-2"
       >
         {leftArt && (
           <div className="pointer-events-none absolute top-0 left-[-6%] -z-20 h-full w-[56%] @max-3xl:top-[6%] @max-3xl:left-[-18%] @max-3xl:h-auto @max-3xl:w-[78cqi] @max-3xl:aspect-square">

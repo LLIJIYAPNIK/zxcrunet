@@ -196,7 +196,7 @@ function Hero({ id, settings: s, ctx }: Props<"hero">) {
       <header
         id={id}
         data-hero="fullscreen"
-        className="relative isolate flex min-h-[min(100svh,60rem)] items-center overflow-hidden pt-24 pb-20 @3xl:pt-28"
+        className="relative isolate flex min-h-[480px] items-center overflow-hidden pt-20 pb-16 @3xl:min-h-[min(92svh,60rem)] @3xl:pt-28 @3xl:pb-20"
       >
         {(desktopBg || mobileBg) && (
           <span aria-hidden="true" className="absolute inset-0 -z-10">
@@ -259,7 +259,7 @@ function Hero({ id, settings: s, ctx }: Props<"hero">) {
       <header
         id={id}
         data-hero="editorial"
-        className="relative isolate flex min-h-[min(100svh,64rem)] flex-col overflow-hidden bg-bg"
+        className="relative isolate flex min-h-[500px] flex-col overflow-hidden bg-bg @3xl:min-h-[min(94svh,64rem)]"
       >
         {(desktopBg || mobileBg) && (
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20">
@@ -401,7 +401,7 @@ function Hero({ id, settings: s, ctx }: Props<"hero">) {
       <header
         id={id}
         data-hero="dual-art"
-        className="relative isolate grid min-h-[min(100svh,64rem)] grid-cols-1 overflow-hidden border-b border-line bg-black @3xl:grid-cols-2"
+        className="relative isolate grid min-h-[520px] grid-cols-1 overflow-hidden border-b border-line bg-black @3xl:min-h-[min(94svh,64rem)] @3xl:grid-cols-2"
       >
         {leftArt && (
           <div
@@ -958,7 +958,7 @@ function Contacts({ id, settings: s }: Props<"contacts">) {
     return (
       <section
         id={id}
-        className="relative isolate flex min-h-[min(78svh,880px)] scroll-mt-20 flex-col justify-center overflow-hidden border-t border-line py-20 @3xl:py-28"
+        className="relative isolate flex min-h-[420px] scroll-mt-20 flex-col justify-center overflow-hidden border-t border-line py-16 @3xl:min-h-[min(78svh,880px)] @3xl:py-28"
       >
         {s.background && (
           <div className="pointer-events-none absolute top-0 right-[-7%] -z-20 h-full w-[54%] opacity-75 @max-3xl:top-auto @max-3xl:right-[-18%] @max-3xl:bottom-0 @max-3xl:h-[72%] @max-3xl:w-[84%] @max-3xl:opacity-60">

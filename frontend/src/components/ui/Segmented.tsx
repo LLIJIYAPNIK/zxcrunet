@@ -15,7 +15,7 @@ type SegmentedProps<T extends string> = {
   className?: string;
 };
 
-/** Two-to-four exclusive options in one pill, e.g. «Бизнес | Личное». */
+/** Two-to-four exclusive options in one pill with a smooth sliding active indicator. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -23,13 +23,26 @@ export function Segmented<T extends string>({
   label,
   className,
 }: SegmentedProps<T>) {
+  const activeIndex = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  );
+
   return (
     <div
       role="group"
       aria-label={label}
-      className={cn("grid rounded-md border border-line bg-surface p-1", className)}
+      className={cn("relative grid rounded-sm border border-line bg-bg p-1", className)}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-[1px] bg-accent shadow-[0_0_16px_-4px_var(--glow)] transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{
+          width: `calc((100% - 8px) / ${options.length})`,
+          transform: `translateX(${activeIndex * 100}%)`,
+        }}
+      />
       {options.map((opt) => (
         <button
           key={opt.value}
@@ -37,8 +50,8 @@ export function Segmented<T extends string>({
           aria-pressed={opt.value === value}
           onClick={() => onChange(opt.value)}
           className={cn(
-            "h-10 rounded-[9px] px-3 text-[15px] font-medium transition-colors duration-200",
-            opt.value === value ? "bg-accent text-accent-ink" : "text-ink-2 hover:text-ink",
+            "relative z-10 h-9 cursor-pointer truncate rounded-[1px] px-3 text-[14px] font-medium transition-colors duration-200",
+            opt.value === value ? "text-accent-ink" : "text-ink-2 hover:text-ink",
           )}
         >
           {opt.label}

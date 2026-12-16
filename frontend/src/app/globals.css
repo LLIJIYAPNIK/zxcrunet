@@ -196,6 +196,10 @@
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     background: var(--bg);
     color: var(--ink);
@@ -580,6 +584,15 @@
 
   /* Появление первого экрана: дети элемента с data-enter въезжают по очереди. */
   @media (prefers-reduced-motion: no-preference) {
+    .animate-panel-in {
+      animation: panel-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .animate-inspector-in {
+      animation: inspector-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .animate-page-in {
+      animation: page-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
     [data-enter] > * {
       animation: var(--animate-enter);
     }
@@ -598,7 +611,43 @@
   }
 }
 
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes inspector-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {

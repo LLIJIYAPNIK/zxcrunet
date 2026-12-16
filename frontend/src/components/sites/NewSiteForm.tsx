@@ -185,7 +185,7 @@ export function NewSiteForm() {
     params.get("kind") === "personal" ? "personal" : "business",
   );
   const [template, setTemplate] = useState<StarterTemplate>(
-    params.get("template") === "blank" ? "blank" : "zxc",
+    params.get("template") === "zxc" ? "zxc" : "blank",
   );
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState(sanitizeSlug(params.get("slug") ?? ""));

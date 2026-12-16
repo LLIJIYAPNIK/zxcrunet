@@ -180,8 +180,8 @@ export function PublicSite({
               <ul
                 className={cn("flex flex-wrap items-center gap-y-1", isZxc ? "gap-x-6" : "gap-x-7")}
               >
-                {nav.map((item) => (
-                  <li key={item.href}>
+                {nav.map((item, i) => (
+                  <li key={`${item.href}-${i}`}>
                     <a
                       href={item.href}
                       aria-current={item.current ? "page" : undefined}

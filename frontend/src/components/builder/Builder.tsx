@@ -946,8 +946,8 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
                   ) : (
                     <>
                       {blocks.length === 0 && (
-                        <p className="rounded-sm border border-dashed border-line p-3 text-xs text-ink-2">
-                          {t.empty}
+                        <p className="rounded-sm border border-dashed border-line p-3 text-xs text-muted">
+                          {n.outlineEmpty}
                         </p>
                       )}
                       <DndContext

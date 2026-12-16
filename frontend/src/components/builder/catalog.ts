@@ -1,6 +1,6 @@
 import { BLOCK_TYPES, META, type AnyBlock, type BlockType } from "@/blocks/schemas";
 
-export type BlockCategory = "all" | "hero" | "content" | "media" | "personal" | "interactive";
+export type BlockCategory = "all" | "hero" | "content" | "media" | "personal";
 
 export const BLOCK_CATEGORIES: readonly BlockCategory[] = [
   "all",
@@ -8,8 +8,18 @@ export const BLOCK_CATEGORIES: readonly BlockCategory[] = [
   "content",
   "media",
   "personal",
-  "interactive",
 ];
+
+/** Studio blocks removed together with the misawq showcase; excluded from builder library/palette. */
+export const RETIRED_BLOCK_TYPES: ReadonlySet<BlockType> = new Set<BlockType>([
+  "moodboard",
+  "spotlight",
+  "gallery",
+  "marquee_banner",
+  "showcase",
+  "panorama",
+  "ask",
+]);
 
 export const BLOCK_CATEGORY_OF: Record<BlockType, Exclude<BlockCategory, "all">> = {
   hero: "hero",
@@ -39,7 +49,7 @@ export const BLOCK_CATEGORY_OF: Record<BlockType, Exclude<BlockCategory, "all">>
   quotes: "personal",
   playlist: "personal",
   posts: "personal",
-  ask: "interactive",
+  ask: "content",
 };
 
 const KEYWORDS: Record<BlockType, string> = {
@@ -80,6 +90,7 @@ export function filterBlockTypes(
 ): BlockType[] {
   const q = query.trim().toLowerCase().replace(/^\/+/, "");
   return BLOCK_TYPES.filter((type) => {
+    if (RETIRED_BLOCK_TYPES.has(type)) return false;
     const meta = META[type];
     if (!meta.kinds.includes(siteKind)) return false;
     if (category !== "all" && BLOCK_CATEGORY_OF[type] !== category) return false;

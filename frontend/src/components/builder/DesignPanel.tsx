@@ -129,17 +129,25 @@ export function DesignPanel({
     onChange({ effects: { ...effects, ...patch } });
   }
 
+  function selectStyle(nextStyle: SiteStyle) {
+    const patch: Partial<Theme> = { style: nextStyle };
+    // Reset explicitly saved fonts when they were just the previous style's defaults.
+    if (theme.heading_font === defaults.heading) patch.heading_font = "";
+    if (theme.body_font === defaults.body) patch.body_font = "";
+    onChange(patch);
+  }
+
   return (
     <div
       className={cn(
-        "flex flex-col gap-7 rounded-lg border border-line bg-surface p-5",
+        "@container flex flex-col gap-6 rounded-sm border border-line bg-surface p-3.5",
         SITE_FONT_VARIABLES,
       )}
       style={FACES}
     >
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-h3 font-medium">{t.title}</h2>
-        <p className="text-sm text-ink-2">{t.lead}</p>
+        <p className="text-xs leading-relaxed text-ink-2">{t.lead}</p>
       </div>
 
       <fieldset className="flex flex-col gap-2">
@@ -147,7 +155,7 @@ export function DesignPanel({
         <div
           role="radiogroup"
           aria-label={t.style}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-2.5 @xs:grid-cols-2"
         >
           {SITE_STYLES.map((s) => (
             <StyleCard
@@ -155,7 +163,7 @@ export function DesignPanel({
               style={s}
               theme={theme}
               selected={s === style}
-              onSelect={() => onChange({ style: s })}
+              onSelect={() => selectStyle(s)}
             />
           ))}
         </div>

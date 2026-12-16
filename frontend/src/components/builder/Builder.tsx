@@ -183,11 +183,15 @@ function EmptyCanvasDropzone({
 
   const starters: BlockType[] =
     siteKind === "personal"
-      ? ["profile", "split", "shelf", "gallery"]
+      ? ["profile", "split", "shelf", "playlist"]
       : ["hero", "facts", "projects", "contacts"];
 
   return (
-    <div ref={setNodeRef} className="flex flex-1 items-center justify-center p-6 sm:p-12">
+    <div
+      ref={setNodeRef}
+      data-builder-chrome=""
+      className="flex flex-1 items-center justify-center p-6 sm:p-12"
+    >
       <div
         className={cn(
           "flex w-full max-w-xl flex-col items-center gap-5 rounded-sm border border-dashed p-8 text-center transition-all",
@@ -678,12 +682,17 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
   const selectedError = selected ? validateBlock(selected) : null;
   const isPaletteDrag = activeDrag?.kind === "palette";
 
+  // Keep right inspector scrolled to top whenever a different block is selected.
+  useEffect(() => {
+    inspectorRef.current?.querySelector("[data-inspector-scroll]")?.scrollTo({ top: 0 });
+  }, [selectedId]);
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-bg text-ink">
+    <div className="flex min-h-0 flex-1 flex-col bg-bg text-ink md:overflow-hidden">
       {dialog}
 
       {/* Top Notion-style Workspace Bar */}
-      <div className="z-30 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface/95 px-3 py-2.5 backdrop-blur-md sm:px-4">
+      <div className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-line bg-surface/95 px-3 py-2 backdrop-blur-md sm:gap-3 sm:px-4">
         {/* Left: back + title + status */}
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <button
@@ -693,7 +702,7 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
             aria-label={n.toggleSidebar}
             title={n.toggleSidebar}
             className={cn(
-              "hidden size-8 shrink-0 cursor-pointer place-items-center rounded-sm border transition-colors lg:grid",
+              "hidden size-8 shrink-0 cursor-pointer place-items-center rounded-sm border transition-colors md:grid",
               sidebarOpen
                 ? "border-line-2 bg-raised text-ink"
                 : "border-line bg-bg text-muted hover:text-ink",
@@ -863,8 +872,8 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
         </div>
       )}
 
-      {/* Mobile pane tabs */}
-      <div className="border-b border-line bg-surface px-3 py-2 lg:hidden">
+      {/* Mobile pane tabs (phones only; tablets 768px+ get the multi-pane workspace) */}
+      <div className="shrink-0 border-b border-line bg-surface px-3 py-2 md:hidden">
         <Segmented
           label={t.title}
           value={mobilePane}
@@ -884,13 +893,13 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
         onDragStart={onWorkspaceDragStart}
         onDragEnd={onWorkspaceDragEnd}
       >
-        <div className="flex min-h-0 flex-1 overflow-hidden lg:h-[calc(100vh-110px)]">
+        <div className="flex min-h-0 flex-1 md:overflow-hidden">
           {/* LEFT SIDEBAR: Structure Outline / Draggable Palette / Site Design */}
           <aside
             className={cn(
-              "flex w-full shrink-0 flex-col border-r border-line bg-surface lg:w-[296px] xl:w-[316px]",
-              !sidebarOpen && "lg:hidden",
-              mobilePane !== "blocks" && "max-lg:hidden",
+              "flex min-h-0 w-full shrink-0 flex-col border-r border-line bg-surface md:h-full md:w-[248px] lg:w-[296px] xl:w-[324px] 2xl:w-[356px]",
+              !sidebarOpen && "md:hidden",
+              mobilePane !== "blocks" && "max-md:hidden",
             )}
           >
             <div className="border-b border-line p-3">
@@ -1011,14 +1020,14 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
           <div
             onClick={() => setSelectedId(null)}
             className={cn(
-              "relative flex min-w-0 flex-1 flex-col overflow-y-auto bg-[#040203] [background-image:radial-gradient(rgba(189,18,25,0.16)_1px,transparent_1px)] [background-size:20px_20px]",
-              mobilePane !== "canvas" && "max-lg:hidden",
+              "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[#040203] [background-image:radial-gradient(rgba(189,18,25,0.16)_1px,transparent_1px)] [background-size:20px_20px] md:h-full",
+              mobilePane !== "canvas" && "max-md:hidden",
             )}
           >
             <div
               className={cn(
                 "flex min-h-full w-full flex-1 flex-col",
-                device === "mobile" ? "px-3 py-6" : "p-0 sm:p-4",
+                device === "mobile" ? "px-3 py-6" : "p-0 sm:p-4 2xl:p-6",
               )}
             >
               <div
@@ -1028,7 +1037,7 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
                   "mx-auto flex min-h-full flex-1 flex-col overflow-x-clip border border-line-2 bg-bg shadow-[0_24px_90px_rgba(0,0,0,0.95)] transition-[width,border-radius] duration-200",
                   device === "mobile"
                     ? "w-[390px] max-w-full rounded-[28px] border-2"
-                    : "w-full max-w-[1280px] rounded-sm",
+                    : "w-full max-w-[1320px] rounded-sm",
                 )}
               >
                 {previewPage && (
@@ -1110,7 +1119,10 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
                             ))}
 
                             {/* Bottom Notion-style quick append trigger */}
-                            <div className="mx-auto mt-4 flex items-center justify-center px-4">
+                            <div
+                              data-builder-chrome=""
+                              className="mx-auto mt-4 flex items-center justify-center px-4"
+                            >
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -1136,14 +1148,14 @@ export function Builder({ initial, emailVerified, catalog = EMPTY_CATALOG }: Bui
             </div>
           </div>
 
-          {/* RIGHT CONTEXTUAL INSPECTOR: opens when a block is selected */}
+          {/* RIGHT CONTEXTUAL INSPECTOR: pinned to right edge, scrolls independently */}
           {selected && SelectedEditor && (
             <section
               ref={inspectorRef}
               aria-label={titleOf(selected)}
               className={cn(
-                "flex w-full shrink-0 flex-col border-l border-line bg-surface lg:w-[360px] xl:w-[400px]",
-                mobilePane !== "inspector" && "max-lg:hidden",
+                "flex min-h-0 w-full shrink-0 flex-col border-l border-line bg-surface md:h-full md:w-[292px] lg:w-[356px] xl:w-[400px] 2xl:w-[436px]",
+                mobilePane !== "inspector" && "max-md:hidden",
               )}
             >
               {/* Sticky Inspector Header */}

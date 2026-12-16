@@ -70,7 +70,10 @@ export function PalettePicker({
       <div
         role="radiogroup"
         aria-label={t.presetsLabel}
-        className={cn("grid gap-2", compact ? "grid-cols-8" : "grid-cols-3 @md:grid-cols-5")}
+        className={cn(
+          "grid gap-2",
+          compact ? "grid-cols-8" : "grid-cols-2 @xs:grid-cols-3 @md:grid-cols-5",
+        )}
       >
         {presetsFor(look).map((preset) => {
           const selected = value.presetId === preset.id;
@@ -107,7 +110,7 @@ export function PalettePicker({
       </div>
 
       {!compact && (
-        <div className="flex flex-col gap-5 rounded-lg border border-line p-4 sm:p-5">
+        <div className="flex min-w-0 flex-col gap-4 rounded-sm border border-line bg-bg/50 p-3 @md:p-5">
           <div className="flex flex-col gap-1">
             <span className="font-medium">{t.customTitle}</span>
             <span className="text-sm text-muted">{t.customHint}</span>

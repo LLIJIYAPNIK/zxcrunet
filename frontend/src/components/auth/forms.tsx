@@ -10,7 +10,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { SERVICE_DOMAIN } from "@/config/site";
 import { ru } from "@/i18n/ru";
-import { apiPost } from "@/lib/api/client";
+import { api, apiPost } from "@/lib/api/client";
 import { safeNext } from "@/lib/auth/next";
 import {
   credentialsSchema,
@@ -48,9 +48,33 @@ function EmailField({ error, ...register }: { error?: string } & UseFormRegister
   );
 }
 
+function useRedirectIfSignedIn(destination: string) {
+  const router = useRouter();
+  useEffect(() => {
+    let active = true;
+    void api.get("/api/auth/me").then((res) => {
+      if (!active || !res.ok) return;
+      if (!res.data.user.email_verified) {
+        router.replace(
+          destination === "/app"
+            ? "/app/verify-email"
+            : `/app/verify-email?next=${encodeURIComponent(destination)}`,
+        );
+        return;
+      }
+      router.replace(destination);
+    });
+    return () => {
+      active = false;
+    };
+  }, [router, destination]);
+}
+
 export function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const next = safeNext(params.get("next"));
+  useRedirectIfSignedIn(next);
   const [serverError, setServerError] = useState<string | null>(null);
   const form = useForm<LoginValues>({ resolver: zodResolver(loginSchema) });
   const { errors, isSubmitting } = form.formState;
@@ -62,7 +86,6 @@ export function LoginForm() {
       setServerError(errorText(result.error.code));
       return;
     }
-    const next = safeNext(params.get("next"));
     if (!result.data.email_verified) {
       router.replace(
         next === "/app"
@@ -111,6 +134,8 @@ export function RegisterForm() {
       ?.toLowerCase()
       .replace(/[^a-z0-9-]/g, "")
       .slice(0, 32) ?? "";
+  const next = slug ? `/app/sites/new?slug=${encodeURIComponent(slug)}` : "/app";
+  useRedirectIfSignedIn(next);
   const [serverError, setServerError] = useState<string | null>(null);
   const form = useForm<CredentialsForm>({ resolver: zodResolver(credentialsSchema) });
   const { errors, isSubmitting } = form.formState;
@@ -122,17 +147,17 @@ export function RegisterForm() {
       setServerError(errorText(result.error.code));
       return;
     }
-    const next = slug ? `/app?slug=${encodeURIComponent(slug)}` : "/app";
+    const afterRegister = slug ? `/app?slug=${encodeURIComponent(slug)}` : "/app";
     if (!result.data.email_verified) {
       router.replace(
-        next === "/app"
+        afterRegister === "/app"
           ? "/app/verify-email"
-          : `/app/verify-email?next=${encodeURIComponent(next)}`,
+          : `/app/verify-email?next=${encodeURIComponent(afterRegister)}`,
       );
       router.refresh();
       return;
     }
-    router.replace(next);
+    router.replace(afterRegister);
     router.refresh();
   });
 

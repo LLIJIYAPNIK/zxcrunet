@@ -10,8 +10,6 @@ const PAGES = [
   ["zxc-page", "/zxc", "Александр Кулебякин"],
   ["zxc-detail", "/zxc/games/dark-souls-iii", "Dark Souls III"],
   ["zxc-sample-detail", "/ui/sample/zxc/games/cyberpunk-2077", "Cyberpunk 2077"],
-  ["misawq-page", "/misawq", "Raw city, sharp mind."],
-  ["misawq-sample", "/ui/sample/misawq", "Raw city, sharp mind."],
 ] as const;
 
 for (const [name, path, heading] of PAGES) {
@@ -96,22 +94,4 @@ test("zxc block sample navigates deep inside /ui/sample/zxc without 404", async 
     .click();
   await expect(page).toHaveURL(/\/ui\/sample\/zxc\/films\/blade-runner-2049$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Бегущий по лезвию 2049");
-});
-
-test("misawq showcase opens interactive Red Carpet moodboard and demo Ask thread", async ({
-  page,
-}) => {
-  await page.goto("/misawq");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Raw city, sharp mind.");
-
-  await page
-    .getByRole("button", { name: /Open board/i })
-    .first()
-    .click();
-  await expect(page.getByRole("dialog", { name: "Mirror & Flash" })).toBeVisible();
-  await page.getByRole("button", { name: "Закрыть" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-
-  await page.getByText(/Почему 451° в одной из досок/).click();
-  await expect(page.getByText(/Температура, при которой горят идеи/)).toBeVisible();
 });

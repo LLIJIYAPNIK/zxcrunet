@@ -34,6 +34,7 @@ export function InsertSlot({
   return (
     <div
       ref={setNodeRef}
+      data-builder-chrome=""
       className={cn(
         "group/slot relative z-20 flex items-center justify-center transition-all",
         isPaletteDrag ? "h-8" : "h-3 hover:h-7",
@@ -106,6 +107,7 @@ function InlineQuickBar({
 
   return (
     <div
+      data-builder-chrome=""
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
@@ -267,6 +269,7 @@ export function CanvasBlock({
     >
       {/* Notion-style left gutter handles: + and drag grip */}
       <div
+        data-builder-chrome=""
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "absolute top-3 left-2 z-30 flex items-center gap-0.5 rounded-sm border border-line-2 bg-[#090506]/95 p-0.5 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.8)] backdrop-blur-sm transition-opacity",
@@ -298,6 +301,7 @@ export function CanvasBlock({
 
       {/* Top-right floating block toolbar */}
       <div
+        data-builder-chrome=""
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "absolute top-3 right-2 z-30 flex flex-wrap items-center gap-0.5 rounded-sm border border-line-2 bg-[#090506]/95 px-1.5 py-0.5 text-xs text-ink shadow-[0_8px_24px_rgba(0,0,0,0.8)] backdrop-blur-sm transition-opacity",
@@ -424,7 +428,10 @@ export function CanvasBlock({
 
       {/* Subtle hint on selected block */}
       {selected && !showInline && inlineFields && inlineFields.length > 0 && (
-        <span className="pointer-events-none absolute right-2 bottom-1.5 z-20 rounded-[1px] bg-[#090506]/85 px-1.5 py-0.5 font-mono text-[10px] text-muted">
+        <span
+          data-builder-chrome=""
+          className="pointer-events-none absolute right-2 bottom-1.5 z-20 rounded-[1px] bg-[#090506]/85 px-1.5 py-0.5 font-mono text-[10px] text-muted"
+        >
           {n.inlineHint}
         </span>
       )}

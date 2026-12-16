@@ -64,12 +64,14 @@ function makeSite(blocks: AnyBlock[] = []): Site {
 }
 
 describe("builder catalog helpers", () => {
-  it("filters blocks by site kind, category and bilingual search query", () => {
-    expect(filterBlockTypes("business", "галерея")).toContain("gallery");
+  it("filters blocks by site kind, category and bilingual search query and excludes retired misawq blocks", () => {
+    expect(filterBlockTypes("business", "коллаж")).toContain("collage");
     expect(filterBlockTypes("business", "/hero")).toContain("hero");
     expect(filterBlockTypes("business", "полка")).not.toContain("shelf");
     expect(filterBlockTypes("personal", "полка")).toContain("shelf");
-    expect(filterBlockTypes("personal", "", "interactive")).toEqual(["ask"]);
+    expect(filterBlockTypes("business", "", "media")).toEqual(["video", "collage", "carousel"]);
+    expect(filterBlockTypes("personal", "мудборд")).toEqual([]);
+    expect(filterBlockTypes("personal", "вопросы")).toEqual([]);
   });
 
   it("clones blocks with a fresh id and deep-copied settings", () => {

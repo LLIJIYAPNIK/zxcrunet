@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/landing/SiteFooter";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { Steps } from "@/components/landing/Steps";
 import { NeonProvider } from "@/components/theme/NeonProvider";
+import { Reveal } from "@/components/ui/Reveal";
 import { ru } from "@/i18n/ru";
 
 export default function HomePage() {
@@ -24,11 +25,21 @@ export default function HomePage() {
       <SiteHeader />
       <main id="main" className="flex-1">
         <Hero />
-        <Sides />
-        <PaletteSection />
-        <Domains />
-        <Steps />
-        <Claim />
+        <Reveal>
+          <Sides />
+        </Reveal>
+        <Reveal>
+          <PaletteSection />
+        </Reveal>
+        <Reveal>
+          <Domains />
+        </Reveal>
+        <Reveal>
+          <Steps />
+        </Reveal>
+        <Reveal>
+          <Claim />
+        </Reveal>
       </main>
       <SiteFooter />
     </NeonProvider>

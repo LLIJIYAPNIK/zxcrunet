@@ -142,7 +142,7 @@ export function PublicSite({
           {isZxc ? (
             <Link
               href={href("", basePath)}
-              className="zxc-blood-display zxc-blood-link font-display text-[clamp(20px,2vw,32px)] leading-none font-light tracking-[0.06em] uppercase no-underline"
+              className="zxc-blood-display zxc-blood-link font-display text-[clamp(18px,2.4cqi,32px)] leading-none font-light tracking-[0.06em] uppercase no-underline"
             >
               {slug}.{SERVICE_DOMAIN}
             </Link>

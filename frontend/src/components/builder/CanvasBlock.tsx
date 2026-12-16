@@ -116,7 +116,7 @@ function InlineQuickBar({
           onClose();
         }
       }}
-      className="relative z-30 mx-3 mt-2 mb-1 rounded-sm border border-accent/80 bg-[#090506]/98 p-3.5 text-ink shadow-[0_18px_50px_rgba(0,0,0,0.92)] backdrop-blur-md"
+      className="animate-panel-in relative z-30 mx-3 mt-2 mb-1 rounded-sm border border-accent/80 bg-[#090506]/98 p-3.5 text-ink shadow-[0_18px_50px_rgba(0,0,0,0.92)] backdrop-blur-md"
     >
       <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-line pb-2">
         <span className="flex items-center gap-1.5 font-mono text-[11px] tracking-[0.08em] text-accent uppercase">
@@ -192,6 +192,8 @@ export type CanvasBlockProps = {
   selected: boolean;
   invalid: boolean;
   isPaletteDrag: boolean;
+  /** Compact non-overlapping block bar for 390px mobile preview. */
+  compact?: boolean;
   onSelect: () => void;
   onInsertAfter: () => void;
   onDuplicate: () => void;
@@ -210,6 +212,7 @@ export function CanvasBlock({
   selected,
   invalid,
   isPaletteDrag,
+  compact = false,
   onSelect,
   onInsertAfter,
   onDuplicate,
@@ -267,142 +270,251 @@ export function CanvasBlock({
         isOver && isPaletteDrag && "shadow-[inset_0_3px_0_0_var(--accent)]",
       )}
     >
-      {/* Notion-style left gutter handles: + and drag grip */}
-      <div
-        data-builder-chrome=""
-        onClick={(e) => e.stopPropagation()}
-        className={cn(
-          "absolute top-3 left-2 z-30 flex items-center gap-0.5 rounded-sm border border-line-2 bg-[#090506]/95 p-0.5 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.8)] backdrop-blur-sm transition-opacity",
-          selected
-            ? "opacity-100"
-            : "opacity-0 group-hover/block:opacity-100 focus-within:opacity-100",
-        )}
-      >
-        <button
-          type="button"
-          onClick={onInsertAfter}
-          aria-label={n.insertAfter}
-          title={n.insertAfter}
-          className="grid size-7 cursor-pointer place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-accent"
-        >
-          <Icon name="plus" size={14} />
-        </button>
-        <button
-          type="button"
-          aria-label={`Переместить на холсте: ${meta.title}`}
-          title={t.dragHint}
-          className="grid size-7 cursor-grab touch-none place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-ink active:cursor-grabbing"
-          {...attributes}
-          {...listeners}
-        >
-          <Icon name="grip" size={14} />
-        </button>
-      </div>
-
-      {/* Top-right floating block toolbar */}
-      <div
-        data-builder-chrome=""
-        onClick={(e) => e.stopPropagation()}
-        className={cn(
-          "absolute top-3 right-2 z-30 flex flex-wrap items-center gap-0.5 rounded-sm border border-line-2 bg-[#090506]/95 px-1.5 py-0.5 text-xs text-ink shadow-[0_8px_24px_rgba(0,0,0,0.8)] backdrop-blur-sm transition-opacity",
-          selected
-            ? "opacity-100"
-            : "opacity-0 group-hover/block:opacity-100 focus-within:opacity-100",
-        )}
-      >
-        <span className="flex items-center gap-1.5 px-1.5 font-mono text-[11px] tracking-[0.05em] text-ink-2 uppercase">
-          <Icon name={meta.icon} size={12} className="text-accent" />
-          <span>{meta.title}</span>
-          {block.hidden && (
-            <span className="rounded-[1px] bg-accent/20 px-1 py-0.5 text-[10px] text-accent">
-              {n.hiddenBadge}
-            </span>
+      {compact ? (
+        /* Compact single-row bar above the block in 390px mobile preview — zero overlap with mobile content */
+        <div
+          data-builder-chrome=""
+          onClick={(e) => e.stopPropagation()}
+          className={cn(
+            "grid transition-[grid-template-rows,opacity] duration-200 ease-out",
+            selected
+              ? "grid-rows-[1fr] opacity-100"
+              : "grid-rows-[0fr] opacity-0 group-hover/block:grid-rows-[1fr] group-hover/block:opacity-100 focus-within:grid-rows-[1fr] focus-within:opacity-100",
           )}
-          {invalid && (
-            <span className="rounded-[1px] bg-[#ff6b6b]/20 px-1 py-0.5 text-[10px] text-[#ff6b6b]">
-              !
-            </span>
-          )}
-        </span>
-
-        <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-line" />
-
-        {inlineFields && inlineFields.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              if (!selected) {
-                onSelect();
-                setFocusField(null);
-                setInlineOpen(true);
-              } else {
-                setFocusField(null);
-                setInlineOpen((v) => !v);
-              }
-            }}
-            aria-pressed={showInline}
-            title={n.inlineEdit}
+        >
+          <div className="overflow-hidden">
+            <div className="flex items-center justify-between gap-1 border-b border-line-2 bg-[#090506]/96 px-1.5 py-1 text-xs">
+              <div className="flex min-w-0 items-center gap-1">
+                <button
+                  type="button"
+                  aria-label={`Переместить на холсте: ${meta.title}`}
+                  title={t.dragHint}
+                  className="grid size-6 shrink-0 cursor-grab touch-none place-items-center rounded-[1px] text-muted hover:bg-raised hover:text-ink active:cursor-grabbing"
+                  {...attributes}
+                  {...listeners}
+                >
+                  <Icon name="grip" size={13} />
+                </button>
+                <span className="truncate font-mono text-[10px] tracking-[0.05em] text-ink-2 uppercase">
+                  {meta.title}
+                </span>
+                {block.hidden && (
+                  <span className="shrink-0 rounded-[1px] bg-accent/20 px-1 py-0.5 text-[9px] text-accent">
+                    {n.hiddenBadge}
+                  </span>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={onInsertAfter}
+                  aria-label={n.insertAfter}
+                  title={n.insertAfter}
+                  className="grid size-6 cursor-pointer place-items-center rounded-[1px] text-muted hover:bg-raised hover:text-accent"
+                >
+                  <Icon name="plus" size={12} />
+                </button>
+                {inlineFields && inlineFields.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!selected) {
+                        onSelect();
+                        setFocusField(null);
+                        setInlineOpen(true);
+                      } else {
+                        setFocusField(null);
+                        setInlineOpen((v) => !v);
+                      }
+                    }}
+                    aria-pressed={showInline}
+                    title={n.inlineEdit}
+                    className={cn(
+                      "grid size-6 cursor-pointer place-items-center rounded-[1px]",
+                      showInline
+                        ? "bg-accent/20 text-accent"
+                        : "text-muted hover:bg-raised hover:text-ink",
+                    )}
+                  >
+                    <Icon name="pencil" size={12} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onDuplicate}
+                  aria-label={n.duplicate}
+                  title={n.duplicate}
+                  className="grid size-6 cursor-pointer place-items-center rounded-[1px] text-muted hover:bg-raised hover:text-ink"
+                >
+                  <Icon name="copy" size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onToggleHidden}
+                  aria-label={block.hidden ? n.showBlock : n.hideBlock}
+                  title={block.hidden ? n.showBlock : n.hideBlock}
+                  className={cn(
+                    "grid size-6 cursor-pointer place-items-center rounded-[1px] hover:bg-raised",
+                    block.hidden ? "text-accent" : "text-muted hover:text-ink",
+                  )}
+                >
+                  <Icon name={block.hidden ? "eyeOff" : "eye"} size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onRemove}
+                  aria-label={`${t.remove}: ${meta.title}`}
+                  title={t.remove}
+                  className="grid size-6 cursor-pointer place-items-center rounded-[1px] text-muted hover:bg-raised hover:text-[#ff7878]"
+                >
+                  <Icon name="trash" size={12} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Notion-style left gutter handles: + and drag grip */}
+          <div
+            data-builder-chrome=""
+            onClick={(e) => e.stopPropagation()}
             className={cn(
-              "inline-flex h-7 cursor-pointer items-center gap-1 rounded-[1px] px-1.5 text-[11px] font-medium transition-colors",
-              showInline ? "bg-accent/20 text-accent" : "text-muted hover:bg-raised hover:text-ink",
+              "absolute top-3 left-2 z-30 flex items-center gap-0.5 rounded-sm border border-line-2 bg-[#090506]/95 p-0.5 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.8)] backdrop-blur-sm transition-[opacity,transform] duration-200 ease-out",
+              selected
+                ? "translate-y-0 opacity-100"
+                : "-translate-y-0.5 opacity-0 group-hover/block:translate-y-0 group-hover/block:opacity-100 focus-within:translate-y-0 focus-within:opacity-100",
             )}
           >
-            <Icon name="pencil" size={12} />
-            <span className="hidden sm:inline">{n.inlineEdit}</span>
-          </button>
-        )}
+            <button
+              type="button"
+              onClick={onInsertAfter}
+              aria-label={n.insertAfter}
+              title={n.insertAfter}
+              className="grid size-7 cursor-pointer place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-accent"
+            >
+              <Icon name="plus" size={14} />
+            </button>
+            <button
+              type="button"
+              aria-label={`Переместить на холсте: ${meta.title}`}
+              title={t.dragHint}
+              className="grid size-7 cursor-grab touch-none place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-ink active:cursor-grabbing"
+              {...attributes}
+              {...listeners}
+            >
+              <Icon name="grip" size={14} />
+            </button>
+          </div>
 
-        <button
-          type="button"
-          disabled={index === 0}
-          onClick={onMoveUp}
-          aria-label={t.moveUp}
-          title={t.moveUp}
-          className="grid size-7 cursor-pointer place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-ink disabled:cursor-default disabled:opacity-30"
-        >
-          <Icon name="up" size={14} />
-        </button>
-        <button
-          type="button"
-          disabled={index === total - 1}
-          onClick={onMoveDown}
-          aria-label={t.moveDown}
-          title={t.moveDown}
-          className="grid size-7 cursor-pointer place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-ink disabled:cursor-default disabled:opacity-30"
-        >
-          <Icon name="down" size={14} />
-        </button>
-        <button
-          type="button"
-          onClick={onDuplicate}
-          aria-label={n.duplicate}
-          title={n.duplicate}
-          className="grid size-7 cursor-pointer place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-ink"
-        >
-          <Icon name="copy" size={13} />
-        </button>
-        <button
-          type="button"
-          onClick={onToggleHidden}
-          aria-label={block.hidden ? n.showBlock : n.hideBlock}
-          title={block.hidden ? n.showBlock : n.hideBlock}
-          className={cn(
-            "grid size-7 cursor-pointer place-items-center rounded-[1px] transition-colors hover:bg-raised",
-            block.hidden ? "text-accent" : "text-muted hover:text-ink",
-          )}
-        >
-          <Icon name={block.hidden ? "eyeOff" : "eye"} size={14} />
-        </button>
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={`${t.remove}: ${meta.title}`}
-          title={t.remove}
-          className="grid size-7 cursor-pointer place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-[#ff7878]"
-        >
-          <Icon name="trash" size={13} />
-        </button>
-      </div>
+          {/* Top-right floating block toolbar */}
+          <div
+            data-builder-chrome=""
+            onClick={(e) => e.stopPropagation()}
+            className={cn(
+              "absolute top-3 right-2 z-30 flex flex-wrap items-center gap-0.5 rounded-sm border border-line-2 bg-[#090506]/95 px-1.5 py-0.5 text-xs text-ink shadow-[0_8px_24px_rgba(0,0,0,0.8)] backdrop-blur-sm transition-[opacity,transform] duration-200 ease-out",
+              selected
+                ? "translate-y-0 opacity-100"
+                : "-translate-y-0.5 opacity-0 group-hover/block:translate-y-0 group-hover/block:opacity-100 focus-within:translate-y-0 focus-within:opacity-100",
+            )}
+          >
+            <span className="flex items-center gap-1.5 px-1.5 font-mono text-[11px] tracking-[0.05em] text-ink-2 uppercase">
+              <Icon name={meta.icon} size={12} className="text-accent" />
+              <span>{meta.title}</span>
+              {block.hidden && (
+                <span className="rounded-[1px] bg-accent/20 px-1 py-0.5 text-[10px] text-accent">
+                  {n.hiddenBadge}
+                </span>
+              )}
+              {invalid && (
+                <span className="rounded-[1px] bg-[#ff6b6b]/20 px-1 py-0.5 text-[10px] text-[#ff6b6b]">
+                  !
+                </span>
+              )}
+            </span>
+
+            <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-line" />
+
+            {inlineFields && inlineFields.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!selected) {
+                    onSelect();
+                    setFocusField(null);
+                    setInlineOpen(true);
+                  } else {
+                    setFocusField(null);
+                    setInlineOpen((v) => !v);
+                  }
+                }}
+                aria-pressed={showInline}
+                title={n.inlineEdit}
+                className={cn(
+                  "inline-flex h-7 cursor-pointer items-center gap-1 rounded-[1px] px-1.5 text-[11px] font-medium transition-colors",
+                  showInline
+                    ? "bg-accent/20 text-accent"
+                    : "text-muted hover:bg-raised hover:text-ink",
+                )}
+              >
+                <Icon name="pencil" size={12} />
+                <span className="hidden sm:inline">{n.inlineEdit}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={index === 0}
+              onClick={onMoveUp}
+              aria-label={t.moveUp}
+              title={t.moveUp}
+              className="grid size-7 cursor-pointer place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-ink disabled:cursor-default disabled:opacity-30"
+            >
+              <Icon name="up" size={14} />
+            </button>
+            <button
+              type="button"
+              disabled={index === total - 1}
+              onClick={onMoveDown}
+              aria-label={t.moveDown}
+              title={t.moveDown}
+              className="grid size-7 cursor-pointer place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-ink disabled:cursor-default disabled:opacity-30"
+            >
+              <Icon name="down" size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={onDuplicate}
+              aria-label={n.duplicate}
+              title={n.duplicate}
+              className="grid size-7 cursor-pointer place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-ink"
+            >
+              <Icon name="copy" size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={onToggleHidden}
+              aria-label={block.hidden ? n.showBlock : n.hideBlock}
+              title={block.hidden ? n.showBlock : n.hideBlock}
+              className={cn(
+                "grid size-7 cursor-pointer place-items-center rounded-[1px] transition-colors hover:bg-raised",
+                block.hidden ? "text-accent" : "text-muted hover:text-ink",
+              )}
+            >
+              <Icon name={block.hidden ? "eyeOff" : "eye"} size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={onRemove}
+              aria-label={`${t.remove}: ${meta.title}`}
+              title={t.remove}
+              className="grid size-7 cursor-pointer place-items-center rounded-[1px] text-muted transition-colors hover:bg-raised hover:text-[#ff7878]"
+            >
+              <Icon name="trash" size={13} />
+            </button>
+          </div>
+        </>
+      )}
 
       {/* Inline text editor bar */}
       {showInline && inlineFields && (
@@ -426,8 +538,8 @@ export function CanvasBlock({
         <RenderBlock block={block} ctx={ctx} />
       </div>
 
-      {/* Subtle hint on selected block */}
-      {selected && !showInline && inlineFields && inlineFields.length > 0 && (
+      {/* Subtle hint on selected block (desktop only) */}
+      {!compact && selected && !showInline && inlineFields && inlineFields.length > 0 && (
         <span
           data-builder-chrome=""
           className="pointer-events-none absolute right-2 bottom-1.5 z-20 rounded-[1px] bg-[#090506]/85 px-1.5 py-0.5 font-mono text-[10px] text-muted"

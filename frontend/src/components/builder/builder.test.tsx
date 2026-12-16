@@ -129,4 +129,28 @@ describe("Notion-style Builder", () => {
 
     expect(screen.getByTestId("builder-preview")).toHaveTextContent("Новый заголовок ZXC");
   });
+
+  it("toggles clean preview mode without editing controls and shows toasts on duplicate", () => {
+    const hero: AnyBlock = {
+      id: "hero-preview",
+      type: "hero",
+      version: 1,
+      hidden: false,
+      settings: defaultSettings("hero", "Визитка"),
+    };
+    render(<Builder initial={makeSite([hero])} emailVerified />);
+
+    // Duplicate triggers a toast notification
+    fireEvent.click(screen.getAllByRole("button", { name: "Дублировать" })[0]);
+    expect(screen.getByText("Блок «Шапка» дублирован")).toBeInTheDocument();
+
+    // Enter clean preview: editing handles disappear, rendered content remains
+    fireEvent.click(screen.getByRole("button", { name: "Чистый просмотр" }));
+    expect(screen.queryByTitle("Править текст")).not.toBeInTheDocument();
+    expect(screen.getByTestId("builder-preview")).toHaveTextContent("Визитка");
+
+    // Exit clean preview restores editor controls
+    fireEvent.click(screen.getByRole("button", { name: "Вернуться в редактор" }));
+    expect(screen.getAllByTitle("Править текст").length).toBeGreaterThan(0);
+  });
 });

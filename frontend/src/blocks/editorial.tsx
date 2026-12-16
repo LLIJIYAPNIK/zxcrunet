@@ -132,7 +132,7 @@ function Split({ id, settings: s }: Props<"split">) {
         <div className={cn("flex flex-col gap-5", reversed && "@3xl:order-2")}>
           {s.kicker && (
             <p
-              className="text-[clamp(24px,2.6vw,34px)] font-bold"
+              className="text-[clamp(20px,2.6cqi,34px)] font-bold"
               style={{
                 fontFamily: "var(--ff-caveat, var(--site-display)), cursive",
                 color: s.accent_color || "var(--accent)",
@@ -141,7 +141,7 @@ function Split({ id, settings: s }: Props<"split">) {
               {s.kicker}
             </p>
           )}
-          <h2 className="font-display text-[clamp(36px,4.8vw,68px)] leading-[0.95] font-light text-ink">
+          <h2 className="font-display text-[clamp(28px,4.8cqi,68px)] leading-[0.95] font-light text-ink">
             <RichText text={s.title} accentColor={s.accent_color} />
           </h2>
           {s.body && (
@@ -224,7 +224,7 @@ function MarqueeBanner({ id, settings: s }: Props<"marquee_banner">) {
       <div className={cn(CWRAP, "relative z-10 flex max-w-4xl flex-col gap-5", alignClass)}>
         {s.kicker && (
           <p
-            className="text-[clamp(24px,2.8vw,36px)] font-bold"
+            className="text-[clamp(20px,2.8cqi,36px)] font-bold"
             style={{
               fontFamily: "var(--ff-caveat, var(--site-display)), cursive",
               color: s.accent_color || "var(--accent)",
@@ -233,7 +233,7 @@ function MarqueeBanner({ id, settings: s }: Props<"marquee_banner">) {
             {s.kicker}
           </p>
         )}
-        <h2 className="font-display text-[clamp(32px,4.6vw,64px)] leading-[1.04] font-light text-ink">
+        <h2 className="font-display text-[clamp(26px,4.6cqi,64px)] leading-[1.04] font-light text-ink">
           <RichText text={s.title} accentColor={s.accent_color} />
         </h2>
         {s.sub && (

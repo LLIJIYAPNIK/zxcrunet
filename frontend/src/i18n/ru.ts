@@ -437,6 +437,17 @@ export const ru = {
       inspectorAppearance: "Оформление",
       inspectorTitle: "Инспектор блока",
       slashHint: "Нажмите / для вставки блока",
+      cleanPreview: "Чистый просмотр",
+      exitCleanPreview: "Вернуться в редактор",
+      copyLink: "Скопировать ссылку",
+      toasts: {
+        published: "Визитка опубликована",
+        duplicated: "Блок «{block}» дублирован",
+        removed: "Блок «{block}» удалён",
+        undone: "Изменение отменено",
+        redone: "Изменение повторено",
+        linkCopied: "Ссылка скопирована",
+      },
       categories: {
         all: "Все",
         hero: "Главное",

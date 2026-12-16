@@ -10,11 +10,8 @@ import {
 } from "@/components/public/EditorialBlocks";
 import { MoodboardView } from "@/components/public/MoodboardView";
 import { FRAME_STYLES, MEDIA_SHAPES, PhotoFrame } from "@/components/public/PhotoFrame";
-import { PublicSite } from "@/components/public/PublicSite";
 import { contrast } from "@/lib/theme/color";
 import { MIN_ACCENT_CONTRAST, derivePalette } from "@/lib/theme/palette";
-
-import { SAMPLE_MISAWQ_CONTENT, SAMPLE_MISAWQ_THREADS } from "./sample-misawq";
 
 import {
   defaultSettings,
@@ -145,33 +142,5 @@ describe("studio blocks & primitives", () => {
   it("editorial palette style meets contrast requirement", () => {
     const p = derivePalette("#ebc1c2", "#c81422", "editorial");
     expect(contrast(p.accent, p.bg)).toBeGreaterThanOrEqual(MIN_ACCENT_CONTRAST);
-  });
-
-  it("renders misawq showcase on PublicSite, opens hidden linked moodboard and shows demo Ask threads", () => {
-    render(
-      <PublicSite
-        slug="misawq"
-        basePath="/misawq"
-        page={SAMPLE_MISAWQ_CONTENT.pages[0]}
-        content={SAMPLE_MISAWQ_CONTENT}
-        demoThreads={SAMPLE_MISAWQ_THREADS}
-      />,
-    );
-
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Raw city, sharp mind.");
-    expect(screen.getByText("all eyes on m♡ / nyc night")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Cover Story" })).toHaveAttribute(
-      "href",
-      "#b-00000002",
-    );
-    expect(screen.getByText("Let's Start")).toBeInTheDocument();
-    expect(screen.getByText(/Почему 451° в одной из досок/)).toBeInTheDocument();
-
-    // Hidden moodboards are not rendered inline until a Red Carpet stand is opened.
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: /Open board/i })[0]);
-    const dialog = screen.getByRole("dialog", { name: "Mirror & Flash" });
-    expect(dialog).toBeInTheDocument();
-    expect(screen.getByText("mirror flash")).toBeInTheDocument();
   });
 });

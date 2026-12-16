@@ -14,8 +14,14 @@ export function CabinetShell({
   workspace?: boolean;
 }) {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-bg text-ink">
-      <header className="zxc-rule-bottom bg-[var(--ui-header-bg)] backdrop-blur-md">
+    <div
+      className={
+        workspace
+          ? "flex min-h-dvh flex-1 flex-col bg-bg text-ink md:h-dvh md:overflow-hidden"
+          : "flex min-h-full flex-1 flex-col bg-bg text-ink"
+      }
+    >
+      <header className="zxc-rule-bottom shrink-0 bg-[var(--ui-header-bg)] backdrop-blur-md">
         <div
           className={
             workspace
@@ -35,12 +41,6 @@ export function CabinetShell({
               {ru.nav.zxcShowcase}
             </Link>
             <Link
-              href="/misawq"
-              className="zxc-blood-text zxc-blood-link no-underline max-lg:hidden"
-            >
-              {ru.nav.misawqShowcase}
-            </Link>
-            <Link
               href="/"
               className="zxc-blood-text zxc-blood-link opacity-80 no-underline hover:opacity-100"
             >
@@ -49,7 +49,13 @@ export function CabinetShell({
           </div>
         </div>
       </header>
-      <main className={workspace ? "flex min-h-0 flex-1 flex-col" : "wrap flex-1 py-10 lg:py-14"}>
+      <main
+        className={
+          workspace
+            ? "flex min-h-0 flex-1 flex-col md:overflow-hidden"
+            : "wrap flex-1 py-10 lg:py-14"
+        }
+      >
         <Suspense
           fallback={
             <p className={workspace ? "p-6 text-ink-2" : "text-ink-2"}>{ru.cabinet.loading}</p>

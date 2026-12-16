@@ -67,9 +67,9 @@ async def test_create_publish_and_resolve(client: AsyncClient, fakes: Fakes) -> 
     assert resolved.status_code == 200
     assert resolved.json()["content"]["title"] == "Анна Волкова"
     assert resolved.json()["content"]["theme"] == {
-        "accent": "#5ab9fc",
-        "second": "#ffb545",
-        "style": "neon",
+        "accent": "#ef232b",
+        "second": "#d94b52",
+        "style": "zxc",
         "heading_font": "",
         "body_font": "",
         "effects": {

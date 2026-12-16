@@ -17,10 +17,10 @@ export type StyleInfo = {
 };
 
 export const STYLES = {
-  neon: {
-    heading: "onest",
-    body: "onest",
-    presets: ["sky", "cyan", "rose", "lime", "violet", "toxic"],
+  zxc: {
+    heading: "cormorant-unicase",
+    body: "cormorant",
+    presets: ["zxc-blood", "blood", "bone", "scarlet", "mono"],
   },
   gothic: {
     heading: "cormorant",
@@ -32,10 +32,10 @@ export const STYLES = {
     body: "inter",
     presets: ["velvet-rose", "champagne", "amber-451", "noir-silver", "emerald-study"],
   },
-  zxc: {
-    heading: "cormorant-unicase",
-    body: "cormorant",
-    presets: ["zxc-blood", "blood", "bone", "scarlet", "mono"],
+  neon: {
+    heading: "onest",
+    body: "onest",
+    presets: ["sky", "cyan", "rose", "lime", "violet", "toxic"],
   },
 } as const satisfies Record<SiteStyle, StyleInfo>;
 
@@ -49,6 +49,6 @@ export type Look = {
 
 /** The fonts a card actually uses: the owner's choice, otherwise the style's. */
 export function lookFonts(look: Look): { heading: FontId; body: BodyFontId } {
-  const style = STYLES[look.style ?? "neon"];
+  const style = STYLES[look.style ?? "zxc"];
   return { heading: look.heading_font || style.heading, body: look.body_font || style.body };
 }

@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Cormorant_Unicase, JetBrains_Mono, Onest } from "next/font/google";
-import { Suspense } from "react";
 
-import { UI_THEME_INIT_SCRIPT, UiThemeProvider } from "@/components/theme/UiThemeProvider";
 import { BRAND } from "@/config/site";
 import { ru } from "@/i18n/ru";
 
@@ -44,17 +42,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ru"
-      suppressHydrationWarning
+      data-ui-theme="zxc"
       className={`${cormorantUnicase.variable} ${cormorantGaramond.variable} ${onest.variable} ${jetbrainsMono.variable} h-full`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: UI_THEME_INIT_SCRIPT }} />
-      </head>
-      <body className="flex min-h-full flex-col">
-        <Suspense fallback={children}>
-          <UiThemeProvider>{children}</UiThemeProvider>
-        </Suspense>
-      </body>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

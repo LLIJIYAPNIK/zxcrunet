@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import { Wordmark } from "@/components/brand/Wordmark";
-import { UiThemeSwitcher } from "@/components/theme/UiThemeSwitcher";
 import { ru } from "@/i18n/ru";
 
 const LINKS = [
@@ -60,7 +59,6 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-4">
-          <UiThemeSwitcher compact />
           <Link
             href="/zxc"
             className="zxc-blood-text zxc-blood-link inline-flex items-center gap-1 font-display text-sm tracking-[0.08em] whitespace-nowrap uppercase no-underline lg:hidden"

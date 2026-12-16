@@ -30,8 +30,8 @@ MAX_PAGES = 20
 TITLE_MAX = 120
 SEO_TITLE_MAX = 70
 SEO_DESCRIPTION_MAX = 200
-DEFAULT_ACCENT = "#5ab9fc"
-DEFAULT_SECOND = "#ffb545"
+DEFAULT_ACCENT = "#ef232b"
+DEFAULT_SECOND = "#d94b52"
 SUSPENSION_REASON_MAX = 500
 
 Block = dict[str, Any]
@@ -177,7 +177,7 @@ class ThemeEffects:
 class Theme:
     accent: str = DEFAULT_ACCENT
     second: str | None = DEFAULT_SECOND
-    style: SiteStyle = SiteStyle.NEON
+    style: SiteStyle = SiteStyle.ZXC
     #: Empty: the style's own fonts.
     heading_font: str = ""
     body_font: str = ""

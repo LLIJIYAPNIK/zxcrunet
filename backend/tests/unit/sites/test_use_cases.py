@@ -42,17 +42,6 @@ def fakes() -> Fakes:
 
 
 def build[UC: _Base](cls: type[UC], f: Fakes) -> UC:
-    if issubclass(cls, ResolveSite):
-        return cls(
-            sites=f.sites,
-            reserved=f.reserved,
-            plans=PlanService(f.plans),
-            uow=f.uow,
-            clock=f.clock,
-            cache=f.site_cache,
-            config=CONFIG,
-            custom_hosts=f.custom_hosts,
-        )
     return cls(
         sites=f.sites,
         reserved=f.reserved,
@@ -61,6 +50,7 @@ def build[UC: _Base](cls: type[UC], f: Fakes) -> UC:
         clock=f.clock,
         cache=f.site_cache,
         config=CONFIG,
+        custom_hosts=f.custom_hosts,
     )
 
 
@@ -162,16 +152,29 @@ class TestPublishAndResolve:
     async def test_cache_is_used_and_invalidated(self, fakes: Fakes) -> None:
         me = actor()
         site_id = await create(fakes, me)
+        fakes.custom_hosts.sites["anna.example"] = site_id
         resolve = build(ResolveSite, fakes)
         assert await resolve("anna.zxc.ru.net") is None
-        assert fakes.site_cache.data == {"anna.zxc.ru.net": None}, "a miss is cached too"
+        assert await resolve("anna.example") is None
+        assert fakes.site_cache.data == {
+            "anna.zxc.ru.net": None,
+            "anna.example": None,
+        }, "a miss is cached too"
 
         await build(PublishSite, fakes)(me, site_id)
         assert "anna.zxc.ru.net" not in fakes.site_cache.data
+        assert "anna.example" not in fakes.site_cache.data
 
         assert (await resolve("anna.zxc.ru.net")) is not None
+        assert (await resolve("anna.example")) is not None
         await build(UnpublishSite, fakes)(me, site_id)
         assert await resolve("anna.zxc.ru.net") is None
+        assert await resolve("anna.example") is None
+
+        await build(PublishSite, fakes)(me, site_id)
+        assert (await resolve("anna.example")) is not None
+        await build(DeleteSite, fakes)(me, site_id)
+        assert "anna.example" not in fakes.site_cache.data
 
     async def test_rename_moves_the_address(self, fakes: Fakes) -> None:
         me = actor()

@@ -93,6 +93,7 @@ class _Base:
         clock: Clock,
         cache: SiteCache,
         config: SitesConfig,
+        custom_hosts: CustomHosts,
     ) -> None:
         self.sites = sites
         self.reserved = reserved
@@ -101,6 +102,7 @@ class _Base:
         self.clock = clock
         self.cache = cache
         self.config = config
+        self.custom_hosts = custom_hosts
 
     async def _own(self, actor: Actor, site_id: UUID) -> Site:
         site = await self.sites.get(site_id)
@@ -115,11 +117,16 @@ class _Base:
         if await self.sites.slug_exists(slug):
             raise SlugTakenError("This address is taken", {"slug": str(slug)})
 
-    async def _save(self, site: Site, *, invalidate: tuple[Slug, ...] = ()) -> Site:
+    async def _save(
+        self, site: Site, *, invalidate: tuple[Slug, ...] = (), invalidate_custom: bool = False
+    ) -> Site:
         await self.sites.save(site)
         await self.uow.commit()
-        if invalidate:
-            await self.cache.invalidate(*(self.config.host_for(s) for s in invalidate))
+        hosts = [self.config.host_for(s) for s in invalidate]
+        if invalidate_custom:
+            hosts.extend(await self.custom_hosts.hosts_of(site.id))
+        if hosts:
+            await self.cache.invalidate(*hosts)
         return site
 
 
@@ -248,23 +255,24 @@ class UpdateSite(_Base):
 class DeleteSite(_Base):
     async def __call__(self, actor: Actor, site_id: UUID) -> None:
         site = await self._own(actor, site_id)
+        hosts = [self.config.host_for(site.slug), *await self.custom_hosts.hosts_of(site.id)]
         await self.sites.delete(site)
         await self.uow.commit()
-        await self.cache.invalidate(self.config.host_for(site.slug))
+        await self.cache.invalidate(*hosts)
 
 
 class PublishSite(_Base):
     async def __call__(self, actor: Actor, site_id: UUID) -> Site:
         site = await self._own(actor, site_id)
         site.publish(self.clock.now(), owner_email_verified=actor.email_verified)
-        return await self._save(site, invalidate=(site.slug,))
+        return await self._save(site, invalidate=(site.slug,), invalidate_custom=True)
 
 
 class UnpublishSite(_Base):
     async def __call__(self, actor: Actor, site_id: UUID) -> Site:
         site = await self._own(actor, site_id)
         site.unpublish()
-        return await self._save(site, invalidate=(site.slug,))
+        return await self._save(site, invalidate=(site.slug,), invalidate_custom=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -310,9 +318,10 @@ class SetPageBlocks(_Base):
         clock: Clock,
         cache: SiteCache,
         config: SitesConfig,
+        custom_hosts: CustomHosts,
         media: MediaService,
     ) -> None:
-        super().__init__(sites, reserved, plans, uow, clock, cache, config)
+        super().__init__(sites, reserved, plans, uow, clock, cache, config, custom_hosts)
         self.media = media
 
     async def __call__(
@@ -331,20 +340,6 @@ class ResolveSite(_Base):
 
     Read-only and cached.
     """
-
-    def __init__(
-        self,
-        sites: SiteRepository,
-        reserved: ReservedSlugs,
-        plans: PlanService,
-        uow: UnitOfWork,
-        clock: Clock,
-        cache: SiteCache,
-        config: SitesConfig,
-        custom_hosts: CustomHosts,
-    ) -> None:
-        super().__init__(sites, reserved, plans, uow, clock, cache, config)
-        self.custom_hosts = custom_hosts
 
     async def __call__(self, host: str) -> ResolvedSite | None:
         key = host.strip().lower().rstrip(".").split(":")[0]

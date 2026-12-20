@@ -14,7 +14,9 @@ from zxcrunet.domains.application.use_cases import (
     DueDomains,
     ListSiteDomains,
     Owner,
+    ProbeDomainTls,
     RemoveDomain,
+    ServingHosts,
     SiteAtHost,
 )
 from zxcrunet.domains.domain.domain import DomainStatus, Hostname, ServerAddresses
@@ -58,6 +60,8 @@ class UseCases:
         self.due = DueDomains(f.domains, f.clock)
         self.ask = AllowCertificate(f.domains, CONFIG)
         self.site_at = SiteAtHost(f.domains, CONFIG)
+        self.serving_hosts = ServingHosts(f.domains)
+        self.probe_tls = ProbeDomainTls(f.domains, f.uow, f.clock, CONFIG, f.tls)
 
 
 @pytest.fixture
@@ -270,3 +274,39 @@ class TestRemove:
         assert await f.domains.get(domain.id) is None
         assert f.site_cache.invalidated == ["example.com"]
         assert not await uc.ask("example.com")
+
+
+class TestHostSync:
+    async def test_lists_only_serving_hosts_sorted(self, f: Fakes, uc: UseCases) -> None:
+        owner = someone()
+        site_id = await site_of(f, owner)
+        pending = await uc.add(owner, site_id, "pending.example")
+        zeta = await uc.add(owner, site_id, "zeta.example")
+        alpha = await uc.add(owner, site_id, "alpha.example")
+
+        f.dns.point("zeta.example", zeta.verification_token, IP)
+        f.dns.point("alpha.example", alpha.verification_token, IP)
+        await uc.check_now(owner, zeta.id)
+        await uc.check_now(owner, alpha.id)
+        f.tls.issued.add("alpha.example")
+        assert await uc.probe_tls("alpha.example") == DomainStatus.ACTIVE
+
+        assert pending.status == DomainStatus.PENDING
+        assert await uc.serving_hosts() == ["alpha.example", "zeta.example"]
+
+    async def test_probe_tls_promotes_verified_domain_when_certificate_is_ready(
+        self, f: Fakes, uc: UseCases
+    ) -> None:
+        owner = someone()
+        site_id = await site_of(f, owner)
+        domain = await uc.add(owner, site_id, "example.com")
+        assert await uc.probe_tls("example.com") is None
+
+        f.dns.point("example.com", domain.verification_token, IP)
+        await uc.check_now(owner, domain.id)
+
+        assert await uc.probe_tls("example.com") == DomainStatus.VERIFIED
+        f.tls.issued.add("example.com")
+        assert await uc.probe_tls("example.com") == DomainStatus.ACTIVE
+        # Already active stays active without error.
+        assert await uc.probe_tls("example.com") == DomainStatus.ACTIVE

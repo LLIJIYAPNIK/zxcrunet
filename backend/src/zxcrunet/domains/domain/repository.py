@@ -36,6 +36,9 @@ class DomainRepository(Protocol):
     async def serving_hosts(self, site_id: UUID) -> list[Hostname]:
         """Hosts of the site's verified and active domains."""
 
+    async def list_serving_hosts(self) -> list[Hostname]:
+        """Every verified or active custom domain across the service, sorted alphabetically."""
+
     async def search(
         self, where: DomainFilter, offset: int, limit: int
     ) -> tuple[list[CustomDomain], int]:

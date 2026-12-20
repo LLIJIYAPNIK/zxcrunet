@@ -323,3 +323,47 @@ class SiteHosts:
 
     async def __call__(self, site_id: UUID) -> list[str]:
         return [str(h) for h in await self.domains.serving_hosts(site_id)]
+
+
+class ServingHosts:
+    """Every verified or active custom domain across the service (for host proxy/certbot sync)."""
+
+    def __init__(self, domains: DomainRepository) -> None:
+        self.domains = domains
+
+    async def __call__(self) -> list[str]:
+        return [str(h) for h in await self.domains.list_serving_hosts()]
+
+
+class ProbeDomainTls:
+    """Probe HTTPS for a verified custom domain and promote it to `active` once live."""
+
+    def __init__(
+        self,
+        domains: DomainRepository,
+        uow: UnitOfWork,
+        clock: Clock,
+        config: DomainsConfig,
+        tls: TlsProbe,
+    ) -> None:
+        self.domains = domains
+        self.uow = uow
+        self.clock = clock
+        self.config = config
+        self.tls = tls
+
+    async def __call__(self, raw_host: str) -> DomainStatus | None:
+        host = self.config.parse(raw_host)
+        domain = await self.domains.serving(host)
+        if domain is None:
+            return None
+        if not domain.awaits_certificate:
+            return domain.status
+        now = self.clock.now()
+        if await self.tls.has_certificate(domain.host):
+            domain.certificate_issued(now)
+        else:
+            domain.certificate_pending(now)
+        await self.domains.save(domain)
+        await self.uow.commit()
+        return domain.status

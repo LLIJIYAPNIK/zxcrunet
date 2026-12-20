@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic sync of zxcrunet custom domains to host Nginx and Certbot
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=60s
+AccuracySec=10s
+Unit=zxcrunet-domains.service
+
+[Install]
+WantedBy=timers.target

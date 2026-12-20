@@ -168,7 +168,19 @@ jobs:
             printf 'IMAGE_REGISTRY=%s\n' "$IMAGE_REGISTRY" >> .env
           fi
 
-          docker compose pull api web nginx
+          for svc in api web nginx; do
+            for attempt in 1 2 3 4; do
+              if docker compose pull "$svc"; then
+                break
+              fi
+              if [ "$attempt" -eq 4 ]; then
+                echo "ERROR: docker compose pull ${svc} failed after 4 attempts" >&2
+                exit 1
+              fi
+              echo "WARNING: docker compose pull ${svc} failed (attempt ${attempt}/4), retrying in $((attempt * 5))s..." >&2
+              sleep $((attempt * 5))
+            done
+          done
           docker compose up -d postgres redis
           docker compose run --rm -T migrate </dev/null
           docker compose up -d --remove-orphans

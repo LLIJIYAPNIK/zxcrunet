@@ -121,6 +121,14 @@ class SqlDomainRepository:
         )
         return [Hostname(h) for h in rows]
 
+    async def list_serving_hosts(self) -> list[Hostname]:
+        rows = await self._session.scalars(
+            select(CustomDomainModel.host)
+            .where(CustomDomainModel.status.in_(_SERVING))
+            .order_by(CustomDomainModel.host)
+        )
+        return [Hostname(h) for h in rows]
+
     async def search(
         self, where: DomainFilter, offset: int, limit: int
     ) -> tuple[list[CustomDomain], int]:

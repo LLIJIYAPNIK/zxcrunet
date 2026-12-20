@@ -520,6 +520,9 @@ class InMemoryDomains:
     async def serving_hosts(self, site_id: UUID) -> list[Hostname]:
         return [d.host for d in self.by_id.values() if d.site_id == site_id and d.is_serving]
 
+    async def list_serving_hosts(self) -> list[Hostname]:
+        return sorted((d.host for d in self.by_id.values() if d.is_serving), key=lambda h: h.value)
+
     async def search(
         self, where: DomainFilter, offset: int, limit: int
     ) -> tuple[list[CustomDomain], int]:

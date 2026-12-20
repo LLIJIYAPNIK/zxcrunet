@@ -116,6 +116,8 @@ docker compose exec api python -m zxcrunet.cli create-owner you@example.com
 
 Внешний reverse proxy на сервере (с TLS) должен проксировать трафик на `http://127.0.0.1:8089` с передачей `Host`, `X-Real-IP`, `X-Forwarded-For` и `X-Forwarded-Proto`.
 
+Для автоматической маршрутизации привязанных пользовательских доменов и выпуска сертификатов через Certbot на хосте с Nginx см. [infra/host-nginx/README.md](infra/host-nginx/README.md).
+
 ### CD (GitHub Actions → GHCR → VPS)
 
 Workflow `.github/workflows/cd.yml` запускается автоматически после успешного `CI` на ветке `main` (а также вручную через `workflow_dispatch`): собирает образы `zxcrunet-api`, `zxcrunet-web`, `zxcrunet-nginx`, пушит их в GHCR и выкатывает на сервер с миграциями и проверкой `/api/health/ready`.

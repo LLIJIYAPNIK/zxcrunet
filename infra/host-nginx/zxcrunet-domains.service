@@ -1,0 +1,9 @@
+[Unit]
+Description=Sync zxcrunet custom domains to host Nginx and Certbot
+After=network-online.target docker.service nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/zxcrunet-sync-domains.sh
+Nice=10
